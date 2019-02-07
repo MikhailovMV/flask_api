@@ -7,7 +7,7 @@ class Config(object):
     TESTING = False
     CSRF_ENABLED = True
     SECRET_KEY = 'sadf34fnhhjkadfvc'
-    SQLALCHEMY_DATABASE_URI = 'postgresql://localhost/tomograph'
+    SQLALCHEMY_DATABASE_URI = 'postgresql://vagrant:vagrant@localhost/tomograph'
 
 
 class ProductionConfig(Config):
