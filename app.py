@@ -17,7 +17,7 @@ db.init_app(app)
 def hello_world():
 	
 	#app.app_context().push()
-	#admin = models.Geoname('name')
+	#admin = models.Geoname()
 	#db.session.add(admin)
 	#db.session.commit()
 	g = models.Geoname.query.filter_by(name='Tumxuk').first_or_404()
