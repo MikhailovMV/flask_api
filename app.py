@@ -1,4 +1,5 @@
 import os
+import json
 from flask import Flask, request, url_for, jsonify, render_template
 from flask_api import FlaskAPI, status, exceptions
 from tomograph_db_models import db, models
@@ -23,20 +24,50 @@ db.init_app(app)
 #  error: responseError
 #}
 
+
+
+
+
 @app.route('/')
 def welcome():
 	return render_template('welcome.html')
 
-@app.route('/signinRequest', methods=['POST','GET'])
+@app.route('/signinRequest', methods=['POST'])
 def signin():
+	if 'email' in request.data and 'password' in request.data :
+		user = models.User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
+		if user is None:
+			success = False
+			result = None
+			error = "No user in database"
+		else:
+			success = True
+			result = { 
+				"id": user.id, 
+				"company": user.company, 
+				"email": user.email, 
+				"password": user.password, 
+				"reset_hash": user.reset_hash, 
+				"email_confirmed_at": user.email_confirmed_at, 
+				"registered_at": user.registered_at, 
+				"plans_id": user.plans_id, 
+				"user_discount": user.user_discount, 
+				"notifications": user.notifications
+				}
+			error = "No error"
 
-	tasks = [{'1': "dfg"}]
-	#return jsonify(tasks)
-	return tasks
+	else:	
+		success = False
+		result = None
+		error = "No email or password in request"
 
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
 
-
-
+	return Response
 
 
 
