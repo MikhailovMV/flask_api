@@ -1,5 +1,5 @@
 import os
-from flask import Flask, request, url_for, jsonify
+from flask import Flask, request, url_for, jsonify, render_template
 from flask_api import FlaskAPI, status, exceptions
 from tomograph_db_models import db, models
 from flask_sqlalchemy import SQLAlchemy
@@ -12,18 +12,38 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy()
 db.init_app(app)
 
+#app.app_context().push()
+#user = models.User(company = 'YarSU', email = 'mikhail.mikhailov@icloud.com', password = 'mikemike', notifications = 1)
+#db.session.add(user)
+#db.session.commit()
+
+#export interface Response {
+#  success: boolean;
+#  result: any;
+#  error: responseError
+#}
 
 @app.route('/')
-def hello_world():
-	
-	#app.app_context().push()
-	#admin = models.Geoname()
-	#db.session.add(admin)
-	#db.session.commit()
-	g = models.Geoname.query.filter_by(name='Tumxuk').first_or_404()
+def welcome():
+	return render_template('welcome.html')
+
+@app.route('/signinRequest')
+def signin():
+
+
+
+	g = models.User.query.filter_by(email='Tumxuk').first_or_404()
 	print g.name
 	tasks = [{'1': g.name}]
-	return jsonify(tasks)
+	#return jsonify(tasks)
+	return render_template('welcome.html')
+
+
+
+
+
+
+
 
 
 if __name__ == '__main__':
