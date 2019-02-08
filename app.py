@@ -27,16 +27,12 @@ db.init_app(app)
 def welcome():
 	return render_template('welcome.html')
 
-@app.route('/signinRequest')
+@app.route('/signinRequest', methods=['POST','GET'])
 def signin():
 
-
-
-	g = models.User.query.filter_by(email='Tumxuk').first_or_404()
-	print g.name
-	tasks = [{'1': g.name}]
+	tasks = [{'1': "dfg"}]
 	#return jsonify(tasks)
-	return render_template('welcome.html')
+	return tasks
 
 
 

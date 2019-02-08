@@ -3,7 +3,6 @@
 
 
 <link rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
-<link rel="stylesheet" href="/resources/demos/style.css">
 <style>
 html {
 	font-family: "SF Pro Text","SF Pro Icons","Helvetica Neue","Helvetica","Arial","sans-serif"
@@ -29,8 +28,39 @@ html {
   <h3>/signinRequest</h3>
   <div>
     <p>
-    
+    email:<br/><input type='text' id='signinRequest-email'/><br/>
+    password:<br/><input type='text' id='signinRequest-password'/><br/>
+    <button id='signinRequest-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="signinRequest-request"></textarea><br/>
+    Response<br/>
+    <textarea id="signinRequest-response"></textarea><br/>
     </p>
+    <script>
+		  $( function() {
+		    $( "#signinRequest-testing" ).click(function(){
+		    	   var email = $("#signinRequest-email").val();
+			       var password = $("#signinRequest-password").val();
+
+			       var sendInfo = {
+			           email: email,
+			           password: password
+			       };
+			       $("#signinRequest-request").text(JSON.stringify(sendInfo));
+			       $.ajax({
+			           type: "POST",
+			           url: "/signinRequest",
+			           dataType: "json",
+			           success: function(response){
+			           		$("#signinRequest-response").text(JSON.stringify(response));
+			           },
+			           
+			           data: sendInfo
+			       });
+		    });
+		  });
+	</script>
   </div>
   <h3>/registrationRequest</h3>
   <div>
