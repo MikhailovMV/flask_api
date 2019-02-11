@@ -31,7 +31,7 @@ db.init_app(app)
 @app.route('/')
 def welcome():
 	return render_template('welcome.html')
-
+#TODO MD5 password
 @app.route('/signinRequest', methods=['POST'])
 def signin():
 	if 'email' in request.data and 'password' in request.data :
@@ -69,8 +69,52 @@ def signin():
 
 	return Response
 
+#TODO MD5 password, valid email
+@app.route('/registrationRequest', methods=['POST'])
+def registration():
+	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
+		user = models.User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
+		if user is None	:
+			app.app_context().push()
+			user = models.User(company = request.data['company'], email = request.data['email'], password = request.data['password'], notifications = 1)
+			db.session.add(user)
+			db.session.commit()
+			user = models.User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
+			if user is None:
+				success = False
+				result = None
+				error = "No user in database"
+			else:
+				success = True
+				result = { 
+					"id": user.id, 
+					"company": user.company, 
+					"email": user.email, 
+					"password": user.password, 
+					"reset_hash": user.reset_hash, 
+					"email_confirmed_at": user.email_confirmed_at, 
+					"registered_at": user.registered_at, 
+					"plans_id": user.plans_id, 
+					"user_discount": user.user_discount, 
+					"notifications": user.notifications
+					}
+				error = "No error"
+		else:
+			success = False
+			result = None
+			error = "User already registered"
+	else:	
+		success = False
+		result = None
+		error = "No company or email or password in request"
 
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
 
+	return Response
 
 
 if __name__ == '__main__':

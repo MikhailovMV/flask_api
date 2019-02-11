@@ -68,8 +68,42 @@ input, textarea {
   <h3>/registrationRequest</h3>
   <div>
     <p>
-    
+    company:<br/><input type='text' id='registrationRequest-company'/><br/>
+    email:<br/><input type='text' id='registrationRequest-email'/><br/>
+    password:<br/><input type='text' id='registrationRequest-password'/><br/>
+    <button id='registrationRequest-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="registrationRequest-request"></textarea><br/>
+    Response<br/>
+    <textarea id="registrationRequest-response"></textarea><br/>
     </p>
+    <script>
+		  $( function() {
+		    $( "#registrationRequest-testing" ).click(function(){
+		    	   var company = $("#registrationRequest-company").val();
+		    	   var email = $("#registrationRequest-email").val();
+			       var password = $("#registrationRequest-password").val();
+
+			       var sendInfo = {
+			       	   company: company,
+			           email: email,
+			           password: password
+			       };
+			       $("#registrationRequest-request").text(JSON.stringify(sendInfo));
+			       $.ajax({
+			           type: "POST",
+			           url: "/registrationRequest",
+			           dataType: "json",
+			           success: function(response){
+			           		$("#registrationRequest-response").text(JSON.stringify(response));
+			           },
+			           
+			           data: sendInfo
+			       });
+		    });
+		  });
+	</script>    
   </div>
   <h3>/resetPasswordRequest</h3>
   <div>
