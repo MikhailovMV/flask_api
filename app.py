@@ -5,7 +5,9 @@ from flask_api import FlaskAPI, status, exceptions
 from tomograph_db_models import db, models
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.sql import select
-
+from sqlalchemy import update
+from pprint import pprint
+from sqlalchemy.orm.attributes import flag_modified
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
@@ -115,6 +117,41 @@ def registration():
 		}
 
 	return Response
+
+
+
+@app.route('/resetPasswordRequest', methods=['POST'])
+def resetpassword():
+	if 'email' in request.data :
+		user = models.User.query.filter_by(email=request.data['email']).first()
+		if user is not None	:
+
+			user.password = "resetted_pass"
+			db.session.merge(user)
+			db.session.flush()
+			db.session.commit()
+
+			success = True
+			result = True
+			error = "No error"
+				
+		else:
+			success = False
+			result = None
+			error = "No user in database"
+	else:	
+		success = False
+		result = None
+		error = "No email in request"
+
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
 
 
 if __name__ == '__main__':

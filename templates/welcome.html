@@ -107,9 +107,43 @@ input, textarea {
   </div>
   <h3>/resetPasswordRequest</h3>
   <div>
-    <p>
+     <p>
     
+    email:<br/><input type='text' id='resetPasswordRequest-email'/><br/>
+    
+    <button id='resetPasswordRequest-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="resetPasswordRequest-request"></textarea><br/>
+    Response<br/>
+    <textarea id="resetPasswordRequest-response"></textarea><br/>
     </p>
+    <script>
+		  $( function() {
+		    $( "#resetPasswordRequest-testing" ).click(function(){
+		    	  
+		    	   var email = $("#resetPasswordRequest-email").val();
+			      
+
+			       var sendInfo = {
+			       	  
+			           email: email
+			         
+			       };
+			       $("#resetPasswordRequest-request").text(JSON.stringify(sendInfo));
+			       $.ajax({
+			           type: "POST",
+			           url: "/resetPasswordRequest",
+			           dataType: "json",
+			           success: function(response){
+			           		$("#resetPasswordRequest-response").text(JSON.stringify(response));
+			           },
+			           
+			           data: sendInfo
+			       });
+		    });
+		  });
+	</script>  
   </div>
   <h3>/addProductRequest</h3>
   <div>
