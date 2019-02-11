@@ -147,9 +147,80 @@ input, textarea {
   </div>
   <h3>/addProductRequest</h3>
   <div>
-    <p>
+      <p>
     
+    title:<br><input type='text' id='addProductRequest-title'/><br>
+    aliases:<br><span group = '1' class="elements-group-1"><input type='text' class='addProductRequest-aliases'  name='addProductRequest-aliases[]' /></span> <span class="add-attr-1" style="cursor:pointer">add</span><br><br>
+    links<br><span group = '2' class="elements-group-2"><input type='text'  class='addProductRequest-links'   name='addProductRequest-links[]' /></span> <span class="add-attr-2"  style="cursor:pointer">add</span><br><br>
+
+
+
+
+
+
+    <button id='addProductRequest-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="addProductRequest-request"></textarea><br/>
+    Response<br/>
+    <textarea id="addProductRequest-response"></textarea><br/>
     </p>
+    <script>
+
+
+
+
+		  $( function() {
+
+			$( ".add-attr-1" ).click(function(){
+			    	$id = 1;
+			    	
+			    	$(".elements-group-"+$id).append("<input type='text'  class='addProductRequest-aliases' name='addProductRequest-aliases[]' />");
+			    	 
+			    });
+
+			$( ".add-attr-2" ).click(function(){
+			    	$id = 2;
+			    	
+			    	$(".elements-group-"+$id).append("<input type='text'  class='addProductRequest-links'  name='addProductRequest-links[]' />");
+			    	 
+			    });
+
+
+		    $( "#addProductRequest-testing" ).click(function(){
+		    	  
+		    	   var title = $("#addProductRequest-title").val();
+			       var aliases = Array()
+			       $(".addProductRequest-aliases").each(function( index ) {
+			       		aliases.push($(this).val());
+			       		console.log ($(this).val());
+			       })
+ 					var links = Array()
+			       $(".addProductRequest-links").each(function( index ) {
+			       		links.push($(this).val());
+			       		console.log ($(this).val());
+			       })
+			       var sendInfo = {
+			       	  
+			           title: title,
+			           aliases: aliases,
+			           links: links
+			         
+			       };
+			       $("#addProductRequest-request").text(JSON.stringify(sendInfo));
+			       $.ajax({
+			           type: "POST",
+			           url: "/addProductRequest",
+			           dataType: "json",
+			           success: function(response){
+			           		$("#addProductRequest-response").text(JSON.stringify(response));
+			           },
+			           
+			           data: sendInfo
+			       });
+		    });
+		  });
+	</script>  
   </div>
   <h3>/editProductRequest</h3>
   <div>

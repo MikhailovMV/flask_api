@@ -9,25 +9,13 @@ from sqlalchemy import update
 from pprint import pprint
 from sqlalchemy.orm.attributes import flag_modified
 
+
+
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy()
 db.init_app(app)
-
-#app.app_context().push()
-#user = models.User(company = 'YarSU', email = 'mikhail.mikhailov@icloud.com', password = 'mikemike', notifications = 1)
-#db.session.add(user)
-#db.session.commit()
-
-#export interface Response {
-#  success: boolean;
-#  result: any;
-#  error: responseError
-#}
-
-
-
 
 
 @app.route('/')
@@ -119,7 +107,7 @@ def registration():
 	return Response
 
 
-
+#TODO What reset for?
 @app.route('/resetPasswordRequest', methods=['POST'])
 def resetpassword():
 	if 'email' in request.data :
@@ -151,6 +139,41 @@ def resetpassword():
 		}
 
 	return Response
+
+
+
+@app.route('/addProductRequest', methods=['POST'])
+def addproduct():
+	if 'email' in request.data :
+		user = models.User.query.filter_by(email=request.data['email']).first()
+		if user is not None	:
+
+			user.password = "resetted_pass"
+			db.session.merge(user)
+			db.session.flush()
+			db.session.commit()
+
+			success = True
+			result = True
+			error = "No error"
+				
+		else:
+			success = False
+			result = None
+			error = "No user in database"
+	else:	
+		success = False
+		result = None
+		error = "No email in request"
+
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
 
 
 
