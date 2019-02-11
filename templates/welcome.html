@@ -150,6 +150,7 @@ input, textarea {
       <p>
     
     title:<br><input type='text' id='addProductRequest-title'/><br>
+    users_id:<br><input type='text' id='addProductRequest-users_id'/><br>
     aliases:<br><span group = '1' class="elements-group-1"><input type='text' class='addProductRequest-aliases'  name='addProductRequest-aliases[]' /></span> <span class="add-attr-1" style="cursor:pointer">add</span><br><br>
     links<br><span group = '2' class="elements-group-2"><input type='text'  class='addProductRequest-links'   name='addProductRequest-links[]' /></span> <span class="add-attr-2"  style="cursor:pointer">add</span><br><br>
 
@@ -193,15 +194,16 @@ input, textarea {
 			       var aliases = Array()
 			       $(".addProductRequest-aliases").each(function( index ) {
 			       		aliases.push($(this).val());
-			       		console.log ($(this).val());
+			       		
 			       })
  					var links = Array()
 			       $(".addProductRequest-links").each(function( index ) {
 			       		links.push($(this).val());
-			       		console.log ($(this).val());
+			       		
 			       })
+			        var users_id = $("#addProductRequest-users_id").val();
 			       var sendInfo = {
-			       	  
+			       	   users_id: users_id,
 			           title: title,
 			           aliases: aliases,
 			           links: links

@@ -144,13 +144,14 @@ def resetpassword():
 
 @app.route('/addProductRequest', methods=['POST'])
 def addproduct():
-	if 'email' in request.data :
-		user = models.User.query.filter_by(email=request.data['email']).first()
-		if user is not None	:
+	if 'title' in request.data  and 'users_id' in request.data and 'links[]' in request.data and 'aliases[]' in request.data :
+		print request.data
+		user = models.User.query.filter_by(id=request.data['users_id']).first()
 
-			user.password = "resetted_pass"
-			db.session.merge(user)
-			db.session.flush()
+		if user is not None :
+
+			product = models.Product(users_id = request.data['users_id'], title = request.data['title'], links = request.data['links[]'], aliases = request.data['aliases[]'], enabled=True)
+			db.session.add(product)
 			db.session.commit()
 
 			success = True
@@ -164,8 +165,8 @@ def addproduct():
 	else:	
 		success = False
 		result = None
-		error = "No email in request"
-
+		error = "No title or links or aliases or users_id in request"
+		
 	Response = { 
 		"success": success, 
 		"result": result, 
