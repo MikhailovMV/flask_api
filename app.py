@@ -1,6 +1,5 @@
 import os
-import json
-from flask import Flask, request, url_for, jsonify, render_template
+from flask import Flask, request, url_for, jsonify, render_template, json
 from flask_api import FlaskAPI, status, exceptions
 from tomograph_db_models import db, models
 from flask_sqlalchemy import SQLAlchemy
@@ -21,6 +20,8 @@ db.init_app(app)
 @app.route('/')
 def welcome():
 	return render_template('welcome.html')
+
+
 #TODO MD5 password
 @app.route('/signinRequest', methods=['POST'])
 def signin():
@@ -153,9 +154,18 @@ def addproduct():
 			product = models.Product(users_id = request.data['users_id'], title = request.data['title'], links = request.data['links[]'], aliases = request.data['aliases[]'], enabled=True)
 			db.session.add(product)
 			db.session.commit()
-
+			product = models.Product.query.filter_by(id=product.id).first() 
 			success = True
-			result = True
+			result = { 
+					"id": product.id, 
+					"users_id": product.users_id, 
+					"title": product.title, 
+					"enabled": product.enabled, 
+					"aliases": product.aliases, 
+					"links": product.links, 
+					"created_at": product.created_at, 
+					"updated_at": product.updated_at
+					}
 			error = "No error"
 				
 		else:
