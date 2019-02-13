@@ -39,6 +39,17 @@ input, textarea {
     <textarea id="signinRequest-request"></textarea><br/>
     Response<br/>
     <textarea id="signinRequest-response"></textarea><br/>
+    <pre>
+export interface signinRequest {
+  email: string;
+  password: string;
+  remember: boolean;
+}
+
+export interface signinResponse extends Response {
+  result: UserInfo | null
+}      
+    </pre>
     </p>
     <script>
 		  $( function() {
@@ -77,6 +88,18 @@ input, textarea {
     <textarea id="registrationRequest-request"></textarea><br/>
     Response<br/>
     <textarea id="registrationRequest-response"></textarea><br/>
+    <pre>
+export interface registrationRequest {
+  company: string;
+  email: string;
+  password: string;
+  confirm: string;
+}
+
+export interface registrationResponse extends Response {
+  result: UserInfo | null
+}      
+    </pre>
     </p>
     <script>
 		  $( function() {
@@ -117,6 +140,15 @@ input, textarea {
     <textarea id="resetPasswordRequest-request"></textarea><br/>
     Response<br/>
     <textarea id="resetPasswordRequest-response"></textarea><br/>
+    <pre>
+export interface resetPasswordRequest {
+  email: string;
+}
+
+export interface resetPasswordResponse extends Response {
+  result: boolean;
+}      
+    </pre>
     </p>
     <script>
 		  $( function() {
@@ -165,7 +197,18 @@ input, textarea {
     <textarea id="addProductRequest-request"></textarea><br/>
     Response<br/>
     <textarea id="addProductRequest-response"></textarea><br/>
-    </p>
+     <pre>
+export interface addProductRequest {
+  title: string;
+  aliases: string[];
+  links: string[];
+}
+
+export interface addProductResponse extends Response {
+  result: Product | null;
+}      
+    </pre>
+   </p>
     <script>
 
 
@@ -244,7 +287,16 @@ input, textarea {
     <textarea id="editProductRequest-request"></textarea><br/>
     Response<br/>
     <textarea id="editProductRequest-response"></textarea><br/>
-    </p>
+     <pre>
+export interface editProductRequest extends addProductRequest {
+  id: number;
+}
+
+export interface editProductResponse extends Response {
+  result: Product | null;
+}      
+    </pre>
+   </p>
     <script>
 
 
@@ -317,6 +369,15 @@ input, textarea {
     <textarea id="deleteProductRequest-request"></textarea><br/>
     Response<br/>
     <textarea id="deleteProductRequest-response"></textarea><br/>
+    <pre>
+export interface deleteProductRequest {
+  id: number;
+}
+
+export interface deleteProductResponse extends Response {
+  result: boolean;
+}      
+    </pre>
     </p>
     <script>
       $( function() {
@@ -348,12 +409,38 @@ input, textarea {
   <h3>/generateMailingListRequest</h3>
   <div>
     <p>
+    <pre>
+export interface generateMailingListRequest {
+  fields: {
+    date: boolean;
+    name: boolean;
+    email: boolean;
+    citations: boolean;
+    mailing_address: boolean;
+  };
+  sort: mailingListSortOrder,
+  ids: number[]
+}
+
+export interface generateMailingListResponse extends Response {
+  result: boolean;
+}      
+    </pre>
      
     </p>
   </div>
   <h3>/contentSettingsRequest</h3>
   <div>
     <p>
+    <pre>
+export interface contentSettingsRequest extends ContentSettings {
+  product_id: number;
+}
+
+export interface contentSettingsResponse extends Response {
+  result: boolean;
+}      
+    </pre>
     
     </p>
   </div>
@@ -365,6 +452,16 @@ input, textarea {
     
     Response<br/>
     <textarea id="plansRequest-response"></textarea><br/>
+    <pre>
+export interface plansRequest {
+
+}
+
+export interface plansResponse extends Response {
+  result: Plan[] | null;
+}      
+    </pre>
+
     </p>
     <script>
       $( function() {
@@ -388,55 +485,150 @@ input, textarea {
   <h3>/settingsRequest</h3>
   <div>
     <p>
+    <pre>
+export interface settingsRequest {
+}
+export interface settingsResponse extends Response {
+  result: Settings | null
+}      
+    </pre>
     
     </p>
   </div>
   <h3>/saveSettingsRequest</h3>
   <div>
     <p>
+    <pre>
+export interface saveSettingsRequest {
+  company: string;
+  notification_frequency: notificationsFrequency
+}      
+    </pre>
     
     </p>
   </div>
   <h3>/changePasswordRequest</h3>
   <div>
     <p>
+    <pre>
+export interface changePasswordRequest {
+  old_password: string;
+  new_password: string;
+  confirm: string;
+}
+
+export interface changePasswordResponse extends Response {
+  result: boolean;
+}      
+    </pre>
     
     </p>
   </div>
   <h3>/widgetDesignRequest</h3>
   <div>
     <p>
+    <pre>
+export interface widgetDesignRequest {
+}
+export interface widgetDesignResponse extends Response {
+  result: WidgetDesign | null
+} 
+export interface WidgetDesign {
+  content: ContentSettings;
+  color: string;
+  headline: Typography;
+  text: Typography;
+}     
+    </pre>
     
     </p>
   </div>
   <h3>/saveWidgetDesignRequest</h3>
   <div>
     <p>
+    <pre>
+export interface saveWidgetDesignRequest extends WidgetDesign {
+}
+export interface WidgetDesign {
+  content: ContentSettings;
+  color: string;
+  headline: Typography;
+  text: Typography;
+}
+
+    </pre>
     
     </p>
   </div>
   <h3>/applyToAllWidgetDesignRequest</h3>
   <div>
     <p>
+    <pre>
+export interface applyToAllWidgetDesignRequest extends WidgetDesign {
+}
+export interface WidgetDesign {
+  content: ContentSettings;
+  color: string;
+  headline: Typography;
+  text: Typography;
+}
+    </pre>
     
     </p>
   </div>
   <h3>/productsListRequest</h3>
   <div>
     <p>
+    <pre>
+export interface productsListRequest {
+  query: string;
+  sort: {
+    field: string;
+    order: sortOrder
+  }
+}
+
+export interface productsListResponse extends Response {
+  result: Product[] | null
+}      
+    </pre>
     
     </p>
   </div>
   <h3>/switchProductRequest</h3>
   <div>
     <p>
-    
+     <pre>
+export interface switchProductRequest {
+  product_id: number;
+}
+
+export interface switchProductResponse extends Response {
+  result: boolean;
+}      
+    </pre>
+   
     </p>
   </div>
 
     <h3>/productRequest</h3>
   <div>
     <p>
+    <pre>
+export interface productRequest {
+  id: number;
+}
+
+export interface productResponse extends Response {
+  result: {
+    product: Product;
+    end_users_countries: FilterEntity[];
+    end_users_scientists: productEndUsersScientistsListResponse;
+    end_users_organizations: productEndUsersOrganizationsListResponse;
+    references: productReferencesListResponse;
+  } | null;
+}      
+    </pre>
     
     </p>
   </div>
@@ -444,6 +636,21 @@ input, textarea {
     <h3>/productFilterRequest</h3>
   <div>
     <p>
+    <pre>
+export interface productFilterRequest {
+  entity: filterEntityType;
+  parent_id: number;
+  query: string;
+}
+
+export interface productFilterResponse extends Response {
+  result: {
+    entity: filterEntityType;
+    items: FilterEntity[];
+    query: string;
+  }
+}      
+    </pre>
     
     </p>
   </div>
@@ -451,6 +658,18 @@ input, textarea {
   <h3>/pagedRequest</h3>
   <div>
     <p>
+    <pre>
+interface pagedRequest {
+  product_id: number;
+  sort: {
+    field: string;
+    order: sortOrder
+  },
+  page: number;
+  items_per_page: number;
+}
+      
+    </pre>
     
     </p>
   </div>
@@ -458,6 +677,32 @@ input, textarea {
     <h3>/productEndUsersScientistsListRequest</h3>
   <div>
     <p>
+    <pre>
+interface pagedRequest {
+  product_id: number;
+  sort: {
+    field: string;
+    order: sortOrder
+  },
+  page: number;
+  items_per_page: number;
+}
+
+export interface productEndUsersScientistsListRequest extends pagedRequest {
+  filter: EndUsersListFilter;
+  query: string;
+}
+
+export interface productEndUsersScientistsListResponse extends Response {
+  result: {
+    items: Scientist[]
+    total: number;
+    page: number;
+    items_per_page: number;
+    type: endUsersType.SCIENTIST;
+  } | null
+}      
+    </pre>
     
     </p>
   </div>
@@ -465,6 +710,32 @@ input, textarea {
     <h3>/productEndUsersOrganizationsListRequest</h3>
   <div>
     <p>
+    <pre>
+interface pagedRequest {
+  product_id: number;
+  sort: {
+    field: string;
+    order: sortOrder
+  },
+  page: number;
+  items_per_page: number;
+}      
+export interface productEndUsersOrganizationsListRequest extends pagedRequest {
+  filter: EndUsersListFilter;
+  query: string;
+}
+
+export interface productEndUsersOrganizationsListResponse extends Response {
+  result: {
+    items: Organization[]
+    total: number;
+    page: number;
+    items_per_page: number;
+    type: endUsersType.ORGANIZATION;
+  } | null
+}
+
+    </pre>
     
     </p>
   </div>
@@ -472,12 +743,36 @@ input, textarea {
     <h3>/productReferencesListRequest</h3>
   <div>
     <p>
+    <pre>
+export interface productReferencesListRequest extends pagedRequest {
+  query: string;
+}
+
+export interface productReferencesListResponse extends Response {
+  result: {
+    items: Reference[]
+    total: number;
+    page: number;
+    items_per_page: number;
+  } | null
+}      
+    </pre>
     
     </p>
   </div>
     <h3>/switchProductReferenceRequest</h3>
   <div>
     <p>
+    <pre>
+export interface switchProductReferenceRequest {
+  product_id: number;
+  reference_id: number;
+}
+
+export interface switchProductReferenceResponse extends Response {
+  result: boolean;
+}      
+    </pre>
     
     </p>
   </div>
@@ -485,14 +780,81 @@ input, textarea {
     <h3>/organizationScientistsListRequest</h3>
   <div>
     <p>
-    
+    <pre>
+interface pagedRequest {
+  product_id: number;
+  sort: {
+    field: string;
+    order: sortOrder
+  },
+  page: number;
+  items_per_page: number;
+}  
+      
+export interface organizationScientistsListRequest extends pagedRequest {
+  organization_id: number;
+}
+
+export interface organizationScientistsListResponse extends Response {
+  result: {
+    items: Scientist[]
+    total: number;
+    page: number;
+    items_per_page: number;
+  } | null
+}
+    </pre>
     </p>
   </div>
 
     <h3>/widgetRequest</h3>
   <div>
     <p>
-    
+   <pre> 
+export interface widgetRequest {
+  url?: string; // если передан только url в ответе придут все поля
+  references?: { // если передано в ответе придут только references
+    query: string;
+    sort: widgetSortReferences;
+    offset: number;
+  };
+  end_users_scientist?: { // если передано в ответе придут только end_users
+    sort: widgetSortEndUserScientist;
+    offset: number;
+    type: endUsersType.SCIENTIST;
+  };
+  end_users_organization?: { // если передано в ответе придут только end_users
+    sort: widgetSortEndUserOrganization;
+    offset: number;
+    type: endUsersType.ORGANIZATION;
+  };
+}
+
+export interface widgetResponse extends Response {
+  result: {
+    settings?: ContentSettings;
+    total?: {
+      references: number;
+      scientists: number;
+      organizations: number;
+    }
+    references?: {
+      items: WidgetReference[],
+      has_more: boolean;
+    },
+    end_users_scientist?: {
+      items: WidgetScientist[],
+      has_more: boolean;
+      type: endUsersType.SCIENTIST;
+    },
+    end_users_organization?: {
+      items: WidgetOrganization[],
+      has_more: boolean;
+      type: endUsersType.ORGANIZATION;
+    }
+  } | null
+}
+</pre>
     </p>
   </div>
 
