@@ -206,9 +206,9 @@ def editproduct():
 			product.users_id = request.data['users_id']
 			product.links = request.data['links[]']
 			product.aliases = request.data['aliases[]']
-			#db.session.merge(product)
-			#db.session.flush()
-			#db.session.commit()
+			db.session.merge(product)
+			db.session.flush()
+			db.session.commit()
 			product = models.Product.query.filter_by(id=request.data['id']).first() 
 			success = True
 			result = { 
@@ -243,19 +243,23 @@ def editproduct():
 
 
 
-@app.route('/deleteProductRequest', methods=['POST', 'GET'])
+@app.route('/deleteProductRequest', methods=['POST'])
 def deleteproduct():
-
 	if 'id' in request.data :
-		
-		db.session.execute('DELETE FROM products  WHERE id = '+ request.data['id'] + '; ' )
+		product = models.Product.query.get(int(request.data['id']))
+		if product is not None :
+		#db.session.delete(product)
+		#db.session.commit()
+			db.engine.execute("delete from " + models.Product.__tablename__ +" where id="+request.data['id'])
 
-
-		success = True
-		result = product.id
-		error = "No error"
-				
-		
+			success = True
+			result = True
+			error = "No error"
+		else :
+			success = False
+			result = False
+			error = "No record in DB"
+					
 	else:	
 		success = False
 		result = None
