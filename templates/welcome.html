@@ -226,9 +226,84 @@ input, textarea {
   </div>
   <h3>/editProductRequest</h3>
   <div>
-    <p>
-    
+      <p>
+    id:<br><input type='text' id='editProductRequest-id'/><br>
+    title:<br><input type='text' id='editProductRequest-title'/><br>
+    users_id:<br><input type='text' id='editProductRequest-users_id'/><br>
+    aliases:<br><span group = '3' class="elements-group-3"><input type='text' class='editProductRequest-aliases'  name='editProductRequest-aliases[]' /></span> <span class="add-attr-3" style="cursor:pointer">add</span><br><br>
+    links<br><span group = '4' class="elements-group-4"><input type='text'  class='editProductRequest-links'   name='editProductRequest-links[]' /></span> <span class="add-attr-4"  style="cursor:pointer">add</span><br><br>
+
+
+
+
+
+
+    <button id='editProductRequest-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="editProductRequest-request"></textarea><br/>
+    Response<br/>
+    <textarea id="editProductRequest-response"></textarea><br/>
     </p>
+    <script>
+
+
+
+
+      $( function() {
+
+      $( ".add-attr-3" ).click(function(){
+            $id = 3;
+            
+            $(".elements-group-"+$id).append("<input type='text'  class='editProductRequest-aliases' name='editProductRequest-aliases[]' />");
+             
+          });
+
+      $( ".add-attr-4" ).click(function(){
+            $id = 4;
+            
+            $(".elements-group-"+$id).append("<input type='text'  class='editProductRequest-links'  name='editProductRequest-links[]' />");
+             
+          });
+
+
+        $( "#editProductRequest-testing" ).click(function(){
+            
+             var id = $("#editProductRequest-id").val();
+             var title = $("#editProductRequest-title").val();
+             var aliases = Array()
+             $(".editProductRequest-aliases").each(function( index ) {
+                aliases.push($(this).val());
+                
+             })
+          var links = Array()
+             $(".editProductRequest-links").each(function( index ) {
+                links.push($(this).val());
+                
+             })
+              var users_id = $("#editProductRequest-users_id").val();
+             var sendInfo = {
+                 id: id,
+                 users_id: users_id,
+                 title: title,
+                 aliases: aliases,
+                 links: links
+               
+             };
+             $("#editProductRequest-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/editProductRequest",
+                 dataType: "json",
+                 success: function(response){
+                    $("#editProductRequest-response").text(JSON.stringify(response));
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
   </div>
   <h3>/deleteProductRequest</h3>
   <div>
