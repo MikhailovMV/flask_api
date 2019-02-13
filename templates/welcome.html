@@ -348,7 +348,7 @@ input, textarea {
   <h3>/generateMailingListRequest</h3>
   <div>
     <p>
-    
+     
     </p>
   </div>
   <h3>/contentSettingsRequest</h3>
@@ -359,9 +359,31 @@ input, textarea {
   </div>
   <h3>/plansRequest</h3>
   <div>
-    <p>
+     <p>
+    <button id='plansRequest-testing'>GET</button><br/>
+    <br/>
     
+    Response<br/>
+    <textarea id="plansRequest-response"></textarea><br/>
     </p>
+    <script>
+      $( function() {
+        $( "#plansRequest-testing" ).click(function(){
+            
+            
+             $.ajax({
+                 type: "GET",
+                 url: "/plansRequest",
+
+                 success: function(response){
+                    $("#plansRequest-response").text(JSON.stringify(response));
+                 },
+                 
+                 
+             });
+        });
+      });
+  </script>  
   </div>
   <h3>/settingsRequest</h3>
   <div>

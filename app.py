@@ -275,10 +275,26 @@ def deleteproduct():
 
 
 
+@app.route('/plansRequest', methods=['GET'])
+def plans():
+	plans = models.Plan.query.all()
+	
+	my_list = []
+	for val in plans:
+		my_list.append([val.id, val.title, val.products, val.price, val.discount])
 
+	
+	success = True
+	result = my_list
+	error = "No error"
+		
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
 
-
-
+	return Response
 
 
 if __name__ == '__main__':
