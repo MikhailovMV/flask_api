@@ -4,8 +4,8 @@ from flask import Flask, request, url_for, jsonify, render_template, json
 from flask_api import FlaskAPI, status, exceptions
 from tomograph_db_models import db, models
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.sql import select
-from sqlalchemy import update
+from sqlalchemy.sql import select, update, delete
+from sqlalchemy import update, delete
 from pprint import pprint
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -14,8 +14,8 @@ from sqlalchemy.orm.attributes import flag_modified
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-db = SQLAlchemy()
-db.init_app(app)
+db = SQLAlchemy(app)
+#db.init_app(app)
 
 
 @app.route('/')
@@ -26,7 +26,7 @@ def welcome():
 #TODO MD5 password
 @app.route('/signinRequest', methods=['POST'])
 def signin():
-	app.app_context().push()
+
 	if 'email' in request.data and 'password' in request.data :
 
 		user = models.User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
@@ -66,9 +66,9 @@ def signin():
 #TODO MD5 password, valid email
 @app.route('/registrationRequest', methods=['POST'])
 def registration():
-	app.app_context().push()
+
 	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
-		user = models.User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
+		user = models.User.query.filter_by(email=request.data['email']).first()
 		if user is None	:
 			
 			user = models.User(company = request.data['company'], email = request.data['email'], password = request.data['password'], notifications = 1)
@@ -115,7 +115,7 @@ def registration():
 #TODO What reset for?
 @app.route('/resetPasswordRequest', methods=['POST'])
 def resetpassword():
-	app.app_context().push()
+
 	if 'email' in request.data :
 		user = models.User.query.filter_by(email=request.data['email']).first()
 		if user is not None	:
@@ -150,14 +150,16 @@ def resetpassword():
 #TODO Integer users_id
 @app.route('/addProductRequest', methods=['POST'])
 def addproduct():
-	app.app_context().push()
+
 	if 'title' in request.data  and 'users_id' in request.data and 'links[]' in request.data and 'aliases[]' in request.data :
 		
-		user = models.User.query.filter_by(id=request.data['users_id']).first()
+		user = models.User.query.get(int(request.data['users_id']))
 
 		if user is not None :
-
-			product = models.Product.query.filter_by(id=request.data['id']).first() 
+			product = models.Product(users_id = request.data['users_id'], title = request.data['title'], links = request.data['links[]'], aliases = request.data['aliases[]'], enabled=True)
+			db.session.add(product)
+			db.session.commit()
+			product = models.Product.query.get(product.id)
 			success = True
 			result = { 
 					"id": product.id, 
@@ -192,22 +194,21 @@ def addproduct():
 
 @app.route('/editProductRequest', methods=['POST'])
 def editproduct():
-	
+
 	if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links[]' in request.data and 'aliases[]' in request.data :
 		
 		user = models.User.query.filter_by(id=request.data['users_id']).first()
 
 		if user is not None :
 
-			product = models.Product.query.filter_by(id=request.data['id']).first() 
+			product = models.Product.query.get(int(request.data['id'])) 
 			product.title = request.data['title']
 			product.users_id = request.data['users_id']
 			product.links = request.data['links[]']
 			product.aliases = request.data['aliases[]']
-			#product.updated_at = time.strftime("%c")
-			db.session.merge(product)
-			db.session.flush()
-			db.session.commit()
+			#db.session.merge(product)
+			#db.session.flush()
+			#db.session.commit()
 			product = models.Product.query.filter_by(id=request.data['id']).first() 
 			success = True
 			result = { 
@@ -229,7 +230,36 @@ def editproduct():
 	else:	
 		success = False
 		result = None
-		error = "No title or links or aliases or users_id in request"
+		error = "No id or title or links or aliases or users_id in request"
+		
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+@app.route('/deleteProductRequest', methods=['POST', 'GET'])
+def deleteproduct():
+
+	if 'id' in request.data :
+		
+		db.session.execute('DELETE FROM products  WHERE id = '+ request.data['id'] + '; ' )
+
+
+		success = True
+		result = product.id
+		error = "No error"
+				
+		
+	else:	
+		success = False
+		result = None
+		error = "No id in request"
 		
 	Response = { 
 		"success": success, 

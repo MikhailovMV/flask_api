@@ -307,9 +307,43 @@ input, textarea {
   </div>
   <h3>/deleteProductRequest</h3>
   <div>
-    <p>
+     <p>
     
+    id:<br/><input type='text' id='deleteProductRequest-id'/><br/>
+    
+    <button id='deleteProductRequest-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="deleteProductRequest-request"></textarea><br/>
+    Response<br/>
+    <textarea id="deleteProductRequest-response"></textarea><br/>
     </p>
+    <script>
+      $( function() {
+        $( "#deleteProductRequest-testing" ).click(function(){
+            
+             var id = $("#deleteProductRequest-id").val();
+            
+
+             var sendInfo = {
+                
+                 id: id
+               
+             };
+             $("#deleteProductRequest-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/deleteProductRequest",
+                 dataType: "json",
+                 success: function(response){
+                    $("#deleteProductRequest-response").text(JSON.stringify(response));
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
   </div>
   <h3>/generateMailingListRequest</h3>
   <div>
