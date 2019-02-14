@@ -2,9 +2,12 @@
 from tomograph_db_models import db
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
+from sqlalchemy import Column, Integer, String
+from sqlalchemy.ext.declarative import declarative_base
 
+Base = declarative_base()
 
-class CountryInfo(db.Model):
+class CountryInfo(Base):
     __tablename__ = 'countryinfo'
 
     iso_alpha2 = db.Column(db.CHAR(2), primary_key=True)
@@ -514,7 +517,7 @@ class Plan(db.Model):
 ProductId = db.Sequence('products_id_seq', start=1)
 
 
-class Product(db.Model):
+class Product(Base):
     __tablename__ = 'products'
 
     id = db.Column(db.Integer, ProductId, primary_key=True, autoincrement=True)
@@ -557,7 +560,7 @@ class ProductsSetting(db.Model):
 UserId = db.Sequence('users_id_seq', start=1)
 
 
-class User(db.Model):
+class User(Base):
     __tablename__ = 'users'
     __table_args__ = (
         db.Index('users_idx_1', 'email', 'password'),

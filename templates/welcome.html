@@ -37,8 +37,7 @@ input, textarea {
     <br/>
     Request<br/>
     <textarea id="signinRequest-request"></textarea><br/>
-    Response<br/>
-    <textarea id="signinRequest-response"></textarea><br/>
+   
     <pre>
 export interface signinRequest {
   email: string;
@@ -67,7 +66,9 @@ export interface signinResponse extends Response {
 			           url: "/signinRequest",
 			           dataType: "json",
 			           success: function(response){
-			           		$("#signinRequest-response").text(JSON.stringify(response));
+			           		
+                    alert(JSON.stringify(response))
+
 			           },
 			           
 			           data: sendInfo
@@ -87,7 +88,7 @@ export interface signinResponse extends Response {
     Request<br/>
     <textarea id="registrationRequest-request"></textarea><br/>
     Response<br/>
-    <textarea id="registrationRequest-response"></textarea><br/>
+   
     <pre>
 export interface registrationRequest {
   company: string;
@@ -119,7 +120,8 @@ export interface registrationResponse extends Response {
 			           url: "/registrationRequest",
 			           dataType: "json",
 			           success: function(response){
-			           		$("#registrationRequest-response").text(JSON.stringify(response));
+			           	
+                    alert(JSON.stringify(response))
 			           },
 			           
 			           data: sendInfo
@@ -139,7 +141,7 @@ export interface registrationResponse extends Response {
     Request<br/>
     <textarea id="resetPasswordRequest-request"></textarea><br/>
     Response<br/>
-    <textarea id="resetPasswordRequest-response"></textarea><br/>
+   
     <pre>
 export interface resetPasswordRequest {
   email: string;
@@ -168,7 +170,8 @@ export interface resetPasswordResponse extends Response {
 			           url: "/resetPasswordRequest",
 			           dataType: "json",
 			           success: function(response){
-			           		$("#resetPasswordRequest-response").text(JSON.stringify(response));
+			           	
+                    alert(JSON.stringify(response))
 			           },
 			           
 			           data: sendInfo
@@ -195,8 +198,7 @@ export interface resetPasswordResponse extends Response {
     <br/>
     Request<br/>
     <textarea id="addProductRequest-request"></textarea><br/>
-    Response<br/>
-    <textarea id="addProductRequest-response"></textarea><br/>
+   
      <pre>
 export interface addProductRequest {
   title: string;
@@ -248,8 +250,8 @@ export interface addProductResponse extends Response {
 			       var sendInfo = {
 			       	   users_id: users_id,
 			           title: title,
-			           aliases: aliases,
-			           links: links
+			           aliases: JSON.stringify(aliases),
+			           links: JSON.stringify(links)
 			         
 			       };
 			       $("#addProductRequest-request").text(JSON.stringify(sendInfo));
@@ -258,7 +260,8 @@ export interface addProductResponse extends Response {
 			           url: "/addProductRequest",
 			           dataType: "json",
 			           success: function(response){
-			           		$("#addProductRequest-response").text(JSON.stringify(response));
+			           		
+                    alert(JSON.stringify(response))
 			           },
 			           
 			           data: sendInfo
@@ -285,8 +288,7 @@ export interface addProductResponse extends Response {
     <br/>
     Request<br/>
     <textarea id="editProductRequest-request"></textarea><br/>
-    Response<br/>
-    <textarea id="editProductRequest-response"></textarea><br/>
+   
      <pre>
 export interface editProductRequest extends addProductRequest {
   id: number;
@@ -338,8 +340,8 @@ export interface editProductResponse extends Response {
                  id: id,
                  users_id: users_id,
                  title: title,
-                 aliases: aliases,
-                 links: links
+                 aliases: JSON.stringify(aliases),
+                 links: JSON.stringify(links)
                
              };
              $("#editProductRequest-request").text(JSON.stringify(sendInfo));
@@ -348,7 +350,8 @@ export interface editProductResponse extends Response {
                  url: "/editProductRequest",
                  dataType: "json",
                  success: function(response){
-                    $("#editProductRequest-response").text(JSON.stringify(response));
+                   
+                    alert(JSON.stringify(response))
                  },
                  
                  data: sendInfo
@@ -368,7 +371,7 @@ export interface editProductResponse extends Response {
     Request<br/>
     <textarea id="deleteProductRequest-request"></textarea><br/>
     Response<br/>
-    <textarea id="deleteProductRequest-response"></textarea><br/>
+
     <pre>
 export interface deleteProductRequest {
   id: number;
@@ -397,7 +400,8 @@ export interface deleteProductResponse extends Response {
                  url: "/deleteProductRequest",
                  dataType: "json",
                  success: function(response){
-                    $("#deleteProductRequest-response").text(JSON.stringify(response));
+                   
+                    alert(JSON.stringify(response))
                  },
                  
                  data: sendInfo
@@ -450,8 +454,7 @@ export interface contentSettingsResponse extends Response {
     <button id='plansRequest-testing'>GET</button><br/>
     <br/>
     
-    Response<br/>
-    <textarea id="plansRequest-response"></textarea><br/>
+
     <pre>
 export interface plansRequest {
 
@@ -473,7 +476,8 @@ export interface plansResponse extends Response {
                  url: "/plansRequest",
 
                  success: function(response){
-                    $("#plansRequest-response").text(JSON.stringify(response));
+
+                    alert(JSON.stringify(response))
                  },
                  
                  
