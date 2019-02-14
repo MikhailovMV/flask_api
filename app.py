@@ -1,5 +1,5 @@
 import os
-import time
+import time, json, hashlib, re
 from flask import Flask, request, url_for, jsonify, render_template, json
 from flask_api import FlaskAPI, status, exceptions
 #from tomograph_db_models import db, models
@@ -11,7 +11,7 @@ from sqlalchemy.orm.attributes import flag_modified
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from pprint import pprint
-import json
+
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
@@ -609,57 +609,18 @@ def welcome():
 def signin():
 
 	if 'email' in request.data and 'password' in request.data :
-
-		user = User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
+		user = User.query.filter_by(email=request.data['email']).first()
 		if user is None:
 			success = False
 			result = None
 			error = "No user in database"
-		else:
-			success = True
-			result = { 
-				"id": user.id, 
-				"company": user.company, 
-				"email": user.email, 
-				"password": user.password, 
-				"reset_hash": user.reset_hash, 
-				"email_confirmed_at": user.email_confirmed_at, 
-				"registered_at": user.registered_at, 
-				"plans_id": user.plans_id, 
-				"user_discount": user.user_discount, 
-				"notifications": user.notifications
-				}
-			error = "No error"
-
-	else:	
-		success = False
-		result = None
-		error = "No email or password in request"
-
-	Response = { 
-		"success": success, 
-		"result": result, 
-		"error": error 
-		}
-
-	return Response
-
-#TODO MD5 password, valid email
-@app.route('/registrationRequest', methods=['POST'])
-def registration():
-
-	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
-		user = User.query.filter_by(email=request.data['email']).first()
-		if user is None	:
-			
-			user = User(company = request.data['company'], email = request.data['email'], password = request.data['password'], notifications = 1)
-			db.session.add(user)
-			db.session.commit()
-			user = User.query.filter_by(email=request.data['email'], password=request.data['password']).first()
+		else :
+				
+			user = User.query.filter_by(email=request.data['email'], password=hashlib.md5(request.data['password']).hexdigest()).first()
 			if user is None:
 				success = False
 				result = None
-				error = "No user in database"
+				error = "Password incorrect"
 			else:
 				success = True
 				result = { 
@@ -675,6 +636,51 @@ def registration():
 					"notifications": user.notifications
 					}
 				error = "No error"
+
+	else:	
+		success = False
+		result = None
+		error = "No email or password in request"
+
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+@app.route('/registrationRequest', methods=['POST'])
+def registration():
+
+	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
+		user = User.query.filter_by(email=request.data['email']).first()
+		if user is None	:
+			if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email']):
+
+				user = User(company = request.data['company'], email = request.data['email'], password = hashlib.md5(request.data['password']).hexdigest(), notifications = 1)
+				db.session.add(user)
+				db.session.commit()
+			
+				success = True
+				result = { 
+					"id": user.id, 
+					"company": user.company, 
+					"email": user.email, 
+					"password": user.password, 
+					"reset_hash": user.reset_hash, 
+					"email_confirmed_at": user.email_confirmed_at, 
+					"registered_at": user.registered_at, 
+					"plans_id": user.plans_id, 
+					"user_discount": user.user_discount, 
+					"notifications": user.notifications
+					}
+				error = "No error"
+			else :
+				success = False
+				result = None
+				error = "Email Not Valid"
 		else:
 			success = False
 			result = None
@@ -693,7 +699,7 @@ def registration():
 	return Response
 
 
-#TODO What reset for?
+
 @app.route('/resetPasswordRequest', methods=['POST'])
 def resetpassword():
 
