@@ -3,10 +3,8 @@
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy import Column, Integer, String
-from sqlalchemy.ext.declarative import declarative_base
-from app.database import Base
-Base = declarative_base()
-
+from flask_sqlalchemy import SQLAlchemy
+db = SQLAlchemy()
 class CountryInfo(db.Model):
     __tablename__ = 'countryinfo'
 
