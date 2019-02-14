@@ -783,52 +783,57 @@ def addproduct():
 
 @app.route('/editProductRequest', methods=['POST', 'GET'])
 def editproduct():
+	try:
+		if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :
+			
+			user = User.query.get(int(request.data['users_id']))
 
-	if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :
-		
-		user = User.query.get(int(request.data['users_id']))
-
-		if user is not None :
-
-			product = Product.query.get(int(request.data['id'])) 
-			if product is not None :
-				product.title = request.data['title']
-				product.users_id = request.data['users_id']
-				product.links = json.loads(request.data['links'])
-				product.aliases = json.loads(request.data['aliases'])
-				db.session.merge(product)
-				
-				db.session.flush()
-				db.session.commit()
+			if user is not None :
 
 				product = Product.query.get(int(request.data['id'])) 
-				success = True
-				result = { 
-						"id": product.id, 
-						"users_id": product.users_id, 
-						"title": product.title, 
-						"enabled": product.enabled, 
-						"aliases": product.aliases, 
-						"links": product.links, 
-						"created_at": product.created_at, 
-						"updated_at": product.updated_at
-						}
-				error = "No error"
-				print product.title
+				if product is not None :
+					product.title = request.data['title']
+					product.users_id = request.data['users_id']
+					product.links = json.loads(request.data['links'])
+					product.aliases = json.loads(request.data['aliases'])
+					db.session.merge(product)
+					
+					db.session.flush()
+					db.session.commit()
+
+					product = Product.query.get(int(request.data['id'])) 
+					success = True
+					result = { 
+							"id": product.id, 
+							"users_id": product.users_id, 
+							"title": product.title, 
+							"enabled": product.enabled, 
+							"aliases": product.aliases, 
+							"links": product.links, 
+							"created_at": product.created_at, 
+							"updated_at": product.updated_at
+							}
+					error = "No error"
+					print product.title
+				else:
+					success = False
+					result = None
+					error = "No product in database"
+					
 			else:
 				success = False
 				result = None
-				error = "No product in database"
-				
-		else:
+				error = "No user in database"
+		else:	
 			success = False
 			result = None
-			error = "No user in database"
-	else:	
+			error = "No id or title or links or aliases or users_id in request"
+	
+	except Exception as e:
 		success = False
 		result = None
-		error = "No id or title or links or aliases or users_id in request"
-		
+		error = e.message
+			
 	Response = { 
 		"success": success, 
 		"result": result, 
@@ -842,26 +847,32 @@ def editproduct():
 
 @app.route('/deleteProductRequest', methods=['POST'])
 def deleteproduct():
-	if 'id' in request.data :
-		product = Product.query.get(int(request.data['id']))
-		if product is not None :
-			db.session.delete(product)
-			db.session.commit()
-			#db.engine.execute("delete from " + models.Product.__tablename__ +" where id="+request.data['id'])
+	try:	
+		if 'id' in request.data :
+			product = Product.query.get(int(request.data['id']))
+			if product is not None :
+				db.session.delete(product)
+				db.session.commit()
+				#db.engine.execute("delete from " + models.Product.__tablename__ +" where id="+request.data['id'])
 
-			success = True
-			result = True
-			error = "No error"
-		else :
+				success = True
+				result = True
+				error = "No error"
+			else :
+				success = False
+				result = False
+				error = "No record in DB"
+						
+		else:	
 			success = False
-			result = False
-			error = "No record in DB"
-					
-	else:	
+			result = None
+			error = "No id in request"
+
+	except Exception as e:
 		success = False
 		result = None
-		error = "No id in request"
-		
+		error = e.message
+			
 	Response = { 
 		"success": success, 
 		"result": result, 
