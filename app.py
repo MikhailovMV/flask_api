@@ -1,18 +1,14 @@
 import os
-import time, json, hashlib, re
+import time, json, hashlib, re, datetime
 from flask import Flask, request, url_for, jsonify, render_template, json, Response
 from flask_api import FlaskAPI, status, exceptions
-#from tomograph_db_models import db, models
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.sql import select, update, delete
 from sqlalchemy import update, delete
 from pprint import pprint
 from sqlalchemy.orm.attributes import flag_modified
-import datetime
-from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
-from pprint import pprint
 from functools import wraps
-from models import *
+from tomograph_db_models.models import *
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))

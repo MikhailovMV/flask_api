@@ -2,13 +2,9 @@
 from tomograph_db_models import db
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
-from sqlalchemy import Column, Integer, String
-from sqlalchemy.ext.declarative import declarative_base
-from app import db
 
-Base = declarative_base()
 
-class CountryInfo(Base):
+class CountryInfo(db.Model):
     __tablename__ = 'countryinfo'
 
     iso_alpha2 = db.Column(db.CHAR(2), primary_key=True)
@@ -59,6 +55,33 @@ class Geoname(db.Model):
                                   primaryjoin='Geoname.country == CountryInfo.iso_alpha2')
 
 
+PostalCodeId = db.Sequence('postal_codes_id_seq', start=1)
+
+
+class PostalCode(db.Model):
+    __tablename__ = 'postal_codes'
+    __table_args__ = (
+        db.Index('postal_codes_idx_1', 'country', 'place_name'),
+    )
+
+    id = db.Column(db.BigInteger, PostalCodeId, primary_key=True, autoincrement=True)
+    country = db.Column(db.ForeignKey('countryinfo.iso_alpha2'), nullable=True)
+    postal_code = db.Column(db.String(20), nullable=False, index=True)
+    place_name = db.Column(db.String(180), nullable=True, index=True)
+    admin_name1 = db.Column(db.VARCHAR(100), nullable=True)  # state
+    admin_code1 = db.Column(db.VARCHAR(20), nullable=True)
+    admin_name2 = db.Column(db.VARCHAR(100), nullable=True)  # county/province
+    admin_code2 = db.Column(db.VARCHAR(20), nullable=True)
+    admin_name3 = db.Column(db.VARCHAR(100), nullable=True)  # community
+    admin_code3 = db.Column(db.VARCHAR(20), nullable=True)
+    latitude = db.Column(DOUBLE_PRECISION, nullable=True)  # estimated latitude (wgs84)
+    longitude = db.Column(DOUBLE_PRECISION, nullable=True)  # estimated longitude (wgs84)
+    accuracy = db.Column(db.Integer, nullable=True)  # accuracy of lat/lng from 1=estimated to 6=centroid
+
+    country_rel = db.relationship('CountryInfo', backref='postal_codes',
+                                  primaryjoin='PostalCode.country == CountryInfo.iso_alpha2')
+
+
 PmcAuthorId = db.Sequence('pmc_authors_id_seq', start=1)
 
 
@@ -94,7 +117,7 @@ class PmcData(db.Model):
     publish_date = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     last_checked = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    file_urls = db.Column(db.ARRAY(db.TEXT()), nullable=False)
+    file_urls = db.Column(db.ARRAY(db.TEXT()), nullable=True)
     authors = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
     keywords = db.Column(db.ARRAY(db.Text), nullable=False)
     body = db.Column(db.JSON, nullable=False)
@@ -122,6 +145,7 @@ class PubmedAuthor(db.Model):
 
 class PubmedAuthorNote(db.Model):
     __tablename__ = 'pubmed_authors_notes'
+
     text = db.Column(db.Text, nullable=False, primary_key=True)
     type = db.Column(db.Text, primary_key=True)
     authors = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
@@ -202,12 +226,12 @@ class ScholarAuthor(db.Model):
     __tablename__ = 'scholar_authors'
 
     id = db.Column(db.Text, primary_key=True)
-    short_name = db.Column(db.Text, nullable=False)
+    short_name = db.Column(db.Text, nullable=True)
     full_name = db.Column(db.Text, nullable=False)
-    university = db.Column(db.Text, nullable=False)
+    university = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     last_checked = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    email_domain = db.Column(db.Text, nullable=False)
+    email_domain = db.Column(db.Text, nullable=True)
     tags = db.Column(db.ARRAY(db.Text), nullable=False)
     citations = db.Column(db.JSON, nullable=False)
 
@@ -267,6 +291,7 @@ class ScienceDirectAuthor(db.Model):
 
 class ScienceDirectAuthorNote(db.Model):
     __tablename__ = 'science_direct_authors_notes'
+
     text = db.Column(db.Text, nullable=False, primary_key=True)
     type = db.Column(db.Text, primary_key=True)
     authors = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
@@ -318,6 +343,7 @@ class ScienceDirectTopic(db.Model):
 
 class ScienceDirectAbbreviation(db.Model):
     __tablename__ = 'science_direct_abbreviations'
+
     abbreviation = db.Column(db.Text, nullable=False, primary_key=True)
     transcript = db.Column(db.Text, nullable=False)
 
@@ -331,11 +357,11 @@ class SemanticScholarAuthor(db.Model):
     middle_names = db.Column(db.ARRAY(db.Text), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     last_checked = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    last_modified_date = db.Column(db.DateTime, nullable=False)
-    h_index = db.Column(db.Numeric(6, 2), nullable=False)
-    cited = db.Column(db.Integer, nullable=False)
-    influental_citations = db.Column(db.Integer, nullable=False)
-    cited_by_year_histogram = db.Column(db.JSON, nullable=False)
+    last_modified_date = db.Column(db.DateTime, nullable=True)
+    h_index = db.Column(db.Numeric(6, 2), nullable=True)
+    cited = db.Column(db.Integer, nullable=True)
+    influental_citations = db.Column(db.Integer, nullable=True)
+    cited_by_year_histogram = db.Column(db.JSON, nullable=True)
 
 
 class SemanticScholarData(db.Model):
@@ -385,6 +411,7 @@ class MergedAuthor(db.Model):
     last_name = db.Column(db.Text, nullable=False)
     cited = db.Column(db.Integer, nullable=False)
     email = db.Column(db.Text, nullable=True)
+    email_variants = db.Column(db.JSON, nullable=True)
 
     scholar_id = db.Column(db.ForeignKey('scholar_authors.id'))
     semantic_scholar_id = db.Column(db.ForeignKey('semantic_scholar_authors.id'))
@@ -518,7 +545,7 @@ class Plan(db.Model):
 ProductId = db.Sequence('products_id_seq', start=1)
 
 
-class Product(Base):
+class Product(db.Model):
     __tablename__ = 'products'
 
     id = db.Column(db.Integer, ProductId, primary_key=True, autoincrement=True)
@@ -528,18 +555,18 @@ class Product(Base):
     aliases = db.Column(db.ARRAY(db.Text), nullable=False)
     links = db.Column(db.ARRAY(db.Text), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=True, onupdate=datetime.datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=True)
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
 
 
-t_product_results = db.Table(
-    'product_results',
-    db.Column('products_id', db.ForeignKey('products.id'), nullable=False),
-    db.Column('merged_data_id', db.ForeignKey('merged_data.id'), nullable=False),
-    db.Column('created_at', db.DateTime, nullable=False, default=datetime.datetime.utcnow),
-    db.Column('enabled', db.Boolean, nullable=False, index=True)
-)
+class ProductResults(db.Model):
+    __tablename__ = 'product_results'
+
+    products_id = db.Column(db.ForeignKey('products.id'), nullable=False, primary_key=True)
+    merged_data_id = db.Column(db.ForeignKey('merged_data.id'), nullable=False, primary_key=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
+    enabled = db.Column(db.Boolean, nullable=False, index=True)
 
 
 class ProductsSetting(db.Model):
@@ -561,7 +588,7 @@ class ProductsSetting(db.Model):
 UserId = db.Sequence('users_id_seq', start=1)
 
 
-class User(Base):
+class User(db.Model):
     __tablename__ = 'users'
     __table_args__ = (
         db.Index('users_idx_1', 'email', 'password'),
