@@ -4,7 +4,8 @@ import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy import Column, Integer, String
 from flask_sqlalchemy import SQLAlchemy
-db = SQLAlchemy()
+from app import db
+
 class CountryInfo(db.Model):
     __tablename__ = 'countryinfo'
 

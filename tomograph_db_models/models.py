@@ -4,6 +4,7 @@ import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy import Column, Integer, String
 from sqlalchemy.ext.declarative import declarative_base
+from app import db
 
 Base = declarative_base()
 
