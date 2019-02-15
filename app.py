@@ -1,6 +1,6 @@
 import os
 import time, json, hashlib, re
-from flask import Flask, request, url_for, jsonify, render_template, json
+from flask import Flask, request, url_for, jsonify, render_template, json, Response
 from flask_api import FlaskAPI, status, exceptions
 #from tomograph_db_models import db, models
 from flask_sqlalchemy import SQLAlchemy
@@ -11,13 +11,35 @@ from sqlalchemy.orm.attributes import flag_modified
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from pprint import pprint
-
+from functools import wraps
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 db.init_app(app)
+
+
+
+def check_auth(username, password):
+    
+    return username == 'admin' and password == 'secret'
+
+def authenticate():
+    
+    return Response(
+    'Could not verify your access level for that URL.\n'
+    'You have to login with proper credentials', 401,
+    {'WWW-Authenticate': 'Basic realm="Login Required"'})
+
+def requires_auth(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        auth = request.authorization
+        if not auth or not check_auth(auth.username, auth.password):
+            return authenticate()
+        return f(*args, **kwargs)
+    return decorated
 
 
 class CountryInfo(db.Model):
@@ -600,6 +622,7 @@ class WidgetDesign(User):
 
 
 @app.route('/')
+@requires_auth
 def welcome():
 	return render_template('welcome.html')
 

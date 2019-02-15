@@ -443,7 +443,19 @@ export interface contentSettingsRequest extends ContentSettings {
 
 export interface contentSettingsResponse extends Response {
   result: boolean;
-}      
+}    
+
+export interface ContentSettings {
+  end_users_enabled: boolean;
+  end_users_options: {
+    scientists: boolean;
+    organizations: boolean;
+  }
+  references_enabled: boolean;
+  references_options: {
+    images: boolean;
+  }
+}  
     </pre>
     
     </p>
