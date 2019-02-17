@@ -1,6 +1,6 @@
 import os
-import time, json, hashlib, re, datetime
-from flask import Flask, request, url_for, jsonify, render_template, json, Response
+import time, json, hashlib, re, datetime, jwt
+from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.sql import select, update, delete
@@ -15,39 +15,14 @@ app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 db.init_app(app)
-
-
-
-def check_auth(username, password):
-    
-    return username == 'admin' and password == 'secret'
-
-def authenticate():
-    
-    return Response(
-    'Could not verify your access level for that URL.\n'
-    'You have to login with proper credentials', 401,
-    {'WWW-Authenticate': 'Basic realm="Login Required"'})
-
-def requires_auth(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        auth = request.authorization
-        if not auth or not check_auth(auth.username, auth.password):
-            return authenticate()
-        return f(*args, **kwargs)
-    return decorated
-
-
+project_secret_key = ""
+# print request.headers.get('Authorization')
 
 
 @app.route('/')
-@requires_auth
 def welcome():
 	return render_template('welcome.html')
-
-
-#TODO MD5 password
+	
 @app.route('/signinRequest', methods=['POST'])
 def signin():
 
@@ -65,6 +40,9 @@ def signin():
 				result = None
 				error = "Password incorrect"
 			else:
+				token = jwt.encode({'email': request.data['email'],
+									'password': request.data['password']},
+							   			project_secret_key, algorithm='HS256')	
 				success = True
 				result = { 
 					"id": user.id, 
@@ -76,20 +54,25 @@ def signin():
 					"registered_at": user.registered_at, 
 					"plans_id": user.plans_id, 
 					"user_discount": user.user_discount, 
-					"notifications": user.notifications
+					"notifications": user.notifications,
+					"token": token
 					}
 				error = "No error"
+				
 
 	else:	
 		success = False
 		result = None
 		error = "No email or password in request"
 
+	
 	Response = { 
 		"success": success, 
 		"result": result, 
 		"error": error 
 		}
+	
+	
 
 	return Response
 
