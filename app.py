@@ -1,5 +1,5 @@
 import os
-import time, json, hashlib, re, datetime, jwt
+import time, json, hashlib, re, datetime, jwt, smtplib
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
@@ -9,6 +9,8 @@ from pprint import pprint
 from sqlalchemy.orm.attributes import flag_modified
 from functools import wraps
 from tomograph_db_models.models import *
+from email.mime.text import MIMEText
+
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
@@ -16,6 +18,9 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 #db = SQLAlchemy(app)
 db.init_app(app)
 project_secret_key = ""
+domain_name = "http://curosio.com"
+
+
 
 def auth_token():
 	if 'Authorization' in request.cookies:
@@ -50,7 +55,7 @@ def signin():
 			else:
 				token = jwt.encode({'email': request.data['email'],
 									'password': request.data['password']},
-							   			project_secret_key, algorithm='HS256').decode('utf-8')
+										project_secret_key, algorithm='HS256').decode('utf-8')
 				success = True
 				result = { 
 					"id": user.id, 
@@ -96,7 +101,9 @@ def registration():
 				user = User(company = request.data['company'], email = request.data['email'], password = hashlib.md5(request.data['password']).hexdigest(), notifications = 1)
 				db.session.add(user)
 				db.session.commit()
-			
+				token = jwt.encode({'email': request.data['email'],
+									'password': request.data['password']},
+										project_secret_key, algorithm='HS256').decode('utf-8')
 				success = True
 				result = { 
 					"id": user.id, 
@@ -108,9 +115,22 @@ def registration():
 					"registered_at": user.registered_at, 
 					"plans_id": user.plans_id, 
 					"user_discount": user.user_discount, 
-					"notifications": user.notifications
+					"notifications": user.notifications,
+					"token": token
 					}
 				error = "No error"
+
+				msg = MIMEText()
+				msg.set_content("Registration complete! Follow link!<br/>"+domain_name+"/contifirm/"+token)
+				msg['Subject'] = 'Registration at labratfinder.com complete! Follow link!'
+				msg['From'] = "director@curosio.com"
+				msg['To'] = user.email
+
+				# Send the message via our own SMTP server.
+				s = smtplib.SMTP('localhost')
+				s.send_message(msg)
+				s.quit()
+
 			else :
 				success = False
 				result = None
