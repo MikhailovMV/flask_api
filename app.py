@@ -16,16 +16,24 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 db.init_app(app)
 project_secret_key = ""
-# print request.headers.get('Authorization')
+
+def auth_token():
+	if 'Authorization' in request.cookies:
+		jwt_auth = jwt.decode(request.cookies['Authorization'], project_secret_key, algorithm='HS256')
+
+		user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
+		if user is not None :
+			return True
+	return False
 
 
 @app.route('/')
 def welcome():
 	return render_template('welcome.html')
 	
-@app.route('/signinRequest', methods=['POST'])
+@app.route('/signin', methods=['POST'])
 def signin():
-
+	 
 	if 'email' in request.data and 'password' in request.data :
 		user = User.query.filter_by(email=request.data['email']).first()
 		if user is None:
@@ -42,7 +50,7 @@ def signin():
 			else:
 				token = jwt.encode({'email': request.data['email'],
 									'password': request.data['password']},
-							   			project_secret_key, algorithm='HS256')	
+							   			project_secret_key, algorithm='HS256').decode('utf-8')
 				success = True
 				result = { 
 					"id": user.id, 
@@ -77,7 +85,7 @@ def signin():
 	return Response
 
 
-@app.route('/registrationRequest', methods=['POST'])
+@app.route('/registration', methods=['POST'])
 def registration():
 
 	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
@@ -126,7 +134,7 @@ def registration():
 
 
 
-@app.route('/resetPasswordRequest', methods=['POST'])
+@app.route('/reset_password', methods=['POST'])
 def resetpassword():
 
 	if 'email' in request.data :
@@ -161,7 +169,7 @@ def resetpassword():
 
 
 
-@app.route('/addProductRequest', methods=['POST'])
+@app.route('/add_product', methods=['POST'])
 def addproduct():
 	try:
 
@@ -213,7 +221,7 @@ def addproduct():
 
 
 
-@app.route('/editProductRequest', methods=['POST', 'GET'])
+@app.route('/edit_product', methods=['POST', 'GET'])
 def editproduct():
 	try:
 		if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :
@@ -277,7 +285,7 @@ def editproduct():
 
 
 
-@app.route('/deleteProductRequest', methods=['POST'])
+@app.route('/delete_product', methods=['POST'])
 def deleteproduct():
 	try:	
 		if 'id' in request.data :
@@ -315,7 +323,7 @@ def deleteproduct():
 
 
 
-@app.route('/plansRequest', methods=['GET'])
+@app.route('/plans', methods=['GET'])
 def plans():
 	plans = Plan.query.all()
 	
