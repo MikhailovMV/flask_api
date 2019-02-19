@@ -1,5 +1,4 @@
 build
 dist
-config.py
 gun.log
-/config.py
+./config.py
