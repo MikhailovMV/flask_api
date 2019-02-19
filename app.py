@@ -10,6 +10,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from functools import wraps
 from tomograph_db_models.models import *
 from email.mime.text import MIMEText
+from werkzeug.contrib.fixers import ProxyFix
 
 
 app = FlaskAPI(__name__)
@@ -18,9 +19,6 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 #db = SQLAlchemy(app)
 db.init_app(app)
 project_secret_key = ""
-domain_name = "http://curosio.com"
-
-
 
 def auth_token():
 	if 'Authorization' in request.cookies:
@@ -120,16 +118,7 @@ def registration():
 					}
 				error = "No error"
 
-				msg = MIMEText()
-				msg.set_content("Registration complete! Follow link!<br/>"+domain_name+"/contifirm/"+token)
-				msg['Subject'] = 'Registration at labratfinder.com complete! Follow link!'
-				msg['From'] = "director@curosio.com"
-				msg['To'] = user.email
-
-				# Send the message via our own SMTP server.
-				s = smtplib.SMTP('localhost')
-				s.send_message(msg)
-				s.quit()
+				
 
 			else :
 				success = False
@@ -365,5 +354,6 @@ def plans():
 	return Response
 
 
+app.wsgi_app = ProxyFix(app.wsgi_app)
 if __name__ == '__main__':
-	app.run('0.0.0.0', '3000')
+	app.run("0.0.0.0", 3000)
