@@ -1,5 +1,5 @@
 import os
-import time, json, hashlib, re, datetime, jwt, smtplib
+import time, json, hashlib, re, datetime, jwt, smtplib, csv
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
@@ -352,6 +352,64 @@ def plans():
 		}
 
 	return Response
+
+
+#TODO error with string ids
+@app.route('/generate_mailing_list', methods=['POST'])
+def generate_mailing_list():
+
+	mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
+	csv = ""
+	error = False
+	try:	
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id WHERE id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(json.loads(request.data['ids']))+") GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY "+ mailingListSortOrder[request.data['mailingListSortOrder']] +" ASC"
+		authors = db.engine.execute(query)
+		data=authors.fetchall()
+
+		if (request.data['fields[date]'] == 'true'):  
+			csv = csv + "DATE;"
+		if (request.data['fields[name]'] == 'true'):      
+			csv += "NAME;"    
+		if (request.data['fields[email]'] == 'true'): 
+			csv += "EMAIL;"        
+		if (request.data['fields[citations]'] == 'true'):     
+			csv += "CITED;"       
+		if (request.data['fields[mailing_address]'] == 'true'):  
+			csv += "MAILING_ADDRESS;"
+		csv += "\r\n"
+		
+		
+		for val in data:
+			if (request.data['fields[date]'] == 'true'):  
+				csv += str(val['date']) + ";"
+			if (request.data['fields[name]'] == 'true'):      
+				csv += str(val['first_name'])  +" "+ str(val['last_name'])  +";"    
+			if (request.data['fields[email]'] == 'true'): 
+				csv += str(val['email'])  + ";"          
+			if (request.data['fields[citations]'] == 'true'):     
+				csv += str(val['cited_by']) +";"       
+			if (request.data['fields[mailing_address]'] == 'true'):  
+				csv += str(val['postal_address'])  +";"
+			csv += "\r\n"
+
+		print csv	
+	except Exception as e:	
+		error = e.message
+
+	if (error != False) :
+		Response = make_response(error)    								   
+	else:
+		Response = make_response(csv)   
+
+	Response.headers['Content-Type'] = 'text/csv; charset=utf-8'            
+	Response.headers['Content-Disposition:'] = 'attachment; filename=mailing_list.csv'   
+	Response.headers['Pragma'] = 'no-cache'   
+	return Response
+
+
+
+
+
 
 
 app.wsgi_app = ProxyFix(app.wsgi_app)

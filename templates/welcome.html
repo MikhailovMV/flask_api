@@ -461,6 +461,98 @@ export interface deleteProductResponse extends Response {
   <h3>/generate_mailing_list</h3>
   <div>
     <p>
+    date: <input type='checkbox' id='generate_mailing_list-date'/><br>
+    name: <input type='checkbox' id='generate_mailing_list-name'/><br>
+    email: <input type='checkbox' id='generate_mailing_list-email'/><br>
+    citations: <input type='checkbox' id='generate_mailing_list-citations'/><br>
+    mailing_address: <input type='checkbox' id='generate_mailing_list-mailing_address'/><br>
+    mailingListSortOrder: <select id="generate_mailing_list-mailingListSortOrder"><option value="1">NAME</option><option value="2">CITATIONS</option><option value="3">DATE</option></select><br/>
+
+    ids: <br><span group = '5' class="elements-group-5"><input type='text'  class='generate_mailing_list-ids'  /></span> <span class="add-attr-5"  style="cursor:pointer">add</span><br><br>
+
+  <button id='generate_mailing_list-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="generate_mailing_list-request"></textarea><br/>
+    Response<br/>
+
+
+    <script>
+
+
+
+
+
+
+
+
+      function date_check(){
+        if ($("#generate_mailing_list-date:checked").length == 1)  return true;  else return false;
+      }
+function name_check(){
+        if ($("#generate_mailing_list-name:checked").length == 1) return true; else return false;
+      }
+function email_check(){
+        if ($("#generate_mailing_list-email:checked").length == 1) return true; else return false;
+      }
+    function citations_check(){
+        if ($("#generate_mailing_list-citations:checked").length == 1) return true; else return false;
+      }
+      function mailing_address_check(){
+        if ($("#generate_mailing_list-mailing_address:checked").length == 1) return true; else return false;
+      }
+      $( function() {
+
+      $( ".add-attr-5" ).click(function(){
+            $id = 5;
+            
+            $(".elements-group-"+$id).append("<input type='text'  class='generate_mailing_list-ids'  />");
+             
+          });
+
+     
+
+
+        $( "#generate_mailing_list-testing" ).click(function(){
+            
+            
+          var ids = Array()
+             $(".generate_mailing_list-ids").each(function( index ) {
+                ids.push($(this).val());
+                
+             })
+             
+             var sendInfo = {
+                fields: {
+                 date:  date_check(),
+                  name: name_check(),
+                    email: email_check(),
+                    citations: citations_check(),
+                    mailing_address: mailing_address_check()
+                  },
+                 mailingListSortOrder: $("#generate_mailing_list-mailingListSortOrder").val(),
+                 ids: JSON.stringify(ids),
+                
+               
+             };
+             $("#generate_mailing_list-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/generate_mailing_list",
+                 
+                 success: function(response){
+                   
+                    alert(response)
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+      
     <pre>
 export interface generateMailingListRequest {
   fields: {
