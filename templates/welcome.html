@@ -576,7 +576,98 @@ export interface generateMailingListResponse extends Response {
   <h3>/content_settings</h3>
   <div>
     <p>
+    product_id:<br><input type='text' id='content_settings-product_id'/><br>
+    end_users_enabled: <input type='checkbox' id='content_settings-end_users_enabled'/><br>
+    scientists: <input type='checkbox' id='content_settings-scientists'/><br>
+    organizations: <input type='checkbox' id='content_settings-organizations'/><br>
+    references_enabled: <input type='checkbox' id='content_settings-references_enabled'/><br>
+    images: <input type='checkbox' id='content_settings-images'/><br>
+
+  <button id='content_settings-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="content_settings-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+
+
+      function end_users_enabled_check(){
+        if ($("#content_settings-end_users_enabled:checked").length == 1)  return true;  else return false;
+      }
+function scientists_check(){
+        if ($("#content_settings-scientists:checked").length == 1) return true; else return false;
+      }
+function organizations_check(){
+        if ($("#content_settings-organizations:checked").length == 1) return true; else return false;
+      }
+    function references_enabled_check(){
+        if ($("#content_settings-references_enabled:checked").length == 1) return true; else return false;
+      }
+      function images_check(){
+        if ($("#content_settings-images:checked").length == 1) return true; else return false;
+      }
+      $( function() {
+
+
+        $( "#content_settings-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                product_id: $("#content_settings-product_id").val(), 
+                ContentSettings : {
+                      end_users_enabled: end_users_enabled_check(),
+                      end_users_options: {
+                        scientists: scientists_check(),
+                        organizations: organizations_check()
+                      }, 
+                      references_enabled: references_enabled_check(),
+                      references_options: {
+                        images: images_check()
+                      }
+                    } , 
+                token: getCookie("Authorization")
+               
+             };
+             $("#content_settings-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/content_settings",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
     <pre>
+
+
+
+
+
+
+
+
+
+
+
 export interface contentSettingsRequest extends ContentSettings {
   product_id: number;
 }

@@ -16,6 +16,7 @@ from werkzeug.contrib.fixers import ProxyFix
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_ECHO'] = True
 #db = SQLAlchemy(app)
 db.init_app(app)
 project_secret_key = ""
@@ -25,10 +26,19 @@ def auth_token():
 		jwt_auth = jwt.decode(request.cookies['Authorization'], project_secret_key, algorithm='HS256')
 
 		user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
+
 		if user is not None :
 			return True
 	return False
 
+
+def auth_token_by(token):	
+	jwt_auth = jwt.decode(token, project_secret_key, algorithm='HS256')
+	print jwt_auth['email']
+	user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
+	if user is not None :
+		return user.id
+	return False
 
 @app.route('/')
 def welcome():
@@ -410,6 +420,67 @@ def generate_mailing_list():
 
 
 
+@app.route('/content_settings', methods=['POST'])
+def content_settings():
+	try:
+		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
+		print auth_token_by(request.data['token'])
+
+		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
+
+		if PS is not None :
+			
+			if request.data['ContentSettings[end_users_enabled]'] == 'true' :
+				PS.end_users_enabled  = True 
+			else:
+				PS.end_users_enabled  = False
+			if request.data['ContentSettings[end_users_options][scientists]'] == 'true' :
+				PS.end_users_scientists = True
+			else:
+				PS.end_users_scientists  = False
+			if request.data['ContentSettings[end_users_options][organizations]'] == 'true' :
+				PS.end_users_organizations = True
+			else:
+				PS.end_users_organizations  = False
+			if request.data['ContentSettings[references_enabled]'] == 'true' :
+				PS.references_enabled = True
+			else:
+				PS.references_enabled  = False
+			if request.data['ContentSettings[references_options][images]'] == 'true' :
+				PS.references_images = True
+			else:
+				PS.references_images  = False
+			
+			db.session.merge(PS)
+			db.session.flush()
+			db.session.commit()
+
+			
+
+			success = True
+			result = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No products settings in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
 
 
 app.wsgi_app = ProxyFix(app.wsgi_app)
