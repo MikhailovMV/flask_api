@@ -1,5 +1,5 @@
 import os
-import time, json, hashlib, re, datetime, jwt, smtplib, csv
+import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
@@ -97,6 +97,45 @@ def signin():
 
 @app.route('/registration', methods=['POST'])
 def registration():
+
+
+
+
+	smtp_server = "smtp.elasticemail.com"
+	port = 2525  # For starttls
+	sender_email = "mikhailoff83@gmail.com"
+	password = "3348924b-b68e-4221-b118-5fd9a0e40f64"
+
+	
+
+	# Try to log in to server and send email
+	try:
+		server = smtplib.SMTP(smtp_server,port)
+		server.ehlo() # Can be omitte
+		server.login(sender_email, password)
+		msg = MIMEText()
+		msg.set_content("Registration complete! Follow link!<br/>")
+		msg['Subject'] = 'Registration at labratfinder.com complete! Follow link!'
+		msg['From'] = "mikhailoff83@gmail.com"
+		msg['To'] = "mikhailoff83@gmail.com"
+
+		# Send the message via our own SMTP server.
+		
+		server.send_message(msg)
+		server.quit()
+		
+	except Exception as e:
+		# Print any error messages to stdout
+		print(e)
+	finally:
+		server.quit() 
+
+
+
+
+
+
+
 
 	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
 		user = User.query.filter_by(email=request.data['email']).first()
@@ -487,7 +526,7 @@ def settings():
 
 		if PS is not None :
 
- 			result = { 
+			result = { 
 					"products_id": PS.products_id, 
 					"end_users_enabled": PS.end_users_enabled, 
 					"end_users_scientists": PS.end_users_scientists, 
@@ -773,13 +812,13 @@ def products_list():
 			csv += "\r\n"
 	
 			for val in data:
- 					csv += str(val['id']) + ";"
+					csv += str(val['id']) + ";"
 					csv += str(val['users_id']) + ";"
-     
+	 
 					csv += str(val['title'])   +";"    
 
 					csv += str(val['enabled'])  + ";"          
-    
+	
 					csv += str(val['aliases']) +";"       
 
 					csv += str(val['links'])  +";"
@@ -869,14 +908,14 @@ def product():
 		p = Product.query.get(int(request.data['id']))
 		if PS is not None and p is not None:
 
- 			result = { 
- 			 		"id" : p.id,
-    				"title" : p.title,
-    				"enabled" : p.enabled,
-    				"aliases" : p.aliases,
-    				"links" : p.links,
-    				"created_at" : p.created_at,
-    				"updated_at" : p.updated_at,
+			result = { 
+					"id" : p.id,
+					"title" : p.title,
+					"enabled" : p.enabled,
+					"aliases" : p.aliases,
+					"links" : p.links,
+					"created_at" : p.created_at,
+					"updated_at" : p.updated_at,
 					"products_id": PS.products_id, 
 					"end_users_enabled": PS.end_users_enabled, 
 					"end_users_scientists": PS.end_users_scientists, 
