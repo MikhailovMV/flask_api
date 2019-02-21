@@ -24,9 +24,7 @@ project_secret_key = ""
 def auth_token():
 	if 'Authorization' in request.cookies:
 		jwt_auth = jwt.decode(request.cookies['Authorization'], project_secret_key, algorithm='HS256')
-
 		user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
-
 		if user is not None :
 			return True
 	return False
@@ -34,11 +32,10 @@ def auth_token():
 
 def auth_token_by(token):	
 	jwt_auth = jwt.decode(token, project_secret_key, algorithm='HS256')
-	print jwt_auth['email']
 	user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
 	if user is not None :
 		return user.id
-	return False
+	return 0
 
 @app.route('/')
 def welcome():
@@ -273,7 +270,7 @@ def editproduct():
 							"updated_at": product.updated_at
 							}
 					error = "No error"
-					print product.title
+
 				else:
 					success = False
 					result = None
@@ -402,7 +399,7 @@ def generate_mailing_list():
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"
 
-		print csv	
+	
 	except Exception as e:	
 		error = e.message
 
@@ -424,7 +421,6 @@ def generate_mailing_list():
 def content_settings():
 	try:
 		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
-		print auth_token_by(request.data['token'])
 
 		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
 
@@ -481,6 +477,634 @@ def content_settings():
 		}
 
 	return Response
+
+
+@app.route('/settings', methods=['POST'])
+def settings():
+	try:
+
+		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
+
+		if PS is not None :
+
+ 			result = { 
+					"products_id": PS.products_id, 
+					"end_users_enabled": PS.end_users_enabled, 
+					"end_users_scientists": PS.end_users_scientists, 
+					"end_users_organizations": PS.end_users_organizations, 
+					"references_enabled": PS.references_enabled, 
+					"references_images": PS.references_images, 
+					"users_id": PS.users_id
+					}
+
+			success = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No products settings in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+
+@app.route('/save_settings', methods=['POST'])
+def save_settings():
+	try:
+
+		user = User.query.get(int(auth_token_by(request.data['token'])))
+		if user is not None :
+			
+			user.company = request.data['company']
+			user.notifications = request.data['notification_frequency']
+			db.session.merge(user)
+			db.session.flush()
+			db.session.commit()
+
+			
+
+			success = True
+			result = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No user in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+
+
+@app.route('/change_password', methods=['POST'])
+def change_password():
+	try:
+
+		user = User.query.get(int(auth_token_by(request.data['token'])))
+		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
+		if  user.password == hashlib.md5(request.data['old_password']).hexdigest():
+			
+			user.password = hashlib.md5(request.data['new_password']).hexdigest()
+			
+			db.session.merge(user)
+			db.session.flush()
+			db.session.commit()
+
+			
+
+			success = True
+			result = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No user in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+@app.route('/widget_design', methods=['GET'])
+def widget_design():
+	try:
+
+		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.cookies['Authorization']))).first()
+		if  wd is not None:
+			
+			result = { 
+					"users_id": wd.users_id, 
+					"color": wd.color, 
+					"headline": wd.headline, 
+					"text": wd.text
+					}
+
+			success = True
+			
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No user widget in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+
+
+@app.route('/save_widget_design', methods=['POST'])
+def save_widget_design():
+	try:
+
+		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.data['token']))).first()
+		if  wd is not None:
+			
+			wd.color = request.data['color']
+			wd.headline = request.data['headline']
+			wd.text = request.data['text']
+
+			db.session.merge(wd)
+			db.session.flush()
+			db.session.commit()
+
+
+
+			success = True
+			result = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No user widget in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+
+
+@app.route('/apply_to_all_widget_design', methods=['POST'])
+def apply_to_all_widget_design():
+	try:
+
+		user = User.query.get(int(auth_token_by(request.data['token'])))
+		if  user is not None:
+		
+
+			query = "UPDATE "+ WidgetDesign.__tablename__ + " SET color = '" + request.data['color']+ "', headline = '" +request.data['headline']+ "', text = '" +request.data['text']+ "' WHERE 1=1"
+
+
+			db.engine.execute(query)
+
+			success = True
+			result = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No user in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+
+
+#TODO LIKE
+@app.route('/products_list', methods=['POST'])
+def products_list():
+	csv = ""
+	try:
+
+		user = User.query.get(int(auth_token_by(request.data['token'])))
+		if  user is not None:
+		
+
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request.data['query'])+"%%'"
+			print query
+
+			data = db.engine.execute(query)
+			csv += "id;"
+			csv += "users_id;"
+			csv += "title;"    
+			csv += "enabled;"        
+			csv += "aliases;"       
+			csv += "links;"
+			csv += "created_at;"
+			csv += "updated_at;"
+			csv += "\r\n"
+	
+			for val in data:
+ 					csv += str(val['id']) + ";"
+					csv += str(val['users_id']) + ";"
+     
+					csv += str(val['title'])   +";"    
+
+					csv += str(val['enabled'])  + ";"          
+    
+					csv += str(val['aliases']) +";"       
+
+					csv += str(val['links'])  +";"
+					csv += str(val['created_at']) +";"       
+
+					csv += str(val['updated_at'])  +";"
+					csv += "\r\n"
+
+
+			success = True
+			result = csv
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No auth"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+@app.route('/switch_product', methods=['POST'])
+def switch_product():
+	try:
+
+		product = Product.query.filter_by(users_id = int(auth_token_by(request.data['token'])), id = int(request.data['product_id'])).first()
+		if  product is not None:
+			if product.enabled == True :
+				product.enabled = False
+			else :
+				product.enabled = True
+
+			db.session.merge(product)
+			db.session.flush()
+			db.session.commit()
+
+
+
+			success = True
+			result = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No product in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+@app.route('/product', methods=['POST'])
+def product():
+	try:
+
+		PS = ProductsSetting.query.filter_by( products_id = int(request.data['id']), users_id = auth_token_by(request.data['token'])).first()
+		p = Product.query.get(int(request.data['id']))
+		if PS is not None and p is not None:
+
+ 			result = { 
+ 			 		"id" : p.id,
+    				"title" : p.title,
+    				"enabled" : p.enabled,
+    				"aliases" : p.aliases,
+    				"links" : p.links,
+    				"created_at" : p.created_at,
+    				"updated_at" : p.updated_at,
+					"products_id": PS.products_id, 
+					"end_users_enabled": PS.end_users_enabled, 
+					"end_users_scientists": PS.end_users_scientists, 
+					"end_users_organizations": PS.end_users_organizations, 
+					"references_enabled": PS.references_enabled, 
+					"references_images": PS.references_images, 
+					"users_id": PS.users_id
+					}
+
+			success = True
+			error = "No error"
+
+			
+				
+		else:
+			success = False
+			result = None
+			error = "No products settings or product in database"
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+@app.route('/product_end_users_scientists_list', methods=['POST'])
+def product_end_users_scientists_list():
+	csv = ""
+	try:
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request.data['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+		authors = db.engine.execute(query)
+		data=authors.fetchall()
+
+		csv += "EMAIL;"        
+		csv += "\r\n"
+		
+		
+		for val in data:
+		
+			csv += str(val['email'])  + ";"         
+			csv += "\r\n"
+
+		success = True
+		error = "No error"
+		result = csv
+			
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+@app.route('/product_end_users_organizations_list', methods=['POST'])
+def product_end_users_organizations_list():
+	csv = ""
+	try:
+
+		query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request.data['query']+')) GROUP BY organization'
+
+		organizations = db.engine.execute(query)
+
+		data=organizations.fetchall()
+
+		csv += "title;"        
+		csv += "\r\n"
+		
+		
+		for val in data:
+		
+			csv += str(val['title'])  + ";"         
+			csv += "\r\n"
+
+		success = True
+		error = "No error"
+		result = csv
+			
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+@app.route('/product_references_list', methods=['POST'])
+def product_references_list():
+	csv = ""
+	try:
+
+		query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request.data['query']+') ORDER BY "id" ASC'
+
+		references = db.engine.execute(query)
+
+		data=references.fetchall()
+
+		csv += "url;"        
+		csv += "\r\n"
+		
+		
+		for val in data:
+		
+			csv += str(val['url'])  + ";"         
+			csv += "\r\n"
+
+		success = True
+		error = "No error"
+		result = csv
+			
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+@app.route('/organization_scientists_list', methods=['POST'])
+def organization_scientists_list():
+	csv = ""
+	try:
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND mdao.organization_id = "+request.data['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+		authors = db.engine.execute(query)
+		data=authors.fetchall()
+
+		csv += "EMAIL;"        
+		csv += "\r\n"
+		
+		
+		for val in data:
+		
+			csv += str(val['email'])  + ";"         
+			csv += "\r\n"
+
+		success = True
+		error = "No error"
+		result = csv
+			
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
+
+
+@app.route('/switch_product_reference', methods=['POST'])
+def switch_product_reference():
+	try:
+
+		product_res = ProductResults( products_id = request.data['product_id'], merged_data_id = request.data['reference_id'], enabled = True)
+		
+
+		db.session.add(product_res)
+			
+		db.session.commit()
+
+
+
+		success = True
+		result = True
+		error = "No error"
+
+		
+	
+	except Exception as e:
+		success = False
+		result = None
+		error = e.message
+			
+	Response = { 
+		"success": success, 
+		"result": result, 
+		"error": error 
+		}
+
+	return Response
+
+
 
 
 app.wsgi_app = ProxyFix(app.wsgi_app)

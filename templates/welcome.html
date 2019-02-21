@@ -732,6 +732,59 @@ export interface plansResponse extends Response {
   <h3>/settings</h3>
   <div>
     <p>
+
+
+   product_id:<br><input type='text' id='settings-product_id'/><br>
+    
+
+  <button id='settings-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="settings-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#settings-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                product_id: $("#settings-product_id").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#settings-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/settings",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
     <pre>
 export interface settingsRequest {
 }
@@ -740,11 +793,67 @@ export interface settingsResponse extends Response {
 }      
     </pre>
     
+
+
     </p>
   </div>
   <h3>/save_settings</h3>
   <div>
     <p>
+
+
+   company:<br><input type='text' id='save_settings-company'/><br>
+   notification_frequency:<br><select id='save_settings-notification_frequency'><option value="1">YES</option><option value="0">NO</option></select><br> 
+
+  <button id='save_settings-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="save_settings-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#save_settings-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                company: $("#save_settings-company").val(), 
+                notification_frequency: $("#save_settings-notification_frequency").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#save_settings-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/save_settings",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
     <pre>
 export interface saveSettingsRequest {
   company: string;
@@ -757,6 +866,62 @@ export interface saveSettingsRequest {
   <h3>/change_password</h3>
   <div>
     <p>
+
+
+
+   old_password:<br><input type='text' id='change_password-old_password'/><br>
+   new_password:<br><input type='text' id='change_password-new_password'/><br> 
+
+  <button id='change_password-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="change_password-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#change_password-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                old_password: $("#change_password-old_password").val(), 
+                new_password: $("#change_password-new_password").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#change_password-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/change_password",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
     <pre>
 export interface changePasswordRequest {
   old_password: string;
@@ -774,6 +939,46 @@ export interface changePasswordResponse extends Response {
   <h3>/widget_design</h3>
   <div>
     <p>
+
+
+
+
+
+   <button id='widget_design-testing'>GET</button><br/>
+    <br/>
+    
+
+
+    </p>
+    <script>
+      $( function() {
+        $( "#widget_design-testing" ).click(function(){
+            
+            
+             $.ajax({
+                 type: "GET",
+                 url: "/widget_design",
+
+                 success: function(response){
+
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
     <pre>
 export interface widgetDesignRequest {
 }
@@ -785,7 +990,19 @@ export interface WidgetDesign {
   color: string;
   headline: Typography;
   text: Typography;
-}     
+}   
+
+export interface ContentSettings {
+  end_users_enabled: boolean;
+  end_users_options: {
+    scientists: boolean;
+    organizations: boolean;
+  }
+  references_enabled: boolean;
+  references_options: {
+    images: boolean;
+  }
+}  
     </pre>
     
     </p>
@@ -793,6 +1010,75 @@ export interface WidgetDesign {
   <h3>/save_widget_design</h3>
   <div>
     <p>
+
+
+
+
+
+
+
+  color:<br><input type='text' id='save_widget_design-color'/><br>
+   headline(JSON):<br><input type='text' id='save_widget_design-headline'/><br> 
+   text(JSON):<br><input type='text' id='save_widget_design-text'/><br> 
+  <button id='save_widget_design-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="save_widget_design-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#save_widget_design-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                color: $("#save_widget_design-color").val(), 
+                headline: $("#save_widget_design-headline").val(),
+                text : $("#save_widget_design-text").val(),
+                token: getCookie("Authorization")
+               
+             };
+             $("#save_widget_design-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/save_widget_design",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 export interface saveWidgetDesignRequest extends WidgetDesign {
 }
@@ -810,6 +1096,73 @@ export interface WidgetDesign {
   <h3>/apply_to_all_widget_design</h3>
   <div>
     <p>
+
+
+
+
+
+
+
+
+  color:<br><input type='text' id='apply_to_all_widget_design-color'/><br>
+   headline(JSON):<br><input type='text' id='apply_to_all_widget_design-headline'/><br> 
+   text(JSON):<br><input type='text' id='apply_to_all_widget_design-text'/><br> 
+  <button id='apply_to_all_widget_design-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="apply_to_all_widget_design-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#apply_to_all_widget_design-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                color: $("#apply_to_all_widget_design-color").val(), 
+                headline: $("#apply_to_all_widget_design-headline").val(),
+                text : $("#apply_to_all_widget_design-text").val(),
+                token: getCookie("Authorization")
+               
+             };
+             $("#apply_to_all_widget_design-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/apply_to_all_widget_design",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      
     <pre>
 export interface applyToAllWidgetDesignRequest extends WidgetDesign {
 }
@@ -826,6 +1179,72 @@ export interface WidgetDesign {
   <h3>/products_list</h3>
   <div>
     <p>
+
+
+
+
+
+
+
+
+
+  query:<br><input type='text' id='products_list-query'/><br>
+  
+  <button id='products_list-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="products_list-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#products_list-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                query: $("#products_list-query").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#products_list-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/products_list",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 export interface productsListRequest {
   query: string;
@@ -845,6 +1264,72 @@ export interface productsListResponse extends Response {
   <h3>/switch_product</h3>
   <div>
     <p>
+
+
+
+
+
+
+
+
+
+
+  product_id:<br><input type='text' id='switch_product-product_id'/><br>
+  
+  <button id='switch_product-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="switch_product-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#switch_product-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                product_id: $("#switch_product-product_id").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#switch_product-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/switch_product",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
      <pre>
 export interface switchProductRequest {
   product_id: number;
@@ -861,6 +1346,60 @@ export interface switchProductResponse extends Response {
     <h3>/product</h3>
   <div>
     <p>
+
+
+
+
+
+  id:<br><input type='text' id='product-id'/><br>
+  
+  <button id='product-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="product-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#product-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                id: $("#product-id").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#product-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/product",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
     <pre>
 export interface productRequest {
   id: number;
@@ -880,50 +1419,81 @@ export interface productResponse extends Response {
     </p>
   </div>
 
-    <h3>/product_filter</h3>
-  <div>
-    <p>
-    <pre>
-export interface productFilterRequest {
-  entity: filterEntityType;
-  parent_id: number;
-  query: string;
-}
-
-export interface productFilterResponse extends Response {
-  result: {
-    entity: filterEntityType;
-    items: FilterEntity[];
-    query: string;
-  }
-}      
-    </pre>
-    
-    </p>
-  </div>
-
-  <h3>/paged</h3>
-  <div>
-    <p>
-    <pre>
-interface pagedRequest {
-  product_id: number;
-  sort: {
-    field: string;
-    order: sortOrder
-  },
-  page: number;
-  items_per_page: number;
-}
-      
-    </pre>
-    
-    </p>
-  </div>
+ 
+ 
 
     <h3>/product_end_users_scientists_list</h3>
   <div>
     <p>
+
+
+
+
+
+
+
+
+
+  query:<br><input type='text' id='product_end_users_scientists_list-query'/><br>
+  
+  <button id='product_end_users_scientists_list-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="product_end_users_scientists_list-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#product_end_users_scientists_list-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                query: $("#product_end_users_scientists_list-query").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#product_end_users_scientists_list-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/product_end_users_scientists_list",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 interface pagedRequest {
   product_id: number;
@@ -957,6 +1527,70 @@ export interface productEndUsersScientistsListResponse extends Response {
     <h3>/product_end_users_organizations_list</h3>
   <div>
     <p>
+
+
+
+
+
+
+
+
+
+  product_id:<br><input type='text' id='product_end_users_organizations_list-query'/><br>
+  
+  <button id='product_end_users_organizations_list-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="product_end_users_organizations_list-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#product_end_users_organizations_list-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                query: $("#product_end_users_organizations_list-query").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#product_end_users_organizations_list-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/product_end_users_organizations_list",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 interface pagedRequest {
   product_id: number;
@@ -990,6 +1624,68 @@ export interface productEndUsersOrganizationsListResponse extends Response {
     <h3>/product_references_list</h3>
   <div>
     <p>
+
+
+
+
+
+
+  product_id:<br><input type='text' id='product_references_list-query'/><br>
+  
+  <button id='product_references_list-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="product_references_list-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#product_references_list-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                query: $("#product_references_list-query").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#product_references_list-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/product_references_list",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 export interface productReferencesListRequest extends pagedRequest {
   query: string;
@@ -1010,6 +1706,70 @@ export interface productReferencesListResponse extends Response {
     <h3>/switch_product_reference</h3>
   <div>
     <p>
+
+
+
+
+
+
+  reference_id:<br><input type='text' id='switch_product_reference-reference_id'/><br>
+  product_id:<br><input type='text' id='switch_product_reference-product_id'/><br>
+  <button id='switch_product_reference-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="switch_product_reference-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#switch_product_reference-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+               
+                product_id: $("#switch_product_reference-product_id").val(),
+                reference_id: $("#switch_product_reference-reference_id").val(),
+                token: getCookie("Authorization")
+               
+             };
+             $("#switch_product_reference-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/switch_product_reference",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 export interface switchProductReferenceRequest {
   product_id: number;
@@ -1027,6 +1787,70 @@ export interface switchProductReferenceResponse extends Response {
     <h3>/organization_scientists_list</h3>
   <div>
     <p>
+
+
+
+
+
+
+  organozation_id:<br><input type='text' id='organization_scientists_list-query'/><br>
+  
+  <button id='organization_scientists_list-testing'>POST</button><br/>
+    <br/>
+    Request<br/>
+    <textarea id="organization_scientists_list-request"></textarea><br/>
+
+
+    <script>
+
+
+
+
+
+
+      $( function() {
+
+
+        $( "#organization_scientists_list-testing" ).click(function(){
+          
+             
+             var sendInfo = {
+                query: $("#organization_scientists_list-query").val(), 
+                token: getCookie("Authorization")
+               
+             };
+             $("#organization_scientists_list-request").text(JSON.stringify(sendInfo));
+             $.ajax({
+                 type: "POST",
+                 url: "/organization_scientists_list",
+                 dataType: "json",
+                 success: function(response){
+                   
+                    alert(JSON.stringify(response))
+                 },
+                 
+                 data: sendInfo
+             });
+        });
+      });
+  </script>  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     <pre>
 interface pagedRequest {
   product_id: number;
@@ -1054,56 +1878,7 @@ export interface organizationScientistsListResponse extends Response {
     </p>
   </div>
 
-    <h3>/widget</h3>
-  <div>
-    <p>
-   <pre> 
-export interface widgetRequest {
-  url?: string; // если передан только url в ответе придут все поля
-  references?: { // если передано в ответе придут только references
-    query: string;
-    sort: widgetSortReferences;
-    offset: number;
-  };
-  end_users_scientist?: { // если передано в ответе придут только end_users
-    sort: widgetSortEndUserScientist;
-    offset: number;
-    type: endUsersType.SCIENTIST;
-  };
-  end_users_organization?: { // если передано в ответе придут только end_users
-    sort: widgetSortEndUserOrganization;
-    offset: number;
-    type: endUsersType.ORGANIZATION;
-  };
-}
-
-export interface widgetResponse extends Response {
-  result: {
-    settings?: ContentSettings;
-    total?: {
-      references: number;
-      scientists: number;
-      organizations: number;
-    }
-    references?: {
-      items: WidgetReference[],
-      has_more: boolean;
-    },
-    end_users_scientist?: {
-      items: WidgetScientist[],
-      has_more: boolean;
-      type: endUsersType.SCIENTIST;
-    },
-    end_users_organization?: {
-      items: WidgetOrganization[],
-      has_more: boolean;
-      type: endUsersType.ORGANIZATION;
-    }
-  } | null
-}
-</pre>
-    </p>
-  </div>
+   
 
 </div>
 
