@@ -1,0 +1,74 @@
+
+import os
+import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl
+from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
+from flask_api import FlaskAPI, status, exceptions
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.sql import select, update, delete
+from sqlalchemy import update, delete
+from pprint import pprint
+from sqlalchemy.orm.attributes import flag_modified
+from functools import wraps
+from tomograph_db_models.models import *
+from email.mime.text import MIMEText
+from werkzeug.contrib.fixers import ProxyFix
+import smtplib as smtp
+
+app = FlaskAPI(__name__)
+app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
+db.init_app(app)
+
+
+def send_mail( dest_email, subject, email_text):
+	email = EMAIL_FROM
+	password = PASSWORD_EMAIL_FROM
+	message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email, dest_email, subject, email_text)
+	server = smtp.SMTP_SSL('smtp.yandex.com')
+	server.set_debuglevel(1)
+	server.ehlo(email)
+	server.login(email, password)
+	server.sendmail(email, dest_email, message)
+	server.quit()
+
+def password_encode(password):
+	return hashlib.md5(password).hexdigest()
+
+def get_user_by_token(token):	
+	jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
+	user = User.query.get(jwt_auth['id'])
+	return user
+
+def auth_token():
+	user = None
+	if request.headers.get('token') is not None:
+		user = get_user_by_token(request.headers.get('token'))	
+	if 'token' in request.cookies:
+		user = get_user_by_token(request.cookies['token'])	
+	if 'token' in request.data :
+		user = get_user_by_token(request.data['token'])	
+	return user
+
+def result_response(result, error):
+	if error is None :
+		Response = { 
+					"success": True, 
+					"result": result
+					}  
+	else :
+		Response = { 
+					"success": False, 
+					"result": result, 
+					"error": error 
+					}
+		if app.config['IS_ENABLE_ERROR_DESCRIPTION']:
+			Response['error_description'] = app.config['ERROR_CODES'][error]
+	Response = make_response(Response)	
+	Response.headers['Access-Control-Allow-Origin'] = '*'  
+	return Response  	
+
+
+def get_token_from_data(id, email):
+	return jwt.encode({'id': id, 'email': email}, app.config['JWT_SECRET_KEY'], algorithm='HS256').decode('utf-8')
+
+def get_data_from_token(token):
+	return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')	

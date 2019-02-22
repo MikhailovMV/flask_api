@@ -1,89 +1,9 @@
-import os
-import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl
-from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
-from flask_api import FlaskAPI, status, exceptions
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.sql import select, update, delete
-from sqlalchemy import update, delete
-from pprint import pprint
-from sqlalchemy.orm.attributes import flag_modified
-from functools import wraps
-from tomograph_db_models.models import *
-from email.mime.text import MIMEText
-from werkzeug.contrib.fixers import ProxyFix
-import smtplib as smtp
-from getpass import getpass
-
-app = FlaskAPI(__name__)
-app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SQLALCHEMY_ECHO'] = True
-#db = SQLAlchemy(app)
-db.init_app(app)
-project_secret_key = ""
+from functions import *
 
 
 
 
-
-
-
-
-
-def send_mail( dest_email, subject, email_text):
-	email = "mikhail.v.mikhailov@yandex.ru"
-	password = "mikhailov"
-	message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email,
-	                                                       dest_email, 
-	                                                       subject, 
-	                                                       email_text)
-	server = smtp.SMTP_SSL('smtp.yandex.com')
-	server.set_debuglevel(1)
-	server.ehlo(email)
-	server.login(email, password)
-	server.sendmail(email, dest_email, message)
-	server.quit()
-
-
-
-
-def auth_token():
-	if 'Authorization' in request.cookies:
-		jwt_auth = jwt.decode(request.cookies['Authorization'], project_secret_key, algorithm='HS256')	
-		user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
-		if user is not None :
-			return True
-
-	return False
-
-
-
-
-
-
-
-def auth_token_by(token):	
-	jwt_auth = jwt.decode(token, project_secret_key, algorithm='HS256')
-	user = User.query.filter_by(email=jwt_auth['email'], password=hashlib.md5(jwt_auth['password']).hexdigest()).first()
-	if user is not None :
-		return user.id
-	return 0
-
-
-def result_response(result, error):
-	if error is None :
-		return { 
-				"success": "true", 
-				"result": result
-				}
-	else :
-		return { 
-		"success": "false", 
-		"result": result, 
-		"error": error 
-		}
-
-
+pprint(app.config['JWT_SECRET_KEY'])
 
 
 @app.route('/')
@@ -91,17 +11,9 @@ def welcome():
 	return render_template('welcome.html')
 
 
-
-
-
-
-
-
-
-
 @app.route('/confirm/<token>', methods=['GET'])
 def confirm(token):
-	jwt_auth = jwt.decode(token, project_secret_key, algorithm='HS256')	
+	jwt_auth = get_token_data(token)
 	user = User.query.filter_by(email=jwt_auth['email']).first()
 	user.email_confirmed_at = datetime.datetime.now()
 	result = user.email_confirmed_at
@@ -112,109 +24,62 @@ def confirm(token):
 	return result_response(result, error)
 
 
-
-
-
-
-
-
-
-
-
 @app.route('/signin', methods=['POST'])
-def signin():	
+def signin():
+	result = None
 	if 'email' in request.data and 'password' in request.data :
 		user = User.query.filter_by(email=request.data['email']).first()
-		if user is None:
-			result = None
+		if user is not None:
+			user = User.query.filter_by(email=request.data['email'], password=password_encode(request.data['password'])).first()
+			if user is not None:
+				if user.email_confirmed_at != None :
+					token = get_token_from_data(user.id, user.email)
+					result = user.toDict()
+					result['token'] = token
+					error = None
+				else:
+					error = "Email not confirmed"		
+			else:		
+				error = 102	
+		else :				
 			error = "No user in database"
-		else :	
-			user = User.query.filter_by(email=request.data['email'], password=hashlib.md5(request.data['password']).hexdigest()).first()
-			if user is None:
-				result = None
-				error = "Password incorrect"
-			else:
-				token = jwt.encode({'email': request.data['email'],
-									'password': request.data['password']},
-										project_secret_key, algorithm='HS256').decode('utf-8')
-				result = { 
-					"id": user.id, 
-					"company": user.company, 
-					"email": user.email, 
-					"password": user.password, 
-					"reset_hash": user.reset_hash, 
-					"email_confirmed_at": user.email_confirmed_at, 
-					"registered_at": user.registered_at, 
-					"plans_id": user.plans_id, 
-					"user_discount": user.user_discount, 
-					"notifications": user.notifications,
-					"token": token
-					}
-				error = "No error"
 	else:	
-		result = None
 		error = "No email or password in request"
 	return result_response(result, error)
 
 
-
-
-
-
-
 @app.route('/registration', methods=['POST'])
 def registration():
+	result = None
 	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
 		user = User.query.filter_by(email=request.data['email']).first()
 		if user is None	:
 			if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email']):
 				if len(request.data['password']) >= 6:
-					user = User(company = request.data['company'], email = request.data['email'], password = hashlib.md5(request.data['password']).hexdigest(), notifications = 1)
+					user = User(company = request.data['company'], email = request.data['email'], password = password_encode(request.data['password']), notifications = 1)
 					db.session.add(user)
 					db.session.commit()
-					token = jwt.encode({'email': request.data['email'],
-										'password': request.data['password']},
-											project_secret_key, algorithm='HS256').decode('utf-8')
-					result = { 
-						"id": user.id, 
-						"company": user.company, 
-						"email": user.email, 
-						"password": user.password, 
-						"reset_hash": user.reset_hash, 
-						"email_confirmed_at": user.email_confirmed_at, 
-						"registered_at": user.registered_at, 
-						"plans_id": user.plans_id, 
-						"user_discount": user.user_discount, 
-						"notifications": user.notifications,
-						"token": token
-						}
+					token = get_token_from_data(request.data['id'], request.data['email'])
+					result = user.toDict()
+					result['token'] = token
 					error = None
-					send_mail(user.email, "Registration confirm!", "Congratulations!\r\nFor confirm registration please follow "+ request.referrer + "confirm/"+token+"") 
+					if (app.config['IS_SEND_EMAILS']):
+						send_mail(user.email, "Registration confirm!", "Congratulations!\r\nFor confirm registration please follow "+ request.referrer + "confirm/"+token+"") 
 				else :
-					result = None
 					error = "Weak Password"	
 			else :
-				result = None
 				error = "Email Not Valid"
 		else:
-			result = None
 			error = "User already registered"
 	else:	
-		result = None
 		error = "No company or email or password in request"
 	return result_response(result, error)
 
 
-
-
-
-
-
-
-
 @app.route('/reset_password', methods=['POST'])
 def resetpassword():
-
+	token_auth_user = auth_token()
+	result = None
 	if 'email' in request.data :
 		user = User.query.filter_by(email=request.data['email']).first()
 		if user is not None	:
@@ -223,22 +88,18 @@ def resetpassword():
 			db.session.flush()
 			db.session.commit()
 			result = True
-			error = "No error"				
+			error = None				
 		else:
-			result = None
 			error = "No user in database"
 	else:	
-		result = None
 		error = "No email in request"
 	return result_response(result, error)
 
 
-
-
-
-
 @app.route('/add_product', methods=['POST'])
 def addproduct():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		if 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :
 			user = User.query.get(int(request.data['users_id']))
@@ -247,39 +108,21 @@ def addproduct():
 				db.session.add(product)
 				db.session.commit()
 				product = Product.query.get(product.id)
-				result = { 
-						"id": product.id, 
-						"users_id": product.users_id, 
-						"title": product.title, 
-						"enabled": product.enabled, 
-						"aliases": product.aliases, 
-						"links": product.links, 
-						"created_at": product.created_at, 
-						"updated_at": product.updated_at
-						}
-				error = "No error"					
+				result = product.toDict()
+				error = None					
 			else:
-				result = None
 				error = "No user in database"			
 		else:	
-			result = None
 			error = "No title or links or aliases or users_id in request"
 	except Exception as e:
-		result = None
-		error = e.message		
+		error = 999
 	return result_response(result, error)
-
-
-
-
-
-
-
-
 
 
 @app.route('/edit_product', methods=['POST', 'GET'])
 def editproduct():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :			
 			user = User.query.get(int(request.data['users_id']))
@@ -294,43 +137,23 @@ def editproduct():
 					db.session.flush()
 					db.session.commit()
 					product = Product.query.get(int(request.data['id'])) 
-					result = { 
-							"id": product.id, 
-							"users_id": product.users_id, 
-							"title": product.title, 
-							"enabled": product.enabled, 
-							"aliases": product.aliases, 
-							"links": product.links, 
-							"created_at": product.created_at, 
-							"updated_at": product.updated_at
-							}
-					error = "No error"
+					result = product.toDict()
+					error = None
 				else:
-					result = None
 					error = "No product in database"					
 			else:
-				result = None
 				error = "No user in database"
 		else:	
-			result = None
 			error = "No id or title or links or aliases or users_id in request"	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
-
-
-
 
 
 @app.route('/delete_product', methods=['POST'])
 def deleteproduct():
+	token_auth_user = auth_token()
+	result = None
 	try:	
 		if 'id' in request.data :
 			product = Product.query.get(int(request.data['id']))
@@ -338,44 +161,32 @@ def deleteproduct():
 				db.session.delete(product)
 				db.session.commit()
 				result = True
-				error = "No error"
+				error = None
 			else :
-				result = False
 				error = "No record in DB"						
 		else:	
-			result = None
 			error = "No id in request"
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
-
-
 
 
 @app.route('/plans', methods=['GET'])
 def plans():
+	token_auth_user = auth_token()
 	plans = Plan.query.all()	
 	my_list = []
 	for val in plans:
 		my_list.append([val.id, val.title, val.products, val.price, val.discount])	
 	result = my_list
-	error = "No error"		
+	error = None		
 	return result_response(result, error)
-
-
-
-
 
 
 @app.route('/generate_mailing_list', methods=['POST'])
 def generate_mailing_list():
+	token_auth_user = auth_token()
+	result = None
 	mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
 	csv = ""
 	error = False
@@ -407,7 +218,7 @@ def generate_mailing_list():
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"	
 	except Exception as e:	
-		error = e.message
+		error = 999
 	if (error != False) :
 		Response = make_response(error)    								   
 	else:
@@ -418,14 +229,10 @@ def generate_mailing_list():
 	return Response
 
 
-
-
-
-
-
-
 @app.route('/content_settings', methods=['POST'])
 def content_settings():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
 		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
@@ -454,53 +261,34 @@ def content_settings():
 			db.session.flush()
 			db.session.commit()
 			result = True
-			error = "No error"				
+			error = None				
 		else:
-			result = None
 			error = "No products settings in database"	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
 
 
 @app.route('/settings', methods=['POST'])
 def settings():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
 		if PS is not None :
-			result = { 
-					"products_id": PS.products_id, 
-					"end_users_enabled": PS.end_users_enabled, 
-					"end_users_scientists": PS.end_users_scientists, 
-					"end_users_organizations": PS.end_users_organizations, 
-					"references_enabled": PS.references_enabled, 
-					"references_images": PS.references_images, 
-					"users_id": PS.users_id
-					}
-			error = "No error"				
+			result = PS.toDict()
+			error = None				
 		else:
-			result = None
 			error = "No products settings in database"	
 	except Exception as e:
-		result = None
 		error = e.message			
 	return result_response(result, error)
 
 
-
-
-
-
-
 @app.route('/save_settings', methods=['POST'])
 def save_settings():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
 		if user is not None :			
@@ -510,25 +298,18 @@ def save_settings():
 			db.session.flush()
 			db.session.commit()
 			result = True
-			error = "No error"				
+			error = None				
 		else:
-			result = None
 			error = "No user in database"	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999	
 	return result_response(result, error)
-
-
-
-
-
-
-
 
 
 @app.route('/change_password', methods=['POST'])
 def change_password():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
 		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
@@ -538,48 +319,34 @@ def change_password():
 			db.session.flush()
 			db.session.commit()
 			result = True
-			error = "No error"			
+			error = None			
 		else:
-			result = None
 			error = "No user in database"	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
 
 
 @app.route('/widget_design', methods=['GET'])
 def widget_design():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.cookies['Authorization']))).first()
 		if  wd is not None:		
-			result = { 
-					"users_id": wd.users_id, 
-					"color": wd.color, 
-					"headline": wd.headline, 
-					"text": wd.text
-					}		
-			error = "No error"				
+			result = wd.toDict()	
+			error = None				
 		else:
-			result = None
 			error = "No user widget in database"	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
 
 
 @app.route('/save_widget_design', methods=['POST'])
 def save_widget_design():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.data['token']))).first()
 		if  wd is not None:			
@@ -590,48 +357,36 @@ def save_widget_design():
 			db.session.flush()
 			db.session.commit()
 			result = True
-			error = "No error"		
+			error = None		
 		else:
-			result = None
 			error = "No user widget in database"
 	except Exception as e:
-		result = None
-		error = e.message		
+		error = 999	
 	return result_response(result, error)
-
-
-
-
-
-
 
 
 @app.route('/apply_to_all_widget_design', methods=['POST'])
 def apply_to_all_widget_design():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
 		if  user is not None:
 			query = "UPDATE "+ WidgetDesign.__tablename__ + " SET color = '" + request.data['color']+ "', headline = '" +request.data['headline']+ "', text = '" +request.data['text']+ "' WHERE 1=1"
 			db.engine.execute(query)
 			result = True
-			error = "No error"			
+			error = None			
 		else:
-			result = None
 			error = "No user in database"
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999	
 	return result_response(result, error)
-
-
-
-
-
-
 
 
 @app.route('/products_list', methods=['POST'])
 def products_list():
+	token_auth_user = auth_token()
+	result = None
 	csv = ""
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
@@ -658,24 +413,18 @@ def products_list():
 					csv += str(val['updated_at'])  +";"
 					csv += "\r\n"
 			result = csv
-			error = "No error"			
+			error = None			
 		else:
-			result = None
 			error = "No auth"
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
 
 
 @app.route('/switch_product', methods=['POST'])
 def switch_product():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		product = Product.query.filter_by(users_id = int(auth_token_by(request.data['token'])), id = int(request.data['product_id'])).first()
 		if  product is not None:
@@ -687,64 +436,35 @@ def switch_product():
 			db.session.flush()
 			db.session.commit()
 			result = True
-			error = "No error"		
+			error = None		
 		else:
-			result = None
 			error = "No product in database"
 	except Exception as e:
-		result = None
-		error = e.message		
+		error = 999	
 	return result_response(result, error)
-
-
-
-
-
-
 
 
 @app.route('/product', methods=['POST'])
 def product():
+	token_auth_user = auth_token()
+	result = None
 	try:
-		PS = ProductsSetting.query.filter_by( products_id = int(request.data['id']), users_id = auth_token_by(request.data['token'])).first()
+		PS = ProductsSetting.query.filter_by( products_id = int(request.data['id']), users_id =token_auth_user.id).first()
 		p = Product.query.get(int(request.data['id']))
 		if PS is not None and p is not None:
-			result = { 
-					"id" : p.id,
-					"title" : p.title,
-					"enabled" : p.enabled,
-					"aliases" : p.aliases,
-					"links" : p.links,
-					"created_at" : p.created_at,
-					"updated_at" : p.updated_at,
-					"products_id": PS.products_id, 
-					"end_users_enabled": PS.end_users_enabled, 
-					"end_users_scientists": PS.end_users_scientists, 
-					"end_users_organizations": PS.end_users_organizations, 
-					"references_enabled": PS.references_enabled, 
-					"references_images": PS.references_images, 
-					"users_id": PS.users_id
-					}
-			error = "No error"				
+			result = PS.toDict()
+			error = None				
 		else:
-			success = False
-			result = None
 			error = "No products settings or product in database"	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
-
 
 
 @app.route('/product_end_users_scientists_list', methods=['POST'])
 def product_end_users_scientists_list():
+	token_auth_user = auth_token()
+	result = None
 	csv = ""
 	try:
 		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request.data['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
@@ -755,22 +475,17 @@ def product_end_users_scientists_list():
 		for val in data:		
 			csv += str(val['email'])  + ";"         
 			csv += "\r\n"
-		error = "No error"
+		error = None
 		result = csv
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
 
 
 @app.route('/product_end_users_organizations_list', methods=['POST'])
 def product_end_users_organizations_list():
+	token_auth_user = auth_token()
+	result = None
 	csv = ""
 	try:
 		query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request.data['query']+')) GROUP BY organization'
@@ -781,24 +496,17 @@ def product_end_users_organizations_list():
 		for val in data:		
 			csv += str(val['title'])  + ";"         
 			csv += "\r\n"
-		error = "No error"
+		error = None
 		result = csv	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
-
-
 
 
 @app.route('/product_references_list', methods=['POST'])
 def product_references_list():
+	token_auth_user = auth_token()
+	result = None
 	csv = ""
 	try:
 		query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request.data['query']+') ORDER BY "id" ASC'
@@ -809,24 +517,17 @@ def product_references_list():
 		for val in data:	
 			csv += str(val['url'])  + ";"         
 			csv += "\r\n"
-		error = "No error"
+		error = None
 		result = csv	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
-
-
-
 
 
 @app.route('/organization_scientists_list', methods=['POST'])
 def organization_scientists_list():
+	token_auth_user = auth_token()
+	result = None
 	csv = ""
 	try:
 		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND mdao.organization_id = "+request.data['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
@@ -837,36 +538,26 @@ def organization_scientists_list():
 		for val in data:		
 			csv += str(val['email'])  + ";"         
 			csv += "\r\n"
-		error = "No error"
+		error = None
 		result = csv	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999	
 	return result_response(result, error)
-
-
-
-
-
 
 
 @app.route('/switch_product_reference', methods=['POST'])
 def switch_product_reference():
+	token_auth_user = auth_token()
+	result = None
 	try:
 		product_res = ProductResults( products_id = request.data['product_id'], merged_data_id = request.data['reference_id'], enabled = True)
 		db.session.add(product_res)			
 		db.session.commit()
 		result = True
-		error = "No error"	
+		error = None	
 	except Exception as e:
-		result = None
-		error = e.message			
+		error = 999		
 	return result_response(result, error)
-
-
-
-
-
 
 
 app.wsgi_app = ProxyFix(app.wsgi_app)

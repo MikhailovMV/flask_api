@@ -14,6 +14,9 @@ html {
 input, textarea {
 	width: 100%;
 }
+pre {
+  overflow: scroll;
+}
 </style>
 
 
@@ -91,8 +94,9 @@ function deleteCookie(name) {
     <button id='signinRequest-testing'>POST</button><br/>
     <br/>
     Request<br/>
-    <textarea id="signinRequest-request"></textarea><br/>
-   
+    <pre id="signinRequest-request"></pre><br/>
+   Response<br/>
+   <pre id="signinRequest-response"></pre><br/>
     <pre>
 export interface signinRequest {
   email: string;
@@ -115,14 +119,14 @@ export interface signinResponse extends Response {
 			           email: email,
 			           password: password
 			       };
-			       $("#signinRequest-request").text(JSON.stringify(sendInfo));
+			       $("#signinRequest-request").text(JSON.stringify(sendInfo)).fadeOut().fadeIn();
 			       $.ajax({
 			           type: "POST",
 			           url: "/signin",
 			           dataType: "json",
 			           success: function(response){
 			           		
-                    alert(JSON.stringify(response))
+                     $("#signinRequest-response").text(JSON.stringify(response)).fadeOut().fadeIn();
 
                   
                       if (response.success === true ){
@@ -234,6 +238,9 @@ export interface resetPasswordResponse extends Response {
 			           type: "POST",
 			           url: "/reset_password",
 			           dataType: "json",
+                 headers: {
+                        "JWT-Auth":"first value1"
+                    },
 			           success: function(response){
 			           	
                     alert(JSON.stringify(response))

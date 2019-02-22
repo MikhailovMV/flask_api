@@ -2,7 +2,7 @@
 from tomograph_db_models import db
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
-
+from sqlalchemy import inspect
 
 class CountryInfo(db.Model):
     __tablename__ = 'countryinfo'
@@ -558,7 +558,8 @@ class Product(db.Model):
     updated_at = db.Column(db.DateTime, nullable=True)
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
-
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
 
 class ProductResults(db.Model):
     __tablename__ = 'product_results'
@@ -583,7 +584,8 @@ class ProductsSetting(db.Model):
     products = db.relationship('Product', primaryjoin='ProductsSetting.products_id == Product.id',
                                backref='products_settings')
     users = db.relationship('User', primaryjoin='ProductsSetting.users_id == User.id', backref='products_settings')
-
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
 
 UserId = db.Sequence('users_id_seq', start=1)
 
@@ -606,6 +608,8 @@ class User(db.Model):
     notifications = db.Column(db.Integer, nullable=False)
 
     plans = db.relationship('Plan', primaryjoin='User.plans_id == Plan.id', backref='users')
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
 
 
 class WidgetDesign(User):
@@ -615,3 +619,5 @@ class WidgetDesign(User):
     color = db.Column(db.Text, nullable=False)
     headline = db.Column(db.JSON, nullable=False)
     text = db.Column(db.JSON, nullable=False)
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
