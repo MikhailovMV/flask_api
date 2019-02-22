@@ -131,10 +131,10 @@ export interface signinResponse extends Response {
                   
                       if (response.success === true ){
                       if (confirm("Сохранить?")){
-                          setCookie('Authorization', response.result.token);
+                          setCookie('token', response.result.token);
 
                       }else{
-                        deleteCookie('Authorization')
+                        deleteCookie('token')
                       }
                     }
 

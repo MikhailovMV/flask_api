@@ -1,9 +1,7 @@
 from functions import *
+	
 
 
-
-
-pprint(app.config['JWT_SECRET_KEY'])
 
 
 @app.route('/')
@@ -13,66 +11,81 @@ def welcome():
 
 @app.route('/confirm/<token>', methods=['GET'])
 def confirm(token):
-	jwt_auth = get_token_data(token)
-	user = User.query.filter_by(email=jwt_auth['email']).first()
-	user.email_confirmed_at = datetime.datetime.now()
-	result = user.email_confirmed_at
-	error = None
-	db.session.merge(user)
-	db.session.flush()
-	db.session.commit()
+	result = None
+	try:
+		user = get_user_by_token(token)
+		if user is not None :
+			user.email_confirmed_at = datetime.datetime.now()
+			result = user.email_confirmed_at
+			error = None
+			db.session.merge(user)
+			db.session.flush()
+			db.session.commit()
+		else:
+			error = 104
+	except Exception as e:
+		error = 999
+		app.logger.info('%s', e.message)	
 	return result_response(result, error)
 
 
 @app.route('/signin', methods=['POST'])
 def signin():
 	result = None
-	if 'email' in request.data and 'password' in request.data :
-		user = User.query.filter_by(email=request.data['email']).first()
-		if user is not None:
-			user = User.query.filter_by(email=request.data['email'], password=password_encode(request.data['password'])).first()
+	try:
+		if 'email' in request.data and 'password' in request.data :
+			user = User.query.filter_by(email=request.data['email']).first()
 			if user is not None:
-				if user.email_confirmed_at != None :
-					token = get_token_from_data(user.id, user.email)
-					result = user.toDict()
-					result['token'] = token
-					error = None
-				else:
-					error = "Email not confirmed"		
-			else:		
-				error = 102	
-		else :				
-			error = "No user in database"
-	else:	
-		error = "No email or password in request"
+				user = User.query.filter_by(email=request.data['email'], password=password_encode(request.data['password'])).first()
+				if user is not None:
+					if user.email_confirmed_at != None :
+						token = get_token_from_data(user.id, user.email)
+						result = user.toDict()
+						result['token'] = token
+						error = None
+					else:
+						error = 105		
+				else:		
+					error = 102	
+			else :				
+				error = 104
+		else:	
+			error = 103
+	except Exception as e:
+		error = 999
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
 @app.route('/registration', methods=['POST'])
 def registration():
 	result = None
-	if 'company' in request.data and 'email' in request.data and 'password' in request.data :
-		user = User.query.filter_by(email=request.data['email']).first()
-		if user is None	:
-			if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email']):
-				if len(request.data['password']) >= 6:
-					user = User(company = request.data['company'], email = request.data['email'], password = password_encode(request.data['password']), notifications = 1)
-					db.session.add(user)
-					db.session.commit()
-					token = get_token_from_data(request.data['id'], request.data['email'])
-					result = user.toDict()
-					result['token'] = token
-					error = None
-					if (app.config['IS_SEND_EMAILS']):
-						send_mail(user.email, "Registration confirm!", "Congratulations!\r\nFor confirm registration please follow "+ request.referrer + "confirm/"+token+"") 
+	try:
+		if 'company' in request.data and 'email' in request.data and 'password' in request.data :
+			user = User.query.filter_by(email=request.data['email']).first()
+			if user is None	:
+				if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email']):
+					if len(request.data['password']) >= 6:
+						user = User(company = request.data['company'], email = request.data['email'], password = password_encode(request.data['password']), notifications = 1)
+						db.session.add(user)
+						db.session.commit()
+						token = get_token_from_data(request.data['id'], request.data['email'])
+						result = user.toDict()
+						result['token'] = token
+						error = None
+						if (app.config['IS_SEND_EMAILS']):
+							send_mail(user.email, "Registration confirm!", "Congratulations!\r\nFor confirm registration please follow "+ request.referrer + "confirm/"+token+"") 
+					else :
+						error = 203
 				else :
-					error = "Weak Password"	
-			else :
-				error = "Email Not Valid"
-		else:
-			error = "User already registered"
-	else:	
-		error = "No company or email or password in request"
+					error = 107
+			else:
+				error = 201
+		else:	
+			error = 106
+	except Exception as e:
+		error = 999
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -80,19 +93,23 @@ def registration():
 def resetpassword():
 	token_auth_user = auth_token()
 	result = None
-	if 'email' in request.data :
-		user = User.query.filter_by(email=request.data['email']).first()
-		if user is not None	:
-			user.password = "resetted_pass"
-			db.session.merge(user)
-			db.session.flush()
-			db.session.commit()
-			result = True
-			error = None				
-		else:
-			error = "No user in database"
-	else:	
-		error = "No email in request"
+	try:
+		if 'email' in request.data :
+			user = User.query.filter_by(email=request.data['email']).first()
+			if user is not None	:
+				user.password = "resetted_pass"
+				db.session.merge(user)
+				db.session.flush()
+				db.session.commit()
+				result = True
+				error = None				
+			else:
+				error = "No user in database"
+		else:	
+			error = "No email in request"
+	except Exception as e:
+		error = 999
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -116,6 +133,7 @@ def addproduct():
 			error = "No title or links or aliases or users_id in request"
 	except Exception as e:
 		error = 999
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
@@ -146,7 +164,8 @@ def editproduct():
 		else:	
 			error = "No id or title or links or aliases or users_id in request"	
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -158,7 +177,9 @@ def deleteproduct():
 		if 'id' in request.data :
 			product = Product.query.get(int(request.data['id']))
 			if product is not None :
-				db.session.delete(product)
+				product.enabled = False
+				db.session.merge(product)
+				db.session.flush()
 				db.session.commit()
 				result = True
 				error = None
@@ -167,7 +188,8 @@ def deleteproduct():
 		else:	
 			error = "No id in request"
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -219,6 +241,7 @@ def generate_mailing_list():
 			csv += "\r\n"	
 	except Exception as e:	
 		error = 999
+		app.logger.info('%s', e.message)		
 	if (error != False) :
 		Response = make_response(error)    								   
 	else:
@@ -265,7 +288,8 @@ def content_settings():
 		else:
 			error = "No products settings in database"	
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -303,6 +327,7 @@ def save_settings():
 			error = "No user in database"	
 	except Exception as e:
 		error = 999	
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
@@ -339,7 +364,8 @@ def widget_design():
 		else:
 			error = "No user widget in database"	
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -362,6 +388,7 @@ def save_widget_design():
 			error = "No user widget in database"
 	except Exception as e:
 		error = 999	
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
@@ -380,6 +407,7 @@ def apply_to_all_widget_design():
 			error = "No user in database"
 	except Exception as e:
 		error = 999	
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
@@ -417,7 +445,8 @@ def products_list():
 		else:
 			error = "No auth"
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -441,6 +470,7 @@ def switch_product():
 			error = "No product in database"
 	except Exception as e:
 		error = 999	
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
@@ -478,7 +508,8 @@ def product_end_users_scientists_list():
 		error = None
 		result = csv
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -499,7 +530,8 @@ def product_end_users_organizations_list():
 		error = None
 		result = csv	
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -520,7 +552,8 @@ def product_references_list():
 		error = None
 		result = csv	
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
@@ -542,6 +575,7 @@ def organization_scientists_list():
 		result = csv	
 	except Exception as e:
 		error = 999	
+		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
 
@@ -556,10 +590,17 @@ def switch_product_reference():
 		result = True
 		error = None	
 	except Exception as e:
-		error = 999		
+		error = 999	
+		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
 app.wsgi_app = ProxyFix(app.wsgi_app)
 if __name__ == '__main__':
+	app.debug = True
+	applogger = app.logger
+	file_handler = FileHandler("error.log")
+	file_handler.setLevel(logging.DEBUG)
+	applogger.setLevel(logging.DEBUG)
+	applogger.addHandler(file_handler)
 	app.run("0.0.0.0", 3000)

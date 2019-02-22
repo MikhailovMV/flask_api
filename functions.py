@@ -1,6 +1,6 @@
 
 import os
-import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl
+import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
@@ -12,12 +12,12 @@ from functools import wraps
 from tomograph_db_models.models import *
 from email.mime.text import MIMEText
 from werkzeug.contrib.fixers import ProxyFix
+from logging import *
 import smtplib as smtp
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 db.init_app(app)
-
 
 def send_mail( dest_email, subject, email_text):
 	email = EMAIL_FROM
@@ -66,9 +66,9 @@ def result_response(result, error):
 	Response.headers['Access-Control-Allow-Origin'] = '*'  
 	return Response  	
 
-
 def get_token_from_data(id, email):
 	return jwt.encode({'id': id, 'email': email}, app.config['JWT_SECRET_KEY'], algorithm='HS256').decode('utf-8')
 
 def get_data_from_token(token):
-	return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')	
+	return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
+
