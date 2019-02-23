@@ -66,7 +66,7 @@ def registration():
 			if user is None	:
 				if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email']):
 					if len(request.data['password']) >= 6:
-						user = User(company = request.data['company'], email = request.data['email'], password = password_encode(request.data['password']), notifications = 1)
+						user = User(company = request.data['company'], email = request.data['email'], password = password_encode(request.data['password']), notifications = 0)
 						db.session.add(user)
 						db.session.commit()
 						token = get_token_from_data(request.data['id'], request.data['email'])
@@ -91,48 +91,76 @@ def registration():
 
 @app.route('/reset_password', methods=['POST'])
 def resetpassword():
-	token_auth_user = auth_token()
 	result = None
 	try:
 		if 'email' in request.data :
 			user = User.query.filter_by(email=request.data['email']).first()
 			if user is not None	:
-				user.password = "resetted_pass"
+				user.reset_hash = password_encode(user.password + str(user.id))
 				db.session.merge(user)
 				db.session.flush()
 				db.session.commit()
-				result = True
+				result = {'reset_hash' : user.reset_hash}
+				if (app.config['IS_SEND_EMAILS']):
+					send_mail(user.email, "Reset Password!", "Oops!\r\nFor set password please follow " + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "reset_password_by_hash/" + user.reset_hash + "") 
+
 				error = None				
 			else:
-				error = "No user in database"
+				error = 109
 		else:	
-			error = "No email in request"
+			error = 108
 	except Exception as e:
 		error = 999
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
 
+@app.route('/reset_password_by_hash/<hash>', methods=['GET', 'POST'])
+def reset_password_by_hash(hash):
+	result = None
+	try:
+		user = User.query.filter_by(reset_hash=hash).first()
+		if user is not None :
+			if request.method == 'POST':
+				if len(request.data['password']) >= 6:
+					user.password = password_encode(request.data['password'])
+					result = True
+					error = None
+					db.session.merge(user)
+					db.session.flush()
+					db.session.commit()
+				else:
+					error = 203	
+			else : 
+				return render_template('reset_password.html', hash = hash, http = app.config['HTTP_PROTOCOL'], domain = app.config['DOMAIN'])
+		else:
+			error = 104
+	except Exception as e:
+		error = 999
+		app.logger.info('%s', e.message)	
+	return result_response(result, error)
+
 @app.route('/add_product', methods=['POST'])
 def addproduct():
 	token_auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		if 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :
-			user = User.query.get(int(request.data['users_id']))
-			if user is not None :
-				product = Product(users_id = request.data['users_id'], title = request.data['title'], links = json.loads(request.data['links']), aliases = json.loads(request.data['aliases']), enabled=True)
+		if 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :
+			if auth_user is not None :
+				product = Product(users_id = token_auth_user.id, title = request_content['title'], links = request_content['links'], aliases = request_content['aliases'], enabled=True)
 				db.session.add(product)
 				db.session.commit()
 				product = Product.query.get(product.id)
 				result = product.toDict()
 				error = None					
 			else:
-				error = "No user in database"			
+				error = 111		
 		else:	
-			error = "No title or links or aliases or users_id in request"
+			error = 110
 	except Exception as e:
 		error = 999
+		print e.message
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 

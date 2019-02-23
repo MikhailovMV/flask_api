@@ -42,9 +42,9 @@ def auth_token():
 	user = None
 	if request.headers.get('token') is not None:
 		user = get_user_by_token(request.headers.get('token'))	
-	if 'token' in request.cookies:
+	elif 'token' in request.cookies:
 		user = get_user_by_token(request.cookies['token'])	
-	if 'token' in request.data :
+	elif 'token' in request.data :
 		user = get_user_by_token(request.data['token'])	
 	return user
 

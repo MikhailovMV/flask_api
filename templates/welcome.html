@@ -15,7 +15,9 @@ input, textarea {
 	width: 100%;
 }
 pre {
-  overflow: scroll;
+  width: 500px;
+  overflow-y: scroll;
+  overflow-x: visible;
 }
 </style>
 
@@ -126,7 +128,7 @@ export interface signinResponse extends Response {
 			           dataType: "json",
 			           success: function(response){
 			           		
-                     $("#signinRequest-response").text(JSON.stringify(response)).fadeOut().fadeIn();
+                     $("#signinRequest-response").text(JSON.stringify(response, undefined, 4)).fadeOut().fadeIn();
 
                   
                       if (response.success === true ){
@@ -257,7 +259,6 @@ export interface resetPasswordResponse extends Response {
       <p>
     
     title:<br><input type='text' id='addProductRequest-title'/><br>
-    users_id:<br><input type='text' id='addProductRequest-users_id'/><br>
     aliases:<br><span group = '1' class="elements-group-1"><input type='text' class='addProductRequest-aliases'  name='addProductRequest-aliases[]' /></span> <span class="add-attr-1" style="cursor:pointer">add</span><br><br>
     links<br><span group = '2' class="elements-group-2"><input type='text'  class='addProductRequest-links'   name='addProductRequest-links[]' /></span> <span class="add-attr-2"  style="cursor:pointer">add</span><br><br>
 
@@ -308,22 +309,20 @@ export interface addProductResponse extends Response {
 		    $( "#addProductRequest-testing" ).click(function(){
 		    	  
 		    	   var title = $("#addProductRequest-title").val();
-			       var aliases = Array()
+			       var aliases = []
 			       $(".addProductRequest-aliases").each(function( index ) {
 			       		aliases.push($(this).val());
 			       		
 			       })
- 					var links = Array()
+ 					var links = []
 			       $(".addProductRequest-links").each(function( index ) {
 			       		links.push($(this).val());
 			       		
 			       })
-			        var users_id = $("#addProductRequest-users_id").val();
 			       var sendInfo = {
-			       	   users_id: users_id,
 			           title: title,
-			           aliases: JSON.stringify(aliases),
-			           links: JSON.stringify(links)
+			           aliases: aliases,
+			           links: links
 			         
 			       };
 			       $("#addProductRequest-request").text(JSON.stringify(sendInfo));
@@ -331,12 +330,13 @@ export interface addProductResponse extends Response {
 			           type: "POST",
 			           url: "/add_product",
 			           dataType: "json",
+                 contentType: "application/json; charset=utf-8",
 			           success: function(response){
 			           		
                     alert(JSON.stringify(response))
 			           },
 			           
-			           data: sendInfo
+			           data: JSON.stringify(sendInfo)
 			       });
 		    });
 		  });
