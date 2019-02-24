@@ -72,3 +72,26 @@ def get_token_from_data(id, email):
 def get_data_from_token(token):
 	return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
 
+def validate_link(link):
+	regex = re.compile(
+        r'^(?:http|ftp)s?://' # http:// or https://
+        r'(?:(?:[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?\.)+(?:[A-Z]{2,6}\.?|[A-Z0-9-]{2,}\.?)|' #domain...
+        r'localhost|' #localhost...
+        r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})' # ...or ip
+        r'(?::\d+)?' # optional port
+        r'(?:/?|[/?]\S+)$', re.IGNORECASE)
+	return re.match(regex, link)
+
+def validate_links_array(links_array):
+	for val in links_array:
+		if not validate_link(val) :
+			return False
+	return True
+
+def validate_aliases_array(aliases_array):
+	for val in aliases_array:
+		if val == "" :
+			return False
+	return True
+
+

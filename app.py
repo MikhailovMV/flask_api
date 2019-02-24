@@ -142,18 +142,38 @@ def reset_password_by_hash(hash):
 
 @app.route('/add_product', methods=['POST'])
 def addproduct():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
 		if 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :
 			if auth_user is not None :
-				product = Product(users_id = token_auth_user.id, title = request_content['title'], links = request_content['links'], aliases = request_content['aliases'], enabled=True)
-				db.session.add(product)
-				db.session.commit()
-				product = Product.query.get(product.id)
-				result = product.toDict()
-				error = None					
+				if validate_links_array(request_content['links']) :
+					if validate_aliases_array(request_content['aliases']):
+						product = Product(users_id = auth_user.id, 
+											title = request_content['title'], 
+											links = request_content['links'], 
+											aliases = request_content['aliases'], 
+											enabled=True)
+						db.session.add(product)
+						db.session.commit()
+						product_settings = ProductsSetting(products_id = product.id,
+		    												end_users_enabled = True,
+		    												end_users_scientists = True,
+		    												end_users_organizations = True,
+		    												references_enabled = True,
+		    												references_images = True,
+		    												users_id = auth_user.id)
+						db.session.add(product_settings)
+						db.session.commit()
+
+						product = Product.query.get(product.id)
+						result = product.toDict()
+						error = None
+					else :
+						error = 113	
+				else :
+					error = 112							
 			else:
 				error = 111		
 		else:	
@@ -167,7 +187,7 @@ def addproduct():
 
 @app.route('/edit_product', methods=['POST', 'GET'])
 def editproduct():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :			
@@ -199,7 +219,7 @@ def editproduct():
 
 @app.route('/delete_product', methods=['POST'])
 def deleteproduct():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:	
 		if 'id' in request.data :
@@ -223,7 +243,7 @@ def deleteproduct():
 
 @app.route('/plans', methods=['GET'])
 def plans():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	plans = Plan.query.all()	
 	my_list = []
 	for val in plans:
@@ -235,7 +255,7 @@ def plans():
 
 @app.route('/generate_mailing_list', methods=['POST'])
 def generate_mailing_list():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
 	csv = ""
@@ -282,7 +302,7 @@ def generate_mailing_list():
 
 @app.route('/content_settings', methods=['POST'])
 def content_settings():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
@@ -323,7 +343,7 @@ def content_settings():
 
 @app.route('/settings', methods=['POST'])
 def settings():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
@@ -339,7 +359,7 @@ def settings():
 
 @app.route('/save_settings', methods=['POST'])
 def save_settings():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
@@ -361,7 +381,7 @@ def save_settings():
 
 @app.route('/change_password', methods=['POST'])
 def change_password():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
@@ -382,7 +402,7 @@ def change_password():
 
 @app.route('/widget_design', methods=['GET'])
 def widget_design():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.cookies['Authorization']))).first()
@@ -399,7 +419,7 @@ def widget_design():
 
 @app.route('/save_widget_design', methods=['POST'])
 def save_widget_design():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.data['token']))).first()
@@ -422,7 +442,7 @@ def save_widget_design():
 
 @app.route('/apply_to_all_widget_design', methods=['POST'])
 def apply_to_all_widget_design():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		user = User.query.get(int(auth_token_by(request.data['token'])))
@@ -441,7 +461,7 @@ def apply_to_all_widget_design():
 
 @app.route('/products_list', methods=['POST'])
 def products_list():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	csv = ""
 	try:
@@ -480,7 +500,7 @@ def products_list():
 
 @app.route('/switch_product', methods=['POST'])
 def switch_product():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		product = Product.query.filter_by(users_id = int(auth_token_by(request.data['token'])), id = int(request.data['product_id'])).first()
@@ -504,7 +524,7 @@ def switch_product():
 
 @app.route('/product', methods=['POST'])
 def product():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		PS = ProductsSetting.query.filter_by( products_id = int(request.data['id']), users_id =token_auth_user.id).first()
@@ -521,7 +541,7 @@ def product():
 
 @app.route('/product_end_users_scientists_list', methods=['POST'])
 def product_end_users_scientists_list():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	csv = ""
 	try:
@@ -543,7 +563,7 @@ def product_end_users_scientists_list():
 
 @app.route('/product_end_users_organizations_list', methods=['POST'])
 def product_end_users_organizations_list():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	csv = ""
 	try:
@@ -565,7 +585,7 @@ def product_end_users_organizations_list():
 
 @app.route('/product_references_list', methods=['POST'])
 def product_references_list():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	csv = ""
 	try:
@@ -587,7 +607,7 @@ def product_references_list():
 
 @app.route('/organization_scientists_list', methods=['POST'])
 def organization_scientists_list():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	csv = ""
 	try:
@@ -609,7 +629,7 @@ def organization_scientists_list():
 
 @app.route('/switch_product_reference', methods=['POST'])
 def switch_product_reference():
-	token_auth_user = auth_token()
+	auth_user = auth_token()
 	result = None
 	try:
 		product_res = ProductResults( products_id = request.data['product_id'], merged_data_id = request.data['reference_id'], enabled = True)
