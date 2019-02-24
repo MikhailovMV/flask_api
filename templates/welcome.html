@@ -126,6 +126,7 @@ export interface signinResponse extends Response {
 			           type: "POST",
 			           url: "/signin",
 			           dataType: "json",
+			           contentType: "application/json; charset=utf-8",
 			           success: function(response){
 			           		
                      $("#signinRequest-response").text(JSON.stringify(response, undefined, 4)).fadeOut().fadeIn();
@@ -142,7 +143,7 @@ export interface signinResponse extends Response {
 
 			           },
 			           
-			           data: sendInfo
+			           data: JSON.stringify(sendInfo)
 			       });
 		    });
 		  });
@@ -190,12 +191,13 @@ export interface registrationResponse extends Response {
 			           type: "POST",
 			           url: "/registration",
 			           dataType: "json",
+			           contentType: "application/json; charset=utf-8",
 			           success: function(response){
 			           	
                     alert(JSON.stringify(response))
 			           },
 			           
-			           data: sendInfo
+			           data: JSON.stringify(sendInfo)
 			       });
 		    });
 		  });
@@ -243,12 +245,13 @@ export interface resetPasswordResponse extends Response {
                  headers: {
                         "JWT-Auth":"first value1"
                     },
+			           contentType: "application/json; charset=utf-8",
 			           success: function(response){
 			           	
                     alert(JSON.stringify(response))
 			           },
 			           
-			           data: sendInfo
+			           data: JSON.stringify(sendInfo)
 			       });
 		    });
 		  });
@@ -421,12 +424,13 @@ export interface editProductResponse extends Response {
                  type: "POST",
                  url: "/edit_product",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -471,12 +475,13 @@ export interface deleteProductResponse extends Response {
                  type: "POST",
                  url: "/delete_product",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -564,12 +569,13 @@ function email_check(){
                  type: "POST",
                  url: "/generate_mailing_list",
                  
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(response)
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -664,12 +670,13 @@ function organizations_check(){
                  type: "POST",
                  url: "/content_settings",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -742,7 +749,8 @@ export interface plansResponse extends Response {
                  type: "GET",
                  url: "/plans",
 
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
 
                     alert(JSON.stringify(response))
                  },
@@ -790,12 +798,13 @@ export interface plansResponse extends Response {
                  type: "POST",
                  url: "/settings",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -859,12 +868,13 @@ export interface settingsResponse extends Response {
                  type: "POST",
                  url: "/save_settings",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -926,12 +936,13 @@ export interface saveSettingsRequest {
                  type: "POST",
                  url: "/change_password",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -983,7 +994,8 @@ export interface changePasswordResponse extends Response {
                  type: "GET",
                  url: "/widget_design",
 
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
 
                     alert(JSON.stringify(response))
                  },
@@ -1075,12 +1087,13 @@ export interface ContentSettings {
                  type: "POST",
                  url: "/save_widget_design",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1162,12 +1175,13 @@ export interface WidgetDesign {
                  type: "POST",
                  url: "/apply_to_all_widget_design",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1243,12 +1257,13 @@ export interface WidgetDesign {
                  type: "POST",
                  url: "/products_list",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1329,12 +1344,13 @@ export interface productsListResponse extends Response {
                  type: "POST",
                  url: "/switch_product",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1406,12 +1422,13 @@ export interface switchProductResponse extends Response {
                  type: "POST",
                  url: "/product",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1489,12 +1506,13 @@ export interface productResponse extends Response {
                  type: "POST",
                  url: "/product_end_users_scientists_list",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1591,12 +1609,13 @@ export interface productEndUsersScientistsListResponse extends Response {
                  type: "POST",
                  url: "/product_end_users_organizations_list",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1685,12 +1704,13 @@ export interface productEndUsersOrganizationsListResponse extends Response {
                  type: "POST",
                  url: "/product_references_list",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1769,12 +1789,13 @@ export interface productReferencesListResponse extends Response {
                  type: "POST",
                  url: "/switch_product_reference",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
@@ -1848,12 +1869,13 @@ export interface switchProductReferenceResponse extends Response {
                  type: "POST",
                  url: "/organization_scientists_list",
                  dataType: "json",
-                 success: function(response){
+                 contentType: "application/json; charset=utf-8",
+			           success: function(response){
                    
                     alert(JSON.stringify(response))
                  },
                  
-                 data: sendInfo
+                 data: JSON.stringify(sendInfo)
              });
         });
       });
