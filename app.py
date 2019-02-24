@@ -32,11 +32,12 @@ def confirm(token):
 @app.route('/signin', methods=['POST'])
 def signin():
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		if 'email' in request.data and 'password' in request.data :
-			user = User.query.filter_by(email=request.data['email']).first()
+		if 'email' in request_content and 'password' in request_content :
+			user = User.query.filter_by(email=request_content['email']).first()
 			if user is not None:
-				user = User.query.filter_by(email=request.data['email'], password=password_encode(request.data['password'])).first()
+				user = User.query.filter_by(email=request_content['email'], password=password_encode(request_content['password'])).first()
 				if user is not None:
 					if user.email_confirmed_at != None :
 						token = get_token_from_data(user.id, user.email)
@@ -60,16 +61,17 @@ def signin():
 @app.route('/registration', methods=['POST'])
 def registration():
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		if 'company' in request.data and 'email' in request.data and 'password' in request.data :
-			user = User.query.filter_by(email=request.data['email']).first()
+		if 'company' in request_content and 'email' in request_content and 'password' in request_content :
+			user = User.query.filter_by(email=request_content['email']).first()
 			if user is None	:
-				if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email']):
-					if len(request.data['password']) >= 6:
-						user = User(company = request.data['company'], email = request.data['email'], password = password_encode(request.data['password']), notifications = 0)
+				if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email']):
+					if len(request_content['password']) >= 6:
+						user = User(company = request_content['company'], email = request_content['email'], password = password_encode(request_content['password']), notifications = 0)
 						db.session.add(user)
 						db.session.commit()
-						token = get_token_from_data(request.data['id'], request.data['email'])
+						token = get_token_from_data(user.id, user.email)
 						result = user.toDict()
 						result['token'] = token
 						error = None
@@ -92,9 +94,10 @@ def registration():
 @app.route('/reset_password', methods=['POST'])
 def resetpassword():
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		if 'email' in request.data :
-			user = User.query.filter_by(email=request.data['email']).first()
+		if 'email' in request_content :
+			user = User.query.filter_by(email=request_content['email']).first()
 			if user is not None	:
 				user.reset_hash = password_encode(user.password + str(user.id))
 				db.session.merge(user)
@@ -118,12 +121,13 @@ def resetpassword():
 @app.route('/reset_password_by_hash/<hash>', methods=['GET', 'POST'])
 def reset_password_by_hash(hash):
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
 		user = User.query.filter_by(reset_hash=hash).first()
 		if user is not None :
 			if request.method == 'POST':
-				if len(request.data['password']) >= 6:
-					user.password = password_encode(request.data['password'])
+				if len(request_content['password']) >= 6:
+					user.password = password_encode(request_content['password'])
 					result = True
 					error = None
 					db.session.merge(user)
@@ -189,20 +193,21 @@ def addproduct():
 def editproduct():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		if 'id' in request.data and 'title' in request.data  and 'users_id' in request.data and 'links' in request.data and 'aliases' in request.data :			
-			user = User.query.get(int(request.data['users_id']))
+		if 'id' in request_content and 'title' in request_content  and 'users_id' in request_content and 'links' in request_content and 'aliases' in request_content :			
+			user = User.query.get(int(request_content['users_id']))
 			if user is not None :
-				product = Product.query.get(int(request.data['id'])) 
+				product = Product.query.get(int(request_content['id'])) 
 				if product is not None :
-					product.title = request.data['title']
-					product.users_id = request.data['users_id']
-					product.links = json.loads(request.data['links'])
-					product.aliases = json.loads(request.data['aliases'])
+					product.title = request_content['title']
+					product.users_id = request_content['users_id']
+					product.links = json.loads(request_content['links'])
+					product.aliases = json.loads(request_content['aliases'])
 					db.session.merge(product)					
 					db.session.flush()
 					db.session.commit()
-					product = Product.query.get(int(request.data['id'])) 
+					product = Product.query.get(int(request_content['id'])) 
 					result = product.toDict()
 					error = None
 				else:
@@ -221,9 +226,10 @@ def editproduct():
 def deleteproduct():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:	
-		if 'id' in request.data :
-			product = Product.query.get(int(request.data['id']))
+		if 'id' in request_content :
+			product = Product.query.get(int(request_content['id']))
 			if product is not None :
 				product.enabled = False
 				db.session.merge(product)
@@ -257,34 +263,35 @@ def plans():
 def generate_mailing_list():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
 	csv = ""
 	error = False
 	try:	
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id WHERE id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(json.loads(request.data['ids']))+") GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY "+ mailingListSortOrder[request.data['mailingListSortOrder']] +" ASC"
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id WHERE id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(json.loads(request_content['ids']))+") GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
-		if (request.data['fields[date]'] == 'true'):  
+		if (request_content['fields[date]'] == 'true'):  
 			csv = csv + "DATE;"
-		if (request.data['fields[name]'] == 'true'):      
+		if (request_content['fields[name]'] == 'true'):      
 			csv += "NAME;"    
-		if (request.data['fields[email]'] == 'true'): 
+		if (request_content['fields[email]'] == 'true'): 
 			csv += "EMAIL;"        
-		if (request.data['fields[citations]'] == 'true'):     
+		if (request_content['fields[citations]'] == 'true'):     
 			csv += "CITED;"       
-		if (request.data['fields[mailing_address]'] == 'true'):  
+		if (request_content['fields[mailing_address]'] == 'true'):  
 			csv += "MAILING_ADDRESS;"
 		csv += "\r\n"		
 		for val in data:
-			if (request.data['fields[date]'] == 'true'):  
+			if (request_content['fields[date]'] == 'true'):  
 				csv += str(val['date']) + ";"
-			if (request.data['fields[name]'] == 'true'):      
+			if (request_content['fields[name]'] == 'true'):      
 				csv += str(val['first_name'])  +" "+ str(val['last_name'])  +";"    
-			if (request.data['fields[email]'] == 'true'): 
+			if (request_content['fields[email]'] == 'true'): 
 				csv += str(val['email'])  + ";"          
-			if (request.data['fields[citations]'] == 'true'):     
+			if (request_content['fields[citations]'] == 'true'):     
 				csv += str(val['cited_by']) +";"       
-			if (request.data['fields[mailing_address]'] == 'true'):  
+			if (request_content['fields[mailing_address]'] == 'true'):  
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"	
 	except Exception as e:	
@@ -304,27 +311,28 @@ def generate_mailing_list():
 def content_settings():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
-		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
+		jwt_auth = jwt.decode(request_content['token'], project_secret_key, algorithm='HS256')
+		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_token_by(request_content['token'])).first()
 		if PS is not None :			
-			if request.data['ContentSettings[end_users_enabled]'] == 'true' :
+			if request_content['ContentSettings[end_users_enabled]'] == 'true' :
 				PS.end_users_enabled  = True 
 			else:
 				PS.end_users_enabled  = False
-			if request.data['ContentSettings[end_users_options][scientists]'] == 'true' :
+			if request_content['ContentSettings[end_users_options][scientists]'] == 'true' :
 				PS.end_users_scientists = True
 			else:
 				PS.end_users_scientists  = False
-			if request.data['ContentSettings[end_users_options][organizations]'] == 'true' :
+			if request_content['ContentSettings[end_users_options][organizations]'] == 'true' :
 				PS.end_users_organizations = True
 			else:
 				PS.end_users_organizations  = False
-			if request.data['ContentSettings[references_enabled]'] == 'true' :
+			if request_content['ContentSettings[references_enabled]'] == 'true' :
 				PS.references_enabled = True
 			else:
 				PS.references_enabled  = False
-			if request.data['ContentSettings[references_options][images]'] == 'true' :
+			if request_content['ContentSettings[references_options][images]'] == 'true' :
 				PS.references_images = True
 			else:
 				PS.references_images  = False		
@@ -345,8 +353,9 @@ def content_settings():
 def settings():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		PS = ProductsSetting.query.filter_by( products_id = int(request.data['product_id']), users_id = auth_token_by(request.data['token'])).first()
+		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_token_by(request_content['token'])).first()
 		if PS is not None :
 			result = PS.toDict()
 			error = None				
@@ -361,11 +370,12 @@ def settings():
 def save_settings():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		user = User.query.get(int(auth_token_by(request.data['token'])))
+		user = User.query.get(int(auth_token_by(request_content['token'])))
 		if user is not None :			
-			user.company = request.data['company']
-			user.notifications = request.data['notification_frequency']
+			user.company = request_content['company']
+			user.notifications = request_content['notification_frequency']
 			db.session.merge(user)
 			db.session.flush()
 			db.session.commit()
@@ -383,11 +393,12 @@ def save_settings():
 def change_password():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		user = User.query.get(int(auth_token_by(request.data['token'])))
-		jwt_auth = jwt.decode(request.data['token'], project_secret_key, algorithm='HS256')
-		if  user.password == hashlib.md5(request.data['old_password']).hexdigest():			
-			user.password = hashlib.md5(request.data['new_password']).hexdigest()			
+		user = User.query.get(int(auth_token_by(request_content['token'])))
+		jwt_auth = jwt.decode(request_content['token'], project_secret_key, algorithm='HS256')
+		if  user.password == hashlib.md5(request_content['old_password']).hexdigest():			
+			user.password = hashlib.md5(request_content['new_password']).hexdigest()			
 			db.session.merge(user)
 			db.session.flush()
 			db.session.commit()
@@ -404,6 +415,7 @@ def change_password():
 def widget_design():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.cookies['Authorization']))).first()
 		if  wd is not None:		
@@ -421,12 +433,13 @@ def widget_design():
 def save_widget_design():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.data['token']))).first()
+		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request_content['token']))).first()
 		if  wd is not None:			
-			wd.color = request.data['color']
-			wd.headline = request.data['headline']
-			wd.text = request.data['text']
+			wd.color = request_content['color']
+			wd.headline = request_content['headline']
+			wd.text = request_content['text']
 			db.session.merge(wd)
 			db.session.flush()
 			db.session.commit()
@@ -444,10 +457,11 @@ def save_widget_design():
 def apply_to_all_widget_design():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		user = User.query.get(int(auth_token_by(request.data['token'])))
+		user = User.query.get(int(auth_token_by(request_content['token'])))
 		if  user is not None:
-			query = "UPDATE "+ WidgetDesign.__tablename__ + " SET color = '" + request.data['color']+ "', headline = '" +request.data['headline']+ "', text = '" +request.data['text']+ "' WHERE 1=1"
+			query = "UPDATE "+ WidgetDesign.__tablename__ + " SET color = '" + request_content['color']+ "', headline = '" +request_content['headline']+ "', text = '" +request_content['text']+ "' WHERE 1=1"
 			db.engine.execute(query)
 			result = True
 			error = None			
@@ -463,11 +477,12 @@ def apply_to_all_widget_design():
 def products_list():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	csv = ""
 	try:
-		user = User.query.get(int(auth_token_by(request.data['token'])))
+		user = User.query.get(int(auth_token_by(request_content['token'])))
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request.data['query'])+"%%'"
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%'"
 			data = db.engine.execute(query)
 			csv += "id;"
 			csv += "users_id;"
@@ -502,8 +517,9 @@ def products_list():
 def switch_product():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		product = Product.query.filter_by(users_id = int(auth_token_by(request.data['token'])), id = int(request.data['product_id'])).first()
+		product = Product.query.filter_by(users_id = int(auth_token_by(request_content['token'])), id = int(request_content['product_id'])).first()
 		if  product is not None:
 			if product.enabled == True :
 				product.enabled = False
@@ -526,9 +542,10 @@ def switch_product():
 def product():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		PS = ProductsSetting.query.filter_by( products_id = int(request.data['id']), users_id =token_auth_user.id).first()
-		p = Product.query.get(int(request.data['id']))
+		PS = ProductsSetting.query.filter_by( products_id = int(request_content['id']), users_id =token_auth_user.id).first()
+		p = Product.query.get(int(request_content['id']))
 		if PS is not None and p is not None:
 			result = PS.toDict()
 			error = None				
@@ -543,9 +560,10 @@ def product():
 def product_end_users_scientists_list():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	csv = ""
 	try:
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request.data['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
 		csv += "EMAIL;"        
@@ -565,9 +583,10 @@ def product_end_users_scientists_list():
 def product_end_users_organizations_list():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	csv = ""
 	try:
-		query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request.data['query']+')) GROUP BY organization'
+		query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['query']+')) GROUP BY organization'
 		organizations = db.engine.execute(query)
 		data=organizations.fetchall()
 		csv += "title;"        
@@ -587,9 +606,10 @@ def product_end_users_organizations_list():
 def product_references_list():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	csv = ""
 	try:
-		query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request.data['query']+') ORDER BY "id" ASC'
+		query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['query']+') ORDER BY "id" ASC'
 		references = db.engine.execute(query)
 		data=references.fetchall()
 		csv += "url;"        
@@ -609,9 +629,10 @@ def product_references_list():
 def organization_scientists_list():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	csv = ""
 	try:
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND mdao.organization_id = "+request.data['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND mdao.organization_id = "+request_content['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
 		csv += "EMAIL;"        
@@ -631,8 +652,9 @@ def organization_scientists_list():
 def switch_product_reference():
 	auth_user = auth_token()
 	result = None
+	request_content = request.get_json(silent=True)
 	try:
-		product_res = ProductResults( products_id = request.data['product_id'], merged_data_id = request.data['reference_id'], enabled = True)
+		product_res = ProductResults( products_id = request_content['product_id'], merged_data_id = request_content['reference_id'], enabled = True)
 		db.session.add(product_res)			
 		db.session.commit()
 		result = True
