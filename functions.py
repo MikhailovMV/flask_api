@@ -33,10 +33,14 @@ def send_mail( dest_email, subject, email_text):
 def password_encode(password):
 	return hashlib.md5(password).hexdigest()
 
-def get_user_by_token(token):	
-	jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
-	user = User.query.get(jwt_auth['id'])
-	return user
+def get_user_by_token(token):
+	try: 	
+		jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
+		if 'id' in jwt_auth :
+			user = User.query.get(jwt_auth['id'])
+			return user
+	except Exception as e:
+		return None
 
 def auth_token():
 	user = None
