@@ -1130,7 +1130,9 @@
    <h3>/product_end_users_scientists_list</h3>
    <div class="product_end_users_scientists_list">
       <p>
-         query:<br><input type='text' id='product_end_users_scientists_list-query'/><br>
+         product_id:<br><input type='text' id='product_end_users_scientists_list-query'/><br>
+         items per page:<br><input type='text' id='product_end_users_scientists_list-items-per-page'/><br>
+         page:<br><input type='text' id='product_end_users_scientists_list-page'/><br>
          <button id='product_end_users_scientists_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1147,8 +1149,10 @@
              
                 
                 var sendInfo = {
-                   query: $("#product_end_users_scientists_list-query").val(), 
-                   token: getCookie("Authorization")
+                   product_id: $("#product_end_users_scientists_list-query").val(), 
+                   items_per_page: $("#product_end_users_scientists_list-items-per-page").val(),
+                   page: $("#product_end_users_scientists_list-page").val(),
+                   token: getCookie("token")
                   
                 };
                 send_request(".product_end_users_scientists_list","/product_end_users_scientists_list", "POST", sendInfo)
@@ -1187,6 +1191,8 @@
    <div class="product_end_users_organizations_list">
       <p>
          product_id:<br><input type='text' id='product_end_users_organizations_list-query'/><br>
+         items per page:<br><input type='text' id='product_end_users_organizations_list-items-per-page'/><br>
+         page:<br><input type='text' id='product_end_users_organizations_list-page'/><br>
          <button id='product_end_users_organizations_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1203,8 +1209,10 @@
              
                 
                 var sendInfo = {
-                   query: $("#product_end_users_organizations_list-query").val(), 
-                   token: getCookie("Authorization")
+                   product_id: $("#product_end_users_organizations_list-query").val(), 
+                   items_per_page: $("#product_end_users_organizations_list-items-per-page").val(),
+                   page: $("#product_end_users_organizations_list-page").val(),
+                   token: getCookie("token")
                   
                 };
                 send_request(".product_end_users_organizations_list","/product_end_users_organizations_list", "POST", sendInfo)
@@ -1243,6 +1251,8 @@
    <div class="product_references_list">
       <p>
          product_id:<br><input type='text' id='product_references_list-query'/><br>
+         items per page:<br><input type='text' id='product_references_list-items-per-page'/><br>
+         page:<br><input type='text' id='product_references_list-page'/><br>
          <button id='product_references_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1259,8 +1269,10 @@
              
                 
                 var sendInfo = {
-                   query: $("#product_references_list-query").val(), 
-                   token: getCookie("Authorization")
+                   product_id: $("#product_references_list-query").val(), 
+                   items_per_page: $("#product_references_list-items-per-page").val(),
+                   page: $("#product_references_list-page").val(),
+                   token: getCookie("token")
                   
                 };
                  send_request(".product_references_list","/product_references_list", "POST", sendInfo)
@@ -1339,7 +1351,10 @@
    <h3>/organization_scientists_list</h3>
    <div class="organization_scientists_list">
       <p>
+         product_id:<br><input type='text' id='organization_scientists_list-product_id'/><br>
          organization_id:<br><input type='text' id='organization_scientists_list-query'/><br>
+         items per page:<br><input type='text' id='organization_scientists_list-items-per-page'/><br>
+         page:<br><input type='text' id='organization_scientists_list-page'/><br>
          <button id='organization_scientists_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1356,8 +1371,11 @@
              
                 
                 var sendInfo = {
-                   query: $("#organization_scientists_list-query").val(), 
-                   token: getCookie("Authorization")
+                   organization_id: $("#organization_scientists_list-query").val(), 
+                   product_id: $("#organization_scientists_list-product_id").val(), 
+                  items_per_page: $("#organization_scientists_list-items-per-page").val(),
+                   page: $("#organization_scientists_list-page").val(),
+                   token: getCookie("token")
                   
                 };
                 send_request(".organization_scientists_list","/organization_scientists_list", "POST", sendInfo)
