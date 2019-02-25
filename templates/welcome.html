@@ -66,14 +66,14 @@
    }
    
    
-   function send_request( $class, $url, $type, $sendInfo = true, $is_change_token = false){
+   function send_request( $class, $url, $type, $sendInfo = true, $is_change_token = false , $dataType = "json"){
      $($class).find(".request-container").text(JSON.stringify($sendInfo, undefined, 4)).fadeOut().fadeIn();
              $.ajax({
                   type: $type,
                   url: $url,
-                  dataType: "json",
+                  dataType: $dataType,
                   headers: {
-                         "token": getCookie(token)//$("#token").val()
+                         "token": getCookie("token")//$("#token").val()
                      },
                   contentType: "application/json; charset=utf-8",
                   success: function(response){ 
@@ -486,7 +486,7 @@
                    
                   
                 };
-                send_request(".generate_mailing_list","/generate_mailing_list", "POST", sendInfo)
+                send_request(".generate_mailing_list","/generate_mailing_list", "POST", sendInfo, false, "text")
            });
          });
       </script>  
@@ -1000,6 +1000,18 @@
             id: number;
           }
 
+          export interface FilterEntity {
+            id: number;
+            title: string;
+            type: filterEntityType
+          }
+
+          export enum filterEntityType {
+            COUNTRY = 1,
+            STATE = 2,
+            CITY = 3,
+            ZIP = 4
+          }
           export interface productResponse extends Response {
             result: {
               product: Product;
@@ -1153,6 +1165,16 @@
          });
       </script>  
       <pre>
+         interface pagedRequest {
+            product_id: number;
+            sort: {
+              field: string;
+              order: sortOrder
+            },
+            page: number;
+            items_per_page: number;
+          }  
+               
           export interface productReferencesListRequest extends pagedRequest {
             query: string;
           }
