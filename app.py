@@ -41,6 +41,8 @@ def signin():
 						token = get_token_from_data(user.id, user.email)
 						result = user.toDict()
 						result['token'] = token
+						result['registered_at'] = time.mktime(result['registered_at'].timetuple())
+						result['email_confirmed_at'] = time.mktime(result['email_confirmed_at'].timetuple())
 						error = None
 					else:
 						error = 105		
