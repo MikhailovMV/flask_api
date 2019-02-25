@@ -2,7 +2,6 @@
 import os
 import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
-from flask_migrate import Migrate
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.sql import select, update, delete
@@ -21,8 +20,8 @@ app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'
 db.init_app(app)
 
 def send_mail( dest_email, subject, email_text):
-	email = EMAIL_FROM
-	password = PASSWORD_EMAIL_FROM
+	email = app.config['EMAIL_FROM']
+	password = app.config['PASSWORD_EMAIL_FROM']
 	message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email, dest_email, subject, email_text)
 	server = smtp.SMTP_SSL('smtp.yandex.com')
 	server.set_debuglevel(1)
