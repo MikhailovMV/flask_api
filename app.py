@@ -45,7 +45,6 @@ def signin():
 						result['email_confirmed_at'] = time.mktime(result['email_confirmed_at'].timetuple())
 						del result["reset_hash"]
 						del result["password"]
-						del result["id"]
 						error = None
 					else:
 						error = 105		
@@ -112,7 +111,7 @@ def resetpassword():
 				db.session.merge(user)
 				db.session.flush()
 				db.session.commit()
-				result = {'reset_hash' : user.reset_hash}
+				result = True
 				if (app.config['IS_SEND_EMAILS']):
 					send_mail(user.email, "Reset Password!", "Oops!\r\nFor set password please follow " + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/reset_password_by_hash/" + user.reset_hash + "") 
 
@@ -130,13 +129,13 @@ def resetpassword():
 @app.route('/reset_password_by_hash/<hash>', methods=['GET', 'POST'])
 def reset_password_by_hash(hash):
 	result = None
-	request_content = request.get_json(silent=True)
 	try:
 		user = User.query.filter_by(reset_hash=hash).first()
+		print request.data['password']
 		if user is not None :
 			if request.method == 'POST':
-				if len(request_content['password']) >= 6:
-					user.password = password_encode(request_content['password'])
+				if len(request.data['password']) >= 6:
+					user.password = password_encode(request.data['password'])
 					result = True
 					error = None
 					db.session.merge(user)
@@ -183,6 +182,8 @@ def addproduct():
 
 						product = Product.query.get(product.id)
 						result = product.toDict()
+						#result['created_at'] = time.mktime(result['created_at'].timetuple())
+						#result['updated_at'] = time.mktime(result['updated_at'].timetuple())
 						error = None
 					else :
 						error = 113	
@@ -434,11 +435,12 @@ def widget_design():
 	request_content = request.get_json(silent=True)
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
-		if  wd is not None:		
-			result = wd.toDict()	
-			error = None				
-		else:
-			error = 118	
+		if  wd is None:
+			wd = WidgetDesign( users_id = auth_user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] )
+			db.session.add(wd)
+			db.session.commit()		
+		result = wd.toDict()	
+		error = None				
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -549,8 +551,7 @@ def products_list():
 									                  "new": 0
 									                }
 									})
-			result = {}
-			result['Product'] = products
+			result = products
 			error = None			
 		else:
 			error = 111
@@ -575,7 +576,7 @@ def switch_product():
 			db.session.merge(product)
 			db.session.flush()
 			db.session.commit()
-			result = True
+			result = product.enabled
 			error = None		
 		else:
 			error = 114
@@ -701,11 +702,22 @@ def switch_product_reference():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		product_res = ProductResults( products_id = request_content['product_id'], merged_data_id = request_content['reference_id'], enabled = True)
-		db.session.add(product_res)			
-		db.session.commit()
-		result = True
-		error = None	
+		if auth_user is not None:
+			product_res = ProductResults.query.filter_by( products_id = request_content['product_id'], merged_data_id = request_content['reference_id']).first()
+			if product_res is not None :
+				if product_res.enabled == True :
+					product_res.enabled = False
+				else :
+					product_res.enabled = True
+				db.session.merge(product_res)
+				db.session.flush()
+				db.session.commit()
+				result = product_res.enabled
+				error = None	
+			else :
+				error = 116		
+		else:
+			error = 111	
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
