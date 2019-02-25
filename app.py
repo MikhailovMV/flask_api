@@ -43,6 +43,9 @@ def signin():
 						result['token'] = token
 						result['registered_at'] = time.mktime(result['registered_at'].timetuple())
 						result['email_confirmed_at'] = time.mktime(result['email_confirmed_at'].timetuple())
+						del result["reset_hash"]
+						del result["password"]
+						del result["id"]
 						error = None
 					else:
 						error = 105		
@@ -111,7 +114,7 @@ def resetpassword():
 				db.session.commit()
 				result = {'reset_hash' : user.reset_hash}
 				if (app.config['IS_SEND_EMAILS']):
-					send_mail(user.email, "Reset Password!", "Oops!\r\nFor set password please follow " + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "reset_password_by_hash/" + user.reset_hash + "") 
+					send_mail(user.email, "Reset Password!", "Oops!\r\nFor set password please follow " + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/reset_password_by_hash/" + user.reset_hash + "") 
 
 				error = None				
 			else:
@@ -243,7 +246,7 @@ def deleteproduct():
 		if 'id' in request_content :
 			product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id).first()
 			if product is not None :
-				product.enabled = False
+				product.status = False
 				db.session.merge(product)
 				db.session.flush()
 				db.session.commit()
@@ -523,33 +526,31 @@ def apply_to_all_widget_design():
 def products_list():
 	auth_user = auth_token()
 	result = None
+	sort_order = {"1" : "ASC", "2" : "DESC"}
 	request_content = request.get_json(silent=True)
-	csv = ""
+	products = []
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%'"
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']]
 			data = db.engine.execute(query)
-			csv += "id;"
-			csv += "users_id;"
-			csv += "title;"    
-			csv += "enabled;"        
-			csv += "aliases;"       
-			csv += "links;"
-			csv += "created_at;"
-			csv += "updated_at;"
-			csv += "\r\n"
+			products = []
 			for val in data:
-					csv += str(val['id']) + ";"
-					csv += str(val['users_id']) + ";"
-					csv += str(val['title'])   +";"    
-					csv += str(val['enabled'])  + ";"          
-					csv += str(val['aliases']) +";"       
-					csv += str(val['links'])  +";"
-					csv += str(val['created_at']) +";"       
-					csv += str(val['updated_at'])  +";"
-					csv += "\r\n"
-			result = csv
+				query = "SELECT count(*) as cnt FROM product_results AS pr LEFT JOIN merged_data_author_organizations AS mdao ON pr.merged_data_id = mdao.data_id LEFT JOIN merged_organizations AS mo ON mdao.organization_id = mo.id WHERE pr.products_id = " + str(val.id)
+				organizations = db.engine.execute(query)
+				for org in organizations:
+					products.append({'id': val.id,
+									'enabled': val.enabled,
+									'title': val.title,	
+									'aliases': val.aliases,
+									'links': val.links,
+									'organizations' : {
+									                  "total": org['cnt'],
+									                  "new": 0
+									                }
+									})
+			result = {}
+			result['Product'] = products
 			error = None			
 		else:
 			error = 111
@@ -590,7 +591,7 @@ def product():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		PS = ProductsSetting.query.filter_by( products_id = int(request_content['id']), users_id =token_auth_user.id).first()
+		PS = ProductsSetting.query.filter_by( products_id = int(request_content['id']), users_id =auth_user.id).first()
 		p = Product.query.get(int(request_content['id']))
 		if PS is not None and p is not None:
 			result = PS.toDict()

@@ -955,6 +955,11 @@
    <div class="products_list">
       <p>
          query:<br><input type='text' id='products_list-query'/><br>
+         sort field:<br><input type='text' id='products_list-field'/><br>
+         sort order:<br> <select id='products_list-order'>
+                          <option value="1">ASC</option>
+                          <option value="2">DESC</option>
+                       </select><br>
          <button id='products_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -972,7 +977,11 @@
                 
                 var sendInfo = {
                    query: $("#products_list-query").val(), 
-                   token: getCookie("Authorization")
+                   token: getCookie("Authorization"),
+                   sort: {
+                    field: $("#products_list-field").val(),
+                    order: $("#products_list-order").val()
+                  },
                   
                 };
                send_request(".products_list","/products_list", "POST", sendInfo)
