@@ -593,11 +593,71 @@ def product():
 	request_content = request.get_json(silent=True)
 
 	try:
-		product = Product.query.filter_by(id = request_content['product_id'], users_id = auth_user.id).first()
-		if product is not None:
-			result = {}
-			result['product'] = product.toDict()
-			query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page']
+		if auth_user is not None :
+			product = Product.query.filter_by(id = request_content['product_id'], users_id = auth_user.id).first()
+			if product is not None:
+				result = {}
+				result['product'] = product.toDict()
+				query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page']
+				authors = db.engine.execute(query)
+				data=authors.fetchall()
+				end_users_scientists = []
+				for val in data:
+					end_users_scientists.append({'id': val.id,
+													'first_name': val.first_name,
+													'last_name': val.last_name,	
+													'email': val.email,
+													'is_new': val.is_new,
+													'cited_by': val.cited_by,
+													'postal_address': val.postal_address,
+													'date': val.date
+													})
+				result['end_users_scientists'] = end_users_scientists
+				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page']
+				organizations = db.engine.execute(query)
+				data=organizations.fetchall()
+				end_users_organizations = []
+				for val in data:
+					end_users_organizations.append({'id': val.id,
+													'title': val.title,
+													'address': val.address,	
+													'scientists_count': val.scientists_count,
+													'scientists_ids': val.scientists_ids
+													})
+				result['end_users_organizations'] = end_users_organizations
+				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page']
+				references = db.engine.execute(query)
+				data=references.fetchall()
+				references_arr = []
+				for val in data:
+					references_arr.append({'id': val.id,
+													'citations': val.citations,
+													'date': val.date,	
+													'title': val.title,
+													'url': val.url,
+													'journal': val.journal,
+													'is_new': val.is_new,
+													'enabled': val.enabled,
+													})
+				result['references'] = references_arr
+				error = None				
+			else:
+				error = 114	
+		else: 
+			error = 111
+	except Exception as e:
+		error = 999		
+	return result_response(result, error)
+
+
+@app.route('/product_end_users_scientists_list', methods=['POST'])
+def product_end_users_scientists_list():
+	auth_user = auth_token()
+	result = None
+	request_content = request.get_json(silent=True)
+	try:
+		if auth_user is not None : 
+			query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page']+ " OFFSET " + request_content['page'] 
 			authors = db.engine.execute(query)
 			data=authors.fetchall()
 			end_users_scientists = []
@@ -611,59 +671,10 @@ def product():
 												'postal_address': val.postal_address,
 												'date': val.date
 												})
-			result['end_users_scientists'] = end_users_scientists
-			query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page']
-			organizations = db.engine.execute(query)
-			data=organizations.fetchall()
-			end_users_organizations = []
-			for val in data:
-				end_users_organizations.append({'id': val.id,
-												'title': val.title,
-												'address': val.address,	
-												'scientists_count': val.scientists_count,
-												'scientists_ids': val.scientists_ids
-												})
-			result['end_users_organizations'] = end_users_organizations
-			query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page']
-			references = db.engine.execute(query)
-			data=references.fetchall()
-			references_arr = []
-			for val in data:
-				references_arr.append({'id': val.id,
-												'citations': val.citations,
-												'date': val.date,	
-												'title': val.title,
-												'url': val.url,
-												'journal': val.journal,
-												'is_new': val.is_new,
-												'enabled': val.enabled,
-												})
-			result['references'] = references_arr
-			error = None				
-		else:
-			error = 114	
-	except Exception as e:
-		error = 999		
-	return result_response(result, error)
-
-
-@app.route('/product_end_users_scientists_list', methods=['POST'])
-def product_end_users_scientists_list():
-	auth_user = auth_token()
-	result = None
-	request_content = request.get_json(silent=True)
-	csv = ""
-	try:
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
-		authors = db.engine.execute(query)
-		data=authors.fetchall()
-		csv += "EMAIL;"        
-		csv += "\r\n"		
-		for val in data:		
-			csv += str(val['email'])  + ";"         
-			csv += "\r\n"
-		error = None
-		result = csv
+			result = end_users_scientists
+			error = None
+		else: 
+			error = 111
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -675,18 +686,23 @@ def product_end_users_organizations_list():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
-	csv = ""
 	try:
-		query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['query']+')) GROUP BY organization'
-		organizations = db.engine.execute(query)
-		data=organizations.fetchall()
-		csv += "title;"        
-		csv += "\r\n"		
-		for val in data:		
-			csv += str(val['title'])  + ";"         
-			csv += "\r\n"
-		error = None
-		result = csv	
+		if auth_user is not None : 
+			query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page']+ ' OFFSET ' + request_content['page'] 
+			organizations = db.engine.execute(query)
+			data=organizations.fetchall()
+			end_users_organizations = []
+			for val in data:
+				end_users_organizations.append({'id': val.id,
+												'title': val.title,
+												'address': val.address,	
+												'scientists_count': val.scientists_count,
+												'scientists_ids': val.scientists_ids
+												})
+			result = end_users_organizations
+			error = None
+		else: 
+			error = 111
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -698,18 +714,26 @@ def product_references_list():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
-	csv = ""
 	try:
-		query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['query']+') ORDER BY "id" ASC'
-		references = db.engine.execute(query)
-		data=references.fetchall()
-		csv += "url;"        
-		csv += "\r\n"	
-		for val in data:	
-			csv += str(val['url'])  + ";"         
-			csv += "\r\n"
-		error = None
-		result = csv	
+		if auth_user is not None : 
+			query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page']+ ' OFFSET ' + request_content['page'] 
+			references = db.engine.execute(query)
+			data=references.fetchall()
+			references_arr = []
+			for val in data:
+				references_arr.append({'id': val.id,
+										'citations': val.citations,
+										'date': val.date,	
+										'title': val.title,
+										'url': val.url,
+										'journal': val.journal,
+										'is_new': val.is_new,
+										'enabled': val.enabled,
+										})
+			result = references_arr
+			error = None
+		else: 
+			error = 111
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -721,18 +745,28 @@ def organization_scientists_list():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
-	csv = ""
 	try:
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND mdao.organization_id = "+request_content['query']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
-		authors = db.engine.execute(query)
-		data=authors.fetchall()
-		csv += "EMAIL;"        
-		csv += "\r\n"		
-		for val in data:		
-			csv += str(val['email'])  + ";"         
-			csv += "\r\n"
-		error = None
-		result = csv	
+		if auth_user is not None : 
+			query = 'SELECT * FROM merged_authors WHERE id IN (SELECT  mdao.author_id as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ request_content['product_id'] +')) AND organization_id = '+ request_content['organization_id'] +') LIMIT ' + request_content['items_per_page']+ ' OFFSET ' + request_content['page'] 
+			org_scient = db.engine.execute(query)
+			data = org_scient.fetchall()
+			org_scient_list = []
+			for val in data:
+				org_scient_list.append({ "first_name" : val.first_name,
+									    "last_name" : val.last_name,
+									    "cited" : val.cited,
+									    "email" : val.email,
+									    "email_variants" : val.email_variants,
+									    "scholar_id" : val.scholar_id,
+									    "semantic_scholar_id" : val.semantic_scholar_id,
+									    "pubmed_id" : val.pubmed_id,
+									    "pmc_id" : val.pmc_id,
+									    "scopus_id" : val.scopus_id
+									})
+			result = org_scient_list
+			error = None
+		else: 
+			error = 111
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)		
