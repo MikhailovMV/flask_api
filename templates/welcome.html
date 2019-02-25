@@ -100,7 +100,7 @@
    <h3>Documentation</h3>
    <div>
       <p>
-         token:<br/><input type='text' id='token'/><br/>
+         token:<br/><input type='text' id='token' value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwiZW1haWwiOiJxd2VAZXdxLnF3ZSJ9.KnCy0ACPjBcxZOrKZgGFef9NLtYvVQ6wUaclWdxTAXY"/><br/>
       <pre>
         ERROR_CODES = {
                     999 : "UNKNOWN_ERROR",
@@ -133,8 +133,8 @@
    <h3>/signin</h3>
    <div class="signin">
       <p>
-         email:<br/><input type='text' id='signinRequest-email'/><br/>
-         password:<br/><input type='text' id='signinRequest-password'/><br/>
+         email:<br/><input type='text' id='signinRequest-email' value="qwe@ewq.qwe"/><br/>
+         password:<br/><input type='text' id='signinRequest-password' value="123456"/><br/>
          <button id='signinRequest-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -258,9 +258,9 @@
    <h3>/add_product</h3>
    <div class="add_product">
       <p>
-         title:<br><input type='text' id='addProductRequest-title'/><br>
-         aliases:<br><span group = '1' class="elements-group-1"><input type='text' class='addProductRequest-aliases'  name='addProductRequest-aliases[]' /></span> <span class="add-attr-1" style="cursor:pointer">add</span><br><br>
-         links<br><span group = '2' class="elements-group-2"><input type='text'  class='addProductRequest-links'   name='addProductRequest-links[]' /></span> <span class="add-attr-2"  style="cursor:pointer">add</span><br><br>
+         title:<br><input type='text' id='addProductRequest-title' value="Product 1"/><br>
+         aliases:<br><span group = '1' class="elements-group-1"><input type='text' class='addProductRequest-aliases'  name='addProductRequest-aliases[]' value="alias1" /></span> <span class="add-attr-1" style="cursor:pointer">add</span><br><br>
+         links<br><span group = '2' class="elements-group-2"><input type='text'  class='addProductRequest-links'   name='addProductRequest-links[]' value="http://google.com"/></span> <span class="add-attr-2"  style="cursor:pointer">add</span><br><br>
          <button id='addProductRequest-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -447,7 +447,7 @@
             <option value="3">DATE</option>
          </select>
          <br/>
-         ids: <br><span group = '5' class="elements-group-5"><input type='text'  class='generate_mailing_list-ids'  /></span> <span class="add-attr-5"  style="cursor:pointer">add</span><br><br>
+         ids: <br><span group = '5' class="elements-group-5"><input type='text'  class='generate_mailing_list-ids' value="3" /></span> <span class="add-attr-5"  style="cursor:pointer">add</span><br><br>
          <button id='generate_mailing_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -532,7 +532,7 @@
    <h3>/content_settings</h3>
    <div class="content_settings">
       <p>
-         product_id:<br><input type='text' id='content_settings-product_id'/><br>
+         product_id:<br><input type='text' id='content_settings-product_id' value="3"/><br>
          end_users_enabled: <input type='checkbox' id='content_settings-end_users_enabled'/><br>
          scientists: <input type='checkbox' id='content_settings-scientists'/><br>
          organizations: <input type='checkbox' id='content_settings-organizations'/><br>
@@ -825,9 +825,9 @@
    <h3>/save_widget_design</h3>
    <div class="save_widget_design">
       <p>
-         color:<br><input type='text' id='save_widget_design-color'/><br>
-         headline(JSON):<br><input type='text' id='save_widget_design-headline'/><br> 
-         text(JSON):<br><input type='text' id='save_widget_design-text'/><br> 
+         color:<br><input type='text' id='save_widget_design-color' value='#135CE1'/><br>
+         headline(JSON):<br><input type='text' id='save_widget_design-headline' value='{"font-family": "Abel", "font-size": 14, "font-weight": "bold"}' /><br> 
+         text(JSON):<br><input type='text' id='save_widget_design-text' value='{"font-family": "Abel", "font-size": 12, "font-weight": "regular"}'/><br> 
          <button id='save_widget_design-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -882,9 +882,9 @@
    <h3>/apply_to_all_widget_design</h3>
    <div class="apply_to_all_widget_design">
       <p>
-         color:<br><input type='text' id='apply_to_all_widget_design-color'/><br>
-         headline(JSON):<br><input type='text' id='apply_to_all_widget_design-headline'/><br> 
-         text(JSON):<br><input type='text' id='apply_to_all_widget_design-text'/><br> 
+         color:<br><input type='text' id='apply_to_all_widget_design-color' value='#135CE1'/><br>
+         headline(JSON):<br><input type='text' id='apply_to_all_widget_design-headline' value='{"font-family": "Abel", "font-size": 14, "font-weight": "bold"}'/><br> 
+         text(JSON):<br><input type='text' id='apply_to_all_widget_design-text' value='{"font-family": "Abel", "font-size": 12, "font-weight": "regular"}'/><br> 
          end_users_enabled: <input type='checkbox' id='apply_to_all_widget_design-end_users_enabled'/><br>
          scientists: <input type='checkbox' id='apply_to_all_widget_design-scientists'/><br>
          organizations: <input type='checkbox' id='apply_to_all_widget_design-organizations'/><br>
@@ -973,7 +973,7 @@
    <div class="products_list">
       <p>
          query:<br><input type='text' id='products_list-query'/><br>
-         sort field:<br><input type='text' id='products_list-field'/><br>
+         sort field:<br><input type='text' id='products_list-field' value="id"/><br>
          sort order:<br> <select id='products_list-order'>
                           <option value="1">ASC</option>
                           <option value="2">DESC</option>
@@ -1051,7 +1051,7 @@
    <h3>/switch_product</h3>
    <div class="switch_product">
       <p>
-         product_id:<br><input type='text' id='switch_product-product_id'/><br>
+         product_id:<br><input type='text' id='switch_product-product_id' value="3"/><br>
          <button id='switch_product-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1090,8 +1090,8 @@
    <h3>/product</h3>
    <div class="product">
       <p>
-         id:<br><input type='text' id='product-id'/><br>
-         items per page:<br><input type='text' id='product-items-per-page'/><br>
+         id:<br><input type='text' id='product-id' value="3"/><br>
+         items per page:<br><input type='text' id='product-items-per-page' value="10"/><br>
          <button id='product-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1148,9 +1148,9 @@
    <h3>/product_end_users_scientists_list</h3>
    <div class="product_end_users_scientists_list">
       <p>
-         product_id:<br><input type='text' id='product_end_users_scientists_list-query'/><br>
-         items per page:<br><input type='text' id='product_end_users_scientists_list-items-per-page'/><br>
-         page:<br><input type='text' id='product_end_users_scientists_list-page'/><br>
+         product_id:<br><input type='text' id='product_end_users_scientists_list-query' value="3"/><br>
+         items per page:<br><input type='text' id='product_end_users_scientists_list-items-per-page' value="10"/><br>
+         page:<br><input type='text' id='product_end_users_scientists_list-page' value="0"/><br>
          <button id='product_end_users_scientists_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1208,9 +1208,9 @@
    <h3>/product_end_users_organizations_list</h3>
    <div class="product_end_users_organizations_list">
       <p>
-         product_id:<br><input type='text' id='product_end_users_organizations_list-query'/><br>
-         items per page:<br><input type='text' id='product_end_users_organizations_list-items-per-page'/><br>
-         page:<br><input type='text' id='product_end_users_organizations_list-page'/><br>
+         product_id:<br><input type='text' id='product_end_users_organizations_list-query' value="3"/><br>
+         items per page:<br><input type='text' id='product_end_users_organizations_list-items-per-page' value="10"/><br>
+         page:<br><input type='text' id='product_end_users_organizations_list-page' value="0"/><br>
          <button id='product_end_users_organizations_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1268,9 +1268,9 @@
    <h3>/product_references_list</h3>
    <div class="product_references_list">
       <p>
-         product_id:<br><input type='text' id='product_references_list-query'/><br>
-         items per page:<br><input type='text' id='product_references_list-items-per-page'/><br>
-         page:<br><input type='text' id='product_references_list-page'/><br>
+         product_id:<br><input type='text' id='product_references_list-query' value="3"/><br>
+         items per page:<br><input type='text' id='product_references_list-items-per-page' value="10"/><br>
+         page:<br><input type='text' id='product_references_list-page' value="0"/><br>
          <button id='product_references_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1326,8 +1326,8 @@
    <h3>/switch_product_reference</h3>
    <div class="switch_product_reference">
       <p>
-         reference_id:<br><input type='text' id='switch_product_reference-reference_id'/><br>
-         product_id:<br><input type='text' id='switch_product_reference-product_id'/><br>
+         reference_id:<br><input type='text' id='switch_product_reference-reference_id' value="191"/><br>
+         product_id:<br><input type='text' id='switch_product_reference-product_id' value="3"/><br>
          <button id='switch_product_reference-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1369,10 +1369,10 @@
    <h3>/organization_scientists_list</h3>
    <div class="organization_scientists_list">
       <p>
-         product_id:<br><input type='text' id='organization_scientists_list-product_id'/><br>
-         organization_id:<br><input type='text' id='organization_scientists_list-query'/><br>
-         items per page:<br><input type='text' id='organization_scientists_list-items-per-page'/><br>
-         page:<br><input type='text' id='organization_scientists_list-page'/><br>
+         product_id:<br><input type='text' id='organization_scientists_list-product_id' value="3"/><br>
+         organization_id:<br><input type='text' id='organization_scientists_list-query' value="438"/><br>
+         items per page:<br><input type='text' id='organization_scientists_list-items-per-page' value="10"/><br>
+         page:<br><input type='text' id='organization_scientists_list-page' value="0"/><br>
          <button id='organization_scientists_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
