@@ -1073,6 +1073,7 @@
    <div class="product">
       <p>
          id:<br><input type='text' id='product-id'/><br>
+         items per page:<br><input type='text' id='product-items-per-page'/><br>
          <button id='product-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1089,9 +1090,9 @@
              
                 
                 var sendInfo = {
-                   id: $("#product-id").val(), 
-                   token: getCookie("Authorization")
-                  
+                   product_id: $("#product-id").val(), 
+                   token: getCookie("token"), 
+                   items_per_page: $("#product-items-per-page").val()
                 };
                 send_request(".product","/product", "POST", sendInfo)
            });
