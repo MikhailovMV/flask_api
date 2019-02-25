@@ -164,7 +164,8 @@ def addproduct():
 											title = request_content['title'], 
 											links = request_content['links'], 
 											aliases = request_content['aliases'], 
-											enabled=True)
+											enabled=True,
+											status = True)
 						db.session.add(product)
 						db.session.commit()
 						product_settings = ProductsSetting(products_id = product.id,
@@ -359,15 +360,18 @@ def content_settings():
 	return result_response(result, error)
 
 
-@app.route('/settings', methods=['POST'])
+@app.route('/settings', methods=['GET'])
 def settings():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
-		if PS is not None :
-			result = PS.toDict()
+		if auth_user is not None :
+
+			result = {"plans_id" : auth_user.plans_id,
+						"user_discount": auth_user.user_discount,
+						"notifications": auth_user.notifications,
+						"company": auth_user.company }
 			error = None				
 		else:
 			error = 117	
@@ -470,10 +474,43 @@ def apply_to_all_widget_design():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "UPDATE "+ WidgetDesign.__tablename__ + " SET color = '" + request_content['color']+ "', headline = '" +request_content['headline']+ "', text = '" +request_content['text']+ "' WHERE 1=1"
-			db.engine.execute(query)
-			result = True
-			error = None			
+			PS_array = ProductsSetting.query.filter_by(users_id = user.id)
+			for val in PS_array:
+				if request_content['ContentSettings']['end_users_enabled'] == True :
+					val.end_users_enabled  = True 
+				else:
+					val.end_users_enabled  = False
+				if request_content['ContentSettings']['end_users_options']['scientists'] == True :
+					val.end_users_scientists = True
+				else:
+					val.end_users_scientists  = False
+				if request_content['ContentSettings']['end_users_options']['organizations'] == True :
+					val.end_users_organizations = True
+				else:
+					val.end_users_organizations  = False
+				if request_content['ContentSettings']['references_enabled'] == True :
+					val.references_enabled = True
+				else:
+					val.references_enabled  = False
+				if request_content['ContentSettings']['references_options']['images'] == True :
+					val.references_images = True
+				else:
+					val.references_images  = False		
+				db.session.merge(val)
+				db.session.flush()
+				db.session.commit()
+			wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
+			if  wd is not None:			
+				wd.color = request_content['color']
+				wd.headline = request_content['headline']
+				wd.text = request_content['text']
+				db.session.merge(wd)
+				db.session.flush()
+				db.session.commit()
+				result = True
+				error = None		
+			else:
+				error = 118		
 		else:
 			error = 111	
 	except Exception as e:

@@ -28,6 +28,8 @@
 <script>
    $( function() {
      $( "#accordion" ).accordion();
+     $("#token").val(getCookie("token"));
+
    } );
    
    
@@ -73,7 +75,7 @@
                   url: $url,
                   dataType: $dataType,
                   headers: {
-                         "token": getCookie("token")//$("#token").val()
+                         "token": $("#token").val()
                      },
                   contentType: "application/json; charset=utf-8",
                   success: function(response){ 
@@ -561,7 +563,7 @@
                            images: images_check()
                          }
                        } , 
-                   token: getCookie("Authorization")
+                   token: getCookie("token")
                   
                 };
                 send_request(".content_settings","/content_settings", "POST", sendInfo)
@@ -628,8 +630,8 @@
    <h3>/settings</h3>
    <div class="settings">
       <p>
-         product_id:<br><input type='text' id='settings-product_id'/><br>
-         <button id='settings-testing'>POST</button><br/>
+        
+         <button id='settings-testing'>GET</button><br/>
          <br/>
          Request<br/>
       <pre  class="request-container"></pre>
@@ -642,14 +644,7 @@
          
          
            $( "#settings-testing" ).click(function(){
-             
-                
-                var sendInfo = {
-                   product_id: $("#settings-product_id").val(), 
-                   token: getCookie("Authorization")
-                  
-                };
-                 send_request(".settings","/settings", "POST", sendInfo)
+                 send_request(".settings","/settings", "GET")
            });
          });
       </script>  
@@ -658,7 +653,12 @@
           }
           export interface settingsResponse extends Response {
             result: Settings | null
-          }      
+          }   
+
+          export interface Settings {
+            company: string;
+            notification_frequency: notificationsFrequency
+          }   
     </pre>
       </p>
    </div>
@@ -668,8 +668,9 @@
          company:<br><input type='text' id='save_settings-company'/><br>
          notification_frequency:<br>
          <select id='save_settings-notification_frequency'>
-            <option value="1">YES</option>
-            <option value="0">NO</option>
+            <option value="1">Daily</option>
+            <option value="2">Weekly</option>
+            <option value="3">Monthly</option>
          </select>
          <br> 
          <button id='save_settings-testing'>POST</button><br/>
@@ -701,7 +702,14 @@
           export interface saveSettingsRequest {
             company: string;
             notification_frequency: notificationsFrequency
-          }      
+          }   
+
+                    
+          export enum notificationsFrequency {
+            DAILY = 1,
+            WEEKLY = 2,
+            MONTHLY = 3
+          }
     </pre>
       </p>
    </div>
@@ -728,7 +736,7 @@
                 var sendInfo = {
                    old_password: $("#change_password-old_password").val(), 
                    new_password: $("#change_password-new_password").val(), 
-                   token: getCookie("Authorization")
+                   token: getCookie("token")
                   
                 };
                send_request(".change_password","/change_password", "POST", sendInfo)
@@ -819,9 +827,9 @@
                 
                 var sendInfo = {
                    color: $("#save_widget_design-color").val(), 
-                   headline: $("#save_widget_design-headline").val(),
-                   text : $("#save_widget_design-text").val(),
-                   token: getCookie("Authorization")
+                   headline: JSON.parse($("#save_widget_design-headline").val()),
+                   text : JSON.parse($("#save_widget_design-text").val()),
+                   token: getCookie("token")
                   
                 };
                 send_request(".save_widget_design","/save_widget_design", "POST", sendInfo)
@@ -838,6 +846,18 @@
               text: Typography;
             }
 
+              export interface ContentSettings {
+                end_users_enabled: boolean;
+                end_users_options: {
+                  scientists: boolean;
+                  organizations: boolean;
+                }
+                references_enabled: boolean;
+                references_options: {
+                  images: boolean;
+                }
+              }
+
     </pre>
       </p>
    </div>
@@ -847,6 +867,11 @@
          color:<br><input type='text' id='apply_to_all_widget_design-color'/><br>
          headline(JSON):<br><input type='text' id='apply_to_all_widget_design-headline'/><br> 
          text(JSON):<br><input type='text' id='apply_to_all_widget_design-text'/><br> 
+         end_users_enabled: <input type='checkbox' id='apply_to_all_widget_design-end_users_enabled'/><br>
+         scientists: <input type='checkbox' id='apply_to_all_widget_design-scientists'/><br>
+         organizations: <input type='checkbox' id='apply_to_all_widget_design-organizations'/><br>
+         references_enabled: <input type='checkbox' id='apply_to_all_widget_design-references_enabled'/><br>
+         images: <input type='checkbox' id='apply_to_all_widget_design-images'/><br>
          <button id='apply_to_all_widget_design-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -856,6 +881,24 @@
       <pre  class="response-container"></pre>
       <br/>
       <script>
+
+         function end_users_enabled_check2(){
+           if ($("#apply_to_all_widget_design-end_users_enabled:checked").length == 1)  return true;  else return false;
+         }
+         function scientists_check2(){
+           if ($("#apply_to_all_widget_design-scientists:checked").length == 1) return true; else return false;
+         }
+         function organizations_check2(){
+           if ($("#apply_to_all_widget_design-organizations:checked").length == 1) return true; else return false;
+         }
+         function references_enabled_check2(){
+           if ($("#apply_to_all_widget_design-references_enabled:checked").length == 1) return true; else return false;
+         }
+         function images_check2(){
+           if ($("#apply_to_all_widget_design-images:checked").length == 1) return true; else return false;
+         }
+
+
          $( function() {
          
          
@@ -864,9 +907,20 @@
                 
                 var sendInfo = {
                    color: $("#apply_to_all_widget_design-color").val(), 
-                   headline: $("#apply_to_all_widget_design-headline").val(),
-                   text : $("#apply_to_all_widget_design-text").val(),
-                   token: getCookie("Authorization")
+                   headline: JSON.parse($("#apply_to_all_widget_design-headline").val()),
+                   text : JSON.parse($("#apply_to_all_widget_design-text").val()),
+                   ContentSettings : {
+                         end_users_enabled: end_users_enabled_check2(),
+                         end_users_options: {
+                           scientists: scientists_check2(),
+                           organizations: organizations_check2()
+                         }, 
+                         references_enabled: references_enabled_check2(),
+                         references_options: {
+                           images: images_check2()
+                         }
+                       } ,
+                   token: getCookie("token")
                   
                 };
                 send_request(".apply_to_all_widget_design","/apply_to_all_widget_design", "POST", sendInfo)
@@ -882,6 +936,18 @@
             headline: Typography;
             text: Typography;
           }
+
+            export interface ContentSettings {
+              end_users_enabled: boolean;
+              end_users_options: {
+                scientists: boolean;
+                organizations: boolean;
+              }
+              references_enabled: boolean;
+              references_options: {
+                images: boolean;
+              }
+            }
     </pre>
       </p>
    </div>
@@ -924,7 +990,34 @@
 
             export interface productsListResponse extends Response {
               result: Product[] | null
-            }      
+            }   
+
+            export enum sortOrder {
+              ASC = 1,
+              DESC = 2
+            }  
+
+                          
+              export interface Product {
+                id: number;
+                enabled: boolean;
+                title: string;
+                aliases: string[];
+                links: string[];
+                scientists: {
+                  total: number;
+                  new: number;
+                };
+                organizations: {
+                  total: number;
+                  new: number;
+                }
+                references: {
+                  total: number;
+                  new: number;
+                },
+                content_settings?: ContentSettings
+              } 
     </pre>
       </p>
    </div>
