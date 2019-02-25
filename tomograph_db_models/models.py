@@ -613,7 +613,7 @@ class User(db.Model):
         return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
 
 
-class WidgetDesign(User):
+class WidgetDesign(db.Model):
     __tablename__ = 'widget_design'
 
     users_id = db.Column(db.ForeignKey('users.id'), primary_key=True)

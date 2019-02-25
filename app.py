@@ -70,8 +70,14 @@ def registration():
 						db.session.add(user)
 						db.session.commit()
 						token = get_token_from_data(user.id, user.email)
-						result = user.toDict()
-						result['token'] = token
+						result = {}
+						result['user'] = user.toDict()
+						result['user']['registered_at'] = time.mktime(result['user']['registered_at'].timetuple())
+						result['user']['token'] = token
+						wd = WidgetDesign( users_id = user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] )
+						db.session.add(wd)
+						db.session.commit()
+						result['widgetdesign'] = wd.toDict()
 						error = None
 						if (app.config['IS_SEND_EMAILS']):
 							send_mail(user.email, "Registration confirm!", "Congratulations!\r\nFor confirm registration please follow "+ request.referrer + "confirm/"+token+"") 
