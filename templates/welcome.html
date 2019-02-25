@@ -102,13 +102,31 @@
       <p>
          token:<br/><input type='text' id='token'/><br/>
       <pre>
-        UNKNOWN_ERROR = 999,
-        SIGNIN_USER_NOT_FOUND = 101,
-        SIGNIN_PASWORD_NOT_MATCH = 102,
-        REGISTER_USER_EXISTS = 201,
-        REGISTER_BAD_EMAIL = 202,
-        REGISTER_WEAK_PASSWORD = 203,
-        RESET_PASSWORD_EMAIL_NOT_FOUND = 301
+        ERROR_CODES = {
+                    999 : "UNKNOWN_ERROR",
+                    101 : "SIGNIN_USER_NOT_FOUND",
+                    102 : "SIGNIN_PASWORD_NOT_MATCH",
+                    103 : "No email or password in request",
+                    104 : "No user in database",
+                    105 : "Email not confirmed",
+                    106 : "No company or email or password in request",
+                    107 : "Email Not Valid",
+                    108 : "No email in request",
+                    109 : "No user in database",
+                    110 : "No title or links or aliases  in request",
+                    111 : "No Auth",
+                    112 : "One ore more links not valid",
+                    113 : "One ore more aliases is empty",
+                    114 : "No product in database", 
+                    115 : "No id in request", 
+                    116 : "No record in DB", 
+                    117 : "No products settings in database",
+                    118 : "No user widget in database",
+                    201 : "REGISTER_USER_EXISTS",
+                    202 : "REGISTER_BAD_EMAIL",
+                    203 : "REGISTER_WEAK_PASSWORD",
+                    301 : "RESET_PASSWORD_EMAIL_NOT_FOUND"
+                  }
   </pre>
       </p>
    </div>
