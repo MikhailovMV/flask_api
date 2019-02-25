@@ -131,7 +131,6 @@ def reset_password_by_hash(hash):
 	result = None
 	try:
 		user = User.query.filter_by(reset_hash=hash).first()
-		print request.data['password']
 		if user is not None :
 			if request.method == 'POST':
 				if len(request.data['password']) >= 6:
