@@ -556,7 +556,8 @@ class Product(db.Model):
     links = db.Column(db.ARRAY(db.Text), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=True)
-
+    status = db.Column(db.Boolean, nullable=False, index=True)
+    
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
     def toDict(self):
         return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }

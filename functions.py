@@ -2,6 +2,7 @@
 import os
 import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
+from flask_migrate import Migrate
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.sql import select, update, delete

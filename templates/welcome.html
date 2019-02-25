@@ -73,7 +73,7 @@
                   url: $url,
                   dataType: "json",
                   headers: {
-                         "token": $("#token").val()
+                         "token": getCookie(token)//$("#token").val()
                      },
                   contentType: "application/json; charset=utf-8",
                   success: function(response){ 
@@ -482,7 +482,7 @@
                        mailing_address: mailing_address_check()
                      },
                     mailingListSortOrder: $("#generate_mailing_list-mailingListSortOrder").val(),
-                    ids: JSON.stringify(ids),
+                    ids: ids,
                    
                   
                 };
@@ -636,7 +636,7 @@
       <br/>
       Response<br/>
       <pre  class="response-container"></pre>
-      <br/>rea id="settings-request"></textarea><br/>
+      <br/>
       <script>
          $( function() {
          

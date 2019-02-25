@@ -1,6 +1,4 @@
 from functions import *
-	
-
 
 
 
@@ -189,36 +187,41 @@ def addproduct():
 	return result_response(result, error)
 
 
-@app.route('/edit_product', methods=['POST', 'GET'])
+@app.route('/edit_product', methods=['POST'])
 def editproduct():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		if 'id' in request_content and 'title' in request_content  and 'users_id' in request_content and 'links' in request_content and 'aliases' in request_content :			
-			user = User.query.get(int(request_content['users_id']))
-			if user is not None :
-				product = Product.query.get(int(request_content['id'])) 
-				if product is not None :
-					product.title = request_content['title']
-					product.users_id = request_content['users_id']
-					product.links = json.loads(request_content['links'])
-					product.aliases = json.loads(request_content['aliases'])
-					db.session.merge(product)					
-					db.session.flush()
-					db.session.commit()
-					product = Product.query.get(int(request_content['id'])) 
-					result = product.toDict()
-					error = None
-				else:
-					error = "No product in database"					
+		if 'id' in request_content and 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :			
+			if auth_user is not None :
+				if validate_links_array(request_content['links']) :
+					if validate_aliases_array(request_content['aliases']):
+						product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id).first()
+						if product is not None :
+							product.title = request_content['title']
+							product.links = request_content['links']
+							product.aliases = request_content['aliases']
+							db.session.merge(product)					
+							db.session.flush()
+							db.session.commit()
+							product = Product.query.get(int(request_content['id'])) 
+							result = product.toDict()
+							error = None
+						else:
+							error = 114	
+					else :
+						error = 113	
+				else :
+					error = 112								
 			else:
-				error = "No user in database"
+				error = 111
 		else:	
-			error = "No id or title or links or aliases or users_id in request"	
+			error = 110	
 	except Exception as e:
 		error = 999	
-		app.logger.info('%s', e.message)			
+		app.logger.info('%s', e.message)
+		print e.message			
 	return result_response(result, error)
 
 
@@ -229,7 +232,7 @@ def deleteproduct():
 	request_content = request.get_json(silent=True)
 	try:	
 		if 'id' in request_content :
-			product = Product.query.get(int(request_content['id']))
+			product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id).first()
 			if product is not None :
 				product.enabled = False
 				db.session.merge(product)
@@ -238,9 +241,9 @@ def deleteproduct():
 				result = True
 				error = None
 			else :
-				error = "No record in DB"						
+				error = 116						
 		else:	
-			error = "No id in request"
+			error = 115
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -266,38 +269,38 @@ def generate_mailing_list():
 	request_content = request.get_json(silent=True)
 	mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
 	csv = ""
-	error = False
+	error = None
 	try:	
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id WHERE id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(json.loads(request_content['ids']))+") GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
+		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id WHERE id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(request_content['ids'])+") GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
-		if (request_content['fields[date]'] == 'true'):  
+		if (request_content['fields']['date'] == True):  
 			csv = csv + "DATE;"
-		if (request_content['fields[name]'] == 'true'):      
+		if (request_content['fields']['name'] == True):      
 			csv += "NAME;"    
-		if (request_content['fields[email]'] == 'true'): 
+		if (request_content['fields']['email'] == True): 
 			csv += "EMAIL;"        
-		if (request_content['fields[citations]'] == 'true'):     
+		if (request_content['fields']['citations'] == True):     
 			csv += "CITED;"       
-		if (request_content['fields[mailing_address]'] == 'true'):  
+		if (request_content['fields']['mailing_address'] == True):  
 			csv += "MAILING_ADDRESS;"
 		csv += "\r\n"		
 		for val in data:
-			if (request_content['fields[date]'] == 'true'):  
+			if (request_content['fields']['date'] == True):  
 				csv += str(val['date']) + ";"
-			if (request_content['fields[name]'] == 'true'):      
+			if (request_content['fields']['name'] == True):      
 				csv += str(val['first_name'])  +" "+ str(val['last_name'])  +";"    
-			if (request_content['fields[email]'] == 'true'): 
+			if (request_content['fields']['email'] == True): 
 				csv += str(val['email'])  + ";"          
-			if (request_content['fields[citations]'] == 'true'):     
+			if (request_content['fields']['citations'] == True):     
 				csv += str(val['cited_by']) +";"       
-			if (request_content['fields[mailing_address]'] == 'true'):  
+			if (request_content['fields']['mailing_address'] == True):  
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"	
 	except Exception as e:	
 		error = 999
 		app.logger.info('%s', e.message)		
-	if (error != False) :
+	if (error != None) :
 		Response = make_response(error)    								   
 	else:
 		Response = make_response(csv)   
@@ -313,26 +316,25 @@ def content_settings():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		jwt_auth = jwt.decode(request_content['token'], project_secret_key, algorithm='HS256')
-		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_token_by(request_content['token'])).first()
+		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
 		if PS is not None :			
-			if request_content['ContentSettings[end_users_enabled]'] == 'true' :
+			if request_content['ContentSettings']['end_users_enabled'] == True :
 				PS.end_users_enabled  = True 
 			else:
 				PS.end_users_enabled  = False
-			if request_content['ContentSettings[end_users_options][scientists]'] == 'true' :
+			if request_content['ContentSettings']['end_users_options']['scientists'] == True :
 				PS.end_users_scientists = True
 			else:
 				PS.end_users_scientists  = False
-			if request_content['ContentSettings[end_users_options][organizations]'] == 'true' :
+			if request_content['ContentSettings']['end_users_options']['organizations'] == True :
 				PS.end_users_organizations = True
 			else:
 				PS.end_users_organizations  = False
-			if request_content['ContentSettings[references_enabled]'] == 'true' :
+			if request_content['ContentSettings']['references_enabled'] == True :
 				PS.references_enabled = True
 			else:
 				PS.references_enabled  = False
-			if request_content['ContentSettings[references_options][images]'] == 'true' :
+			if request_content['ContentSettings']['references_options']['images'] == True :
 				PS.references_images = True
 			else:
 				PS.references_images  = False		
@@ -342,7 +344,7 @@ def content_settings():
 			result = True
 			error = None				
 		else:
-			error = "No products settings in database"	
+			error = 117
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -355,12 +357,12 @@ def settings():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_token_by(request_content['token'])).first()
+		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
 		if PS is not None :
 			result = PS.toDict()
 			error = None				
 		else:
-			error = "No products settings in database"	
+			error = 117	
 	except Exception as e:
 		error = e.message			
 	return result_response(result, error)
@@ -372,8 +374,8 @@ def save_settings():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		user = User.query.get(int(auth_token_by(request_content['token'])))
-		if user is not None :			
+		user = auth_user
+		if auth_user is not None :			
 			user.company = request_content['company']
 			user.notifications = request_content['notification_frequency']
 			db.session.merge(user)
@@ -382,7 +384,7 @@ def save_settings():
 			result = True
 			error = None				
 		else:
-			error = "No user in database"	
+			error = 111	
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)		
@@ -395,8 +397,7 @@ def change_password():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		user = User.query.get(int(auth_token_by(request_content['token'])))
-		jwt_auth = jwt.decode(request_content['token'], project_secret_key, algorithm='HS256')
+		user = auth_user
 		if  user.password == hashlib.md5(request_content['old_password']).hexdigest():			
 			user.password = hashlib.md5(request_content['new_password']).hexdigest()			
 			db.session.merge(user)
@@ -405,7 +406,7 @@ def change_password():
 			result = True
 			error = None			
 		else:
-			error = "No user in database"	
+			error = 111	
 	except Exception as e:
 		error = 999		
 	return result_response(result, error)
@@ -417,12 +418,12 @@ def widget_design():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request.cookies['Authorization']))).first()
+		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 		if  wd is not None:		
 			result = wd.toDict()	
 			error = None				
 		else:
-			error = "No user widget in database"	
+			error = 118	
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -435,7 +436,7 @@ def save_widget_design():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		wd = WidgetDesign.query.filter_by(users_id = int(auth_token_by(request_content['token']))).first()
+		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 		if  wd is not None:			
 			wd.color = request_content['color']
 			wd.headline = request_content['headline']
@@ -446,7 +447,7 @@ def save_widget_design():
 			result = True
 			error = None		
 		else:
-			error = "No user widget in database"
+			error = 118
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)		
@@ -459,14 +460,14 @@ def apply_to_all_widget_design():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		user = User.query.get(int(auth_token_by(request_content['token'])))
+		user = auth_user
 		if  user is not None:
 			query = "UPDATE "+ WidgetDesign.__tablename__ + " SET color = '" + request_content['color']+ "', headline = '" +request_content['headline']+ "', text = '" +request_content['text']+ "' WHERE 1=1"
 			db.engine.execute(query)
 			result = True
 			error = None			
 		else:
-			error = "No user in database"
+			error = 111	
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)		
@@ -480,7 +481,7 @@ def products_list():
 	request_content = request.get_json(silent=True)
 	csv = ""
 	try:
-		user = User.query.get(int(auth_token_by(request_content['token'])))
+		user = auth_user
 		if  user is not None:
 			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%'"
 			data = db.engine.execute(query)
@@ -506,7 +507,7 @@ def products_list():
 			result = csv
 			error = None			
 		else:
-			error = "No auth"
+			error = 111
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)			
@@ -519,7 +520,7 @@ def switch_product():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		product = Product.query.filter_by(users_id = int(auth_token_by(request_content['token'])), id = int(request_content['product_id'])).first()
+		product = Product.query.filter_by(users_id = auth_user.id, id = int(request_content['product_id'])).first()
 		if  product is not None:
 			if product.enabled == True :
 				product.enabled = False
@@ -531,7 +532,7 @@ def switch_product():
 			result = True
 			error = None		
 		else:
-			error = "No product in database"
+			error = 114
 	except Exception as e:
 		error = 999	
 		app.logger.info('%s', e.message)		
@@ -550,7 +551,7 @@ def product():
 			result = PS.toDict()
 			error = None				
 		else:
-			error = "No products settings or product in database"	
+			error = 114	
 	except Exception as e:
 		error = 999		
 	return result_response(result, error)
