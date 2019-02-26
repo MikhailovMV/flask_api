@@ -555,7 +555,7 @@ class Product(db.Model):
     aliases = db.Column(db.ARRAY(db.Text), nullable=False)
     links = db.Column(db.ARRAY(db.Text), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=True, onupdate=datetime.datetime.utcnow)
     status = db.Column(db.Boolean, nullable=False, index=True)
     
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')

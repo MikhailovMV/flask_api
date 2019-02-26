@@ -285,7 +285,7 @@
               export interface addProductResponse extends Response {
                 result: Product | null;
               }   
-              
+
               export interface Product {
                 id: number;
                 enabled: boolean;
@@ -305,6 +305,17 @@
                   new: number;
                 },
                 content_settings?: ContentSettings
+              }
+              export interface ContentSettings {
+                end_users_enabled: boolean;
+                end_users_options: {
+                  scientists: boolean;
+                  organizations: boolean;
+                }
+                references_enabled: boolean;
+                references_options: {
+                  images: boolean;
+                }
               }
    
     </pre>
@@ -553,7 +564,13 @@
 
             export interface generateMailingListResponse extends Response {
               result: boolean;
-            }      
+            }    
+
+            export enum mailingListSortOrder {
+              NAME = 1,
+              CITATIONS = 2,
+              DATE = 3
+            }  
     </pre>
       </p>
    </div>
@@ -658,7 +675,15 @@
 
           export interface plansResponse extends Response {
             result: Plan[] | null;
-          }      
+          } 
+
+        export interface Plan {
+          id: number;
+          products: number;
+          title: string;
+          price: number;
+          discount: number;
+        }     
     </pre>
       </p>
       <script>
@@ -804,8 +829,8 @@
    </div>
    <h3>/widget_design</h3>
    <div class="widget_design">
-      <p>
-         <button id='widget_design-testing'>GET</button><br/>
+      <p> product_id:<br><input type='text' id='widget_design-product_id' value="3"/><br>
+         <button id='widget_design-testing'>POST</button><br/>
          <br/>
          Request<br/>
       <pre  class="request-container"></pre>
@@ -817,9 +842,13 @@
       <script>
          $( function() {
            $( "#widget_design-testing" ).click(function(){
+                var sendInfo = {
+                  product_id: $("#widget_design-product_id").val(), 
+                   token: getCookie("token")
+                  
+                };
                
-               
-                send_request(".widget_design","/widget_design", "GET")
+                send_request(".widget_design","/widget_design", "POST", sendInfo)
            });
          });
       </script>  
@@ -1006,6 +1035,8 @@
                           <option value="1">ASC</option>
                           <option value="2">DESC</option>
                        </select><br>
+        items per page:<br><input type='text' id='products_list-items-per-page' value="10"/><br>
+         page:<br><input type='text' id='products_list-page' value="0"/><br>
          <button id='products_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1027,8 +1058,10 @@
                    sort: {
                     field: $("#products_list-field").val(),
                     order: $("#products_list-order").val()
+
                   },
-                  
+                  items_per_page: $("#products_list-items-per-page").val(),
+                   page: $("#products_list-page").val()
                 };
                send_request(".products_list","/products_list", "POST", sendInfo)
            });
@@ -1120,6 +1153,7 @@
       <p>
          id:<br><input type='text' id='product-id' value="3"/><br>
          items per page:<br><input type='text' id='product-items-per-page' value="10"/><br>
+         page:<br><input type='text' id='product-page' value="0"/><br>
          <button id='product-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -1138,7 +1172,8 @@
                 var sendInfo = {
                    product_id: $("#product-id").val(), 
                    token: getCookie("token"), 
-                   items_per_page: $("#product-items-per-page").val()
+                   items_per_page: $("#product-items-per-page").val(),
+                   page: $("#product-page").val()
                 };
                 send_request(".product","/product", "POST", sendInfo)
            });

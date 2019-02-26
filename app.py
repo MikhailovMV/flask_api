@@ -263,7 +263,7 @@ def editproduct():
 			if auth_user is not None :
 				if validate_links_array(request_content['links']) :
 					if validate_aliases_array(request_content['aliases']):
-						product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id).first()
+						product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id, status = True).first()
 						if product is not None :
 							product.title = request_content['title']
 							product.links = request_content['links']
@@ -362,11 +362,20 @@ def deleteproduct():
 @app.route('/plans', methods=['GET'])
 def plans():
 	auth_user = auth_token()
-	plans = Plan.query.all()	
-	my_list = []
-	for val in plans:
-		my_list.append([val.id, val.title, val.products, val.price, val.discount])	
-	result = my_list
+	if auth_user.plans_id is not None :
+		plan = Plan.query.get(auth_user.plans_id)
+		if plan is not None :
+			result = {
+		          "id": plan.id,
+		          "products": plan.products,
+		          "title": plan.title,
+		          "price": plan.price,
+		          "discount": plan.discount,
+		        }   
+		else:
+			result = None    
+	else:
+		result = None     
 	error = None		
 	return result_response(result, error)
 
@@ -426,7 +435,17 @@ def content_settings():
 	request_content = request.get_json(silent=True)
 	try:
 		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
-		if PS is not None :			
+		if PS is None :
+			PS = ProductsSetting( products_id = int(request_content['product_id']),
+									    end_users_enabled = True,
+									    end_users_scientists = True,
+									    end_users_organizations = True,
+									    references_enabled = True,
+									    references_images = True,
+									    users_id = auth_user.id)	
+			db.session.add(PS)
+			db.session.commit()	
+		if PS is not None :					    	
 			if request_content['ContentSettings']['end_users_enabled'] == True :
 				PS.end_users_enabled  = True 
 			else:
@@ -524,7 +543,7 @@ def change_password():
 	return result_response(result, error)
 
 
-@app.route('/widget_design', methods=['GET'])
+@app.route('/widget_design', methods=['POST'])
 def widget_design():
 	auth_user = auth_token()
 	result = None
@@ -535,7 +554,20 @@ def widget_design():
 			wd = WidgetDesign( users_id = auth_user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] )
 			db.session.add(wd)
 			db.session.commit()		
-		result = wd.toDict()	
+		result = wd.toDict()
+		del result['users_id']
+		product_settings = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
+		result['content'] =   {
+				                "end_users_enabled": product_settings.end_users_enabled,
+				                "end_users_options": {
+				                  "scientists": product_settings.end_users_scientists,
+				                  "organizations": product_settings.end_users_organizations,
+				                },
+				                "references_enabled": product_settings.references_enabled,
+				                "references_options": {
+				                  "images": product_settings.references_images,
+				                }
+				              }	
 		error = None				
 	except Exception as e:
 		error = 999	
@@ -630,23 +662,62 @@ def products_list():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']]
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']] + " LIMIT " + request_content['items_per_page']+ " OFFSET " + request_content['page'] 
 			data = db.engine.execute(query)
 			products = []
-			for val in data:
-				query = "SELECT count(*) as cnt FROM product_results AS pr LEFT JOIN merged_data_author_organizations AS mdao ON pr.merged_data_id = mdao.data_id LEFT JOIN merged_organizations AS mo ON mdao.organization_id = mo.id WHERE pr.products_id = " + str(val.id)
+			for product in data:
+				product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = user.id).first()
+				if product_settings is None:
+					product_settings = ProductsSetting( products_id = product.id,
+									    end_users_enabled = True,
+									    end_users_scientists = True,
+									    end_users_organizations = True,
+									    references_enabled = True,
+									    references_images = True,
+									    users_id = auth_user.id)	
+					db.session.add(product_settings)
+					db.session.commit()	
+				query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
+				authors = db.engine.execute(query)
+				authors_data=authors.fetchall()
+				
+				query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) '
 				organizations = db.engine.execute(query)
-				for org in organizations:
-					products.append({'id': val.id,
-									'enabled': val.enabled,
-									'title': val.title,	
-									'aliases': val.aliases,
-									'links': val.links,
-									'organizations' : {
-													  "total": org['cnt'],
-													  "new": 0
-													}
-									})
+				organizations_data=organizations.fetchall()
+
+				query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
+				references = db.engine.execute(query)
+				references_data=references.fetchall()
+
+				products.append({'id': product.id,
+								'enabled': product.enabled,
+								'title': product.title,	
+								'aliases': product.aliases,
+								'links': product.links,
+								"scientists": {
+								    "total": authors_data[0]["count"],
+								    "new": 0
+								  },
+								  "organizations": {
+								    "total": organizations_data[0]["count"],
+								    "new": 0
+								  },
+								  "references": {
+								    "total": references_data[0]["count"],
+								    "new": 0
+								  },
+				                "content_setting": {
+				                "end_users_enabled": product_settings.end_users_enabled,
+				                "end_users_options": {
+				                  "scientists": product_settings.end_users_scientists,
+				                  "organizations": product_settings.end_users_organizations,
+				                },
+				                "references_enabled": product_settings.references_enabled,
+				                "references_options": {
+				                  "images": product_settings.references_images,
+				                }
+				              }
+								})
 			result = products
 			error = None			
 		else:
@@ -693,8 +764,59 @@ def product():
 			product = Product.query.filter_by(id = request_content['product_id'], users_id = auth_user.id).first()
 			if product is not None:
 				result = {}
-				result['product'] = product.toDict()
-				query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page']
+				product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
+				if product_settings is None:
+					product_settings = ProductsSetting( products_id = product.id,
+									    end_users_enabled = True,
+									    end_users_scientists = True,
+									    end_users_organizations = True,
+									    references_enabled = True,
+									    references_images = True,
+									    users_id = auth_user.id)	
+					db.session.add(product_settings)
+					db.session.commit()	
+				query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
+				authors = db.engine.execute(query)
+				authors_data=authors.fetchall()
+				
+				query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) '
+				organizations = db.engine.execute(query)
+				organizations_data=organizations.fetchall()
+
+				query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
+				references = db.engine.execute(query)
+				references_data=references.fetchall()
+
+				result['product'] = {'id': product.id,
+								'enabled': product.enabled,
+								'title': product.title,	
+								'aliases': product.aliases,
+								'links': product.links,
+								"scientists": {
+								    "total": authors_data[0]["count"],
+								    "new": 0
+								  },
+								  "organizations": {
+								    "total": organizations_data[0]["count"],
+								    "new": 0
+								  },
+								  "references": {
+								    "total": references_data[0]["count"],
+								    "new": 0
+								  },
+				                "content_setting": {
+				                "end_users_enabled": product_settings.end_users_enabled,
+				                "end_users_options": {
+				                  "scientists": product_settings.end_users_scientists,
+				                  "organizations": product_settings.end_users_organizations,
+				                },
+				                "references_enabled": product_settings.references_enabled,
+				                "references_options": {
+				                  "images": product_settings.references_images,
+				                }
+				              }
+								}
+				query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
 				authors = db.engine.execute(query)
 				data=authors.fetchall()
 				end_users_scientists = []
@@ -709,7 +831,7 @@ def product():
 													'date': val.date
 													})
 				result['end_users_scientists'] = end_users_scientists
-				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page']
+				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page'] + ' OFFSET ' + request_content['page']
 				organizations = db.engine.execute(query)
 				data=organizations.fetchall()
 				end_users_organizations = []
@@ -721,7 +843,7 @@ def product():
 													'scientists_ids': val.scientists_ids
 													})
 				result['end_users_organizations'] = end_users_organizations
-				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page']
+				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page'] + ' OFFSET ' + request_content['page']
 				references = db.engine.execute(query)
 				data=references.fetchall()
 				references_arr = []
