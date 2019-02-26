@@ -169,10 +169,13 @@ def addproduct():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		if 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :
+		if 'title' in request_content  and 'links' in request_content and 'aliases' in request_content and 'plan_id' in request_content :
 			if auth_user is not None :
 				if validate_links_array(request_content['links']) :
 					if validate_aliases_array(request_content['aliases']):
+
+
+
 						product = Product(users_id = auth_user.id, 
 											title = request_content['title'], 
 											links = request_content['links'], 

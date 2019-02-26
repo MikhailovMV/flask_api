@@ -265,9 +265,11 @@
    <div class="add_product">
       <p>
          title:<br><input type='text' id='addProductRequest-title' value="Product 1"/><br>
+         plan_id<br/>><input type='text' id='addProductRequest-plan_id' value="1"/><br>
          aliases:<br><span group = '1' class="elements-group-1"><input type='text' class='addProductRequest-aliases'  name='addProductRequest-aliases[]' value="alias1" /></span> <span class="add-attr-1" style="cursor:pointer">add</span><br><br>
          links<br><span group = '2' class="elements-group-2"><input type='text'  class='addProductRequest-links'   name='addProductRequest-links[]' value="http://google.com"/></span> <span class="add-attr-2"  style="cursor:pointer">add</span><br><br>
          <button id='addProductRequest-testing'>POST</button><br/>
+
          <br/>
          Request<br/>
       <pre  class="request-container"></pre>
@@ -354,7 +356,8 @@
                var sendInfo = {
                    title: title,
                    aliases: aliases,
-                   links: links
+                   links: links,
+                   plan_id: $("#addProductRequest-plan_id").val()
                  
                };
               send_request(".add_product","/add_product", "POST", sendInfo)
