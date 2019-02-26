@@ -284,7 +284,29 @@
 
               export interface addProductResponse extends Response {
                 result: Product | null;
-              }      
+              }   
+              
+              export interface Product {
+                id: number;
+                enabled: boolean;
+                title: string;
+                aliases: string[];
+                links: string[];
+                scientists: {
+                  total: number;
+                  new: number;
+                };
+                organizations: {
+                  total: number;
+                  new: number;
+                }
+                references: {
+                  total: number;
+                  new: number;
+                },
+                content_settings?: ContentSettings
+              }
+   
     </pre>
       </p>
       <script>
