@@ -206,8 +206,8 @@ def addproduct():
 						references_data=references.fetchall()
 
 
-						result = {}
-						result['Product'] = { "id" : product.id, 
+						
+						result = { "id" : product.id, 
 												"enabled" : product.enabled, 
 												"title" : product.title, 
 												"aliases" : product.aliases,
@@ -285,9 +285,7 @@ def editproduct():
 							references = db.engine.execute(query)
 							references_data=references.fetchall()
 
-
-							result = {}
-							result['Product'] = { "id" : product.id, 
+							result = { "id" : product.id, 
 													"enabled" : product.enabled, 
 													"title" : product.title, 
 													"aliases" : product.aliases,
@@ -362,21 +360,23 @@ def deleteproduct():
 @app.route('/plans', methods=['GET'])
 def plans():
 	auth_user = auth_token()
-	if auth_user.plans_id is not None :
-		plan = Plan.query.get(auth_user.plans_id)
-		if plan is not None :
-			result = {
+	if auth_user is not None :
+		plans = Plan.query.all()
+		plans_array = []
+		for plan in plans:
+			plans_array.append ( {
 		          "id": plan.id,
 		          "products": plan.products,
 		          "title": plan.title,
 		          "price": plan.price,
 		          "discount": plan.discount,
-		        }   
+		        }   )
 		else:
-			result = None    
+			result = plans_array 
+			error = None   
 	else:
 		result = None     
-	error = None		
+		error = 111	
 	return result_response(result, error)
 
 
