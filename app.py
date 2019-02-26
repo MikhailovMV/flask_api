@@ -39,12 +39,24 @@ def signin():
 				if user is not None:
 					if user.email_confirmed_at != None :
 						token = get_token_from_data(user.id, user.email)
-						result = user.toDict()
+						result = {}
+						result['id'] = user.id
 						result['token'] = token
-						result['registered_at'] = time.mktime(result['registered_at'].timetuple())
-						result['email_confirmed_at'] = time.mktime(result['email_confirmed_at'].timetuple())
-						del result["reset_hash"]
-						del result["password"]
+						result['email'] = user.email
+						if user.plans_id is not None:
+							plan = Plan.query.get(user.plans_id)
+							if plan is not None :
+								result['plan'] = {
+												  "id": plan.id,
+												  "products": plan.products,
+												  "title": plan.title,
+												  "price": plan.price,
+												  "discount": plan.discount
+												}
+							else: 
+								result['plan'] = None
+						else: 
+								result['plan'] = None
 						error = None
 					else:
 						error = 105		
@@ -752,15 +764,15 @@ def organization_scientists_list():
 			org_scient_list = []
 			for val in data:
 				org_scient_list.append({ "first_name" : val.first_name,
-									    "last_name" : val.last_name,
-									    "cited" : val.cited,
-									    "email" : val.email,
-									    "email_variants" : val.email_variants,
-									    "scholar_id" : val.scholar_id,
-									    "semantic_scholar_id" : val.semantic_scholar_id,
-									    "pubmed_id" : val.pubmed_id,
-									    "pmc_id" : val.pmc_id,
-									    "scopus_id" : val.scopus_id
+										"last_name" : val.last_name,
+										"cited" : val.cited,
+										"email" : val.email,
+										"email_variants" : val.email_variants,
+										"scholar_id" : val.scholar_id,
+										"semantic_scholar_id" : val.semantic_scholar_id,
+										"pubmed_id" : val.pubmed_id,
+										"pmc_id" : val.pmc_id,
+										"scopus_id" : val.scopus_id
 									})
 			result = org_scient_list
 			error = None
