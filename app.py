@@ -422,9 +422,9 @@ def generate_mailing_list():
 		Response = make_response(error)    								   
 	else:
 		Response = make_response(csv)   
-	Response.headers['Content-Type'] = 'text/csv; charset=utf-8'            
-	Response.headers['Content-Disposition:'] = 'attachment; filename=mailing_list.csv'   
-	Response.headers['Pragma'] = 'no-cache'   
+	#Response.headers['Content-Type'] = 'text/csv; charset=utf-8'            
+	#Response.headers['Content-Disposition:'] = 'attachment; filename=mailing_list.csv'   
+	#Response.headers['Pragma'] = 'no-cache'   
 	return Response
 
 
