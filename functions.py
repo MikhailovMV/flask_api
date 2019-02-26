@@ -1,6 +1,6 @@
 
 import os
-import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml
+import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml, cgi, Cookie
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
@@ -52,7 +52,7 @@ def auth_token():
 		user = get_user_by_token(request.data['token'])	
 	return user
 
-def result_response(result, error):
+def result_response(result, error, token = None):
 	if error is None :
 		Response = { 
 					"success": True, 
@@ -67,7 +67,9 @@ def result_response(result, error):
   							}
 					}
 	Response = make_response(Response)	
-	Response.headers['Access-Control-Allow-Origin'] = '*'  
+	Response.headers['Access-Control-Allow-Origin'] = '*' 
+	if token is not None :
+		Response.set_cookie('token', token)
 	return Response  	
 
 def get_token_from_data(id, email):

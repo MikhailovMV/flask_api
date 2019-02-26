@@ -69,7 +69,7 @@ def signin():
 	except Exception as e:
 		error = 999
 		app.logger.info('%s', e.message)		
-	return result_response(result, error)
+	return result_response(result, error, token)
 
 
 @app.route('/registration', methods=['POST'])

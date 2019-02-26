@@ -135,6 +135,7 @@
       <p>
          email:<br/><input type='text' id='signinRequest-email' value="qwe@ewq.qwe"/><br/>
          password:<br/><input type='text' id='signinRequest-password' value="123456"/><br/>
+         remember: <input type='checkbox' id='signinRequest-remember'/><br>
          <button id='signinRequest-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -156,14 +157,19 @@
     </pre>
       </p>
       <script>
+        function remember_check(){
+           if ($("#signinRequest-remember:checked").length == 1)  return true;  else return false;
+         }
          $( function() {
            $( "#signinRequest-testing" ).click(function(){
                var email = $("#signinRequest-email").val();
                var password = $("#signinRequest-password").val();
+               var remember  = remember_check();
          
                var sendInfo = {
                    email: email,
-                   password: password
+                   password: password,
+                   remember: remember
                };
                send_request(".signin","/signin", "POST", sendInfo, true)
          
