@@ -62,10 +62,10 @@ def result_response(result, error):
 		Response = { 
 					"success": False, 
 					"result": result, 
-					"error": error 
+					"error": { "error_code": error,
+  								"error_text": app.config['ERROR_CODES'][error],
+  							}
 					}
-		if app.config['IS_ENABLE_ERROR_DESCRIPTION']:
-			Response['error_description'] = app.config['ERROR_CODES'][error]
 	Response = make_response(Response)	
 	Response.headers['Access-Control-Allow-Origin'] = '*'  
 	return Response  	
