@@ -474,6 +474,7 @@
    <h3>/generate_mailing_list</h3>
    <div class="generate_mailing_list">
       <p>
+         <!--product_id: <input type='text' id='generate_mailing_list-product_id'/><br/>-->
          date: <input type='checkbox' id='generate_mailing_list-date'/><br>
          name: <input type='checkbox' id='generate_mailing_list-name'/><br>
          email: <input type='checkbox' id='generate_mailing_list-email'/><br>
@@ -486,7 +487,7 @@
             <option value="3">DATE</option>
          </select>
          <br/>
-         ids: <br><span group = '5' class="elements-group-5"><input type='text'  class='generate_mailing_list-ids' value="3" /></span> <span class="add-attr-5"  style="cursor:pointer">add</span><br><br>
+         product ids: <br><span group = '5' class="elements-group-5"><input type='text'  class='generate_mailing_list-ids' value="3" /></span> <span class="add-attr-5"  style="cursor:pointer">add</span><br><br>
          <button id='generate_mailing_list-testing'>POST</button><br/>
          <br/>
          Request<br/>
@@ -542,6 +543,7 @@
                      },
                     mailingListSortOrder: $("#generate_mailing_list-mailingListSortOrder").val(),
                     ids: ids,
+                    //product_id: $("#generate_mailing_list-product_id").val()
                    
                   
                 };

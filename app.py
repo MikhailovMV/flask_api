@@ -213,30 +213,30 @@ def addproduct():
 												"aliases" : product.aliases,
 												"links" : product.links,
 												"scientists": {
-												    "total": authors_data[0]["count"],
-												    "new": 0
+													"total": authors_data[0]["count"],
+													"new": 0
 												  },
 												  "organizations": {
-												    "total": organizations_data[0]["count"],
-												    "new": 0
+													"total": organizations_data[0]["count"],
+													"new": 0
 												  },
 												  "references": {
-												    "total": references_data[0]["count"],
-												    "new": 0
+													"total": references_data[0]["count"],
+													"new": 0
 												  },
-								                "content_setting": {
-								                "end_users_enabled": product_settings.end_users_enabled,
-								                "end_users_options": {
-								                  "scientists": product_settings.end_users_scientists,
-								                  "organizations": product_settings.end_users_organizations,
-								                },
-								                "references_enabled": product_settings.references_enabled,
-								                "references_options": {
-								                  "images": product_settings.references_images,
-								                }
-								              }
+												"content_setting": {
+												"end_users_enabled": product_settings.end_users_enabled,
+												"end_users_options": {
+												  "scientists": product_settings.end_users_scientists,
+												  "organizations": product_settings.end_users_organizations,
+												},
+												"references_enabled": product_settings.references_enabled,
+												"references_options": {
+												  "images": product_settings.references_images,
+												}
+											  }
 											}
-								              
+											  
 						error = None
 					else :
 						error = 113	
@@ -291,28 +291,28 @@ def editproduct():
 													"aliases" : product.aliases,
 													"links" : product.links,
 													"scientists": {
-													    "total": authors_data[0]["count"],
-													    "new": 0
+														"total": authors_data[0]["count"],
+														"new": 0
 													  },
 													  "organizations": {
-													    "total": organizations_data[0]["count"],
-													    "new": 0
+														"total": organizations_data[0]["count"],
+														"new": 0
 													  },
 													  "references": {
-													    "total": references_data[0]["count"],
-													    "new": 0
+														"total": references_data[0]["count"],
+														"new": 0
 													  },
-									                "content_setting": {
-									                "end_users_enabled": product_settings.end_users_enabled,
-									                "end_users_options": {
-									                  "scientists": product_settings.end_users_scientists,
-									                  "organizations": product_settings.end_users_organizations,
-									                },
-									                "references_enabled": product_settings.references_enabled,
-									                "references_options": {
-									                  "images": product_settings.references_images,
-									                }
-									              }
+													"content_setting": {
+													"end_users_enabled": product_settings.end_users_enabled,
+													"end_users_options": {
+													  "scientists": product_settings.end_users_scientists,
+													  "organizations": product_settings.end_users_organizations,
+													},
+													"references_enabled": product_settings.references_enabled,
+													"references_options": {
+													  "images": product_settings.references_images,
+													}
+												  }
 												}
 							error = None
 						else:
@@ -365,12 +365,12 @@ def plans():
 		plans_array = []
 		for plan in plans:
 			plans_array.append ( {
-		          "id": plan.id,
-		          "products": plan.products,
-		          "title": plan.title,
-		          "price": plan.price,
-		          "discount": plan.discount,
-		        }   )
+				  "id": plan.id,
+				  "products": plan.products,
+				  "title": plan.title,
+				  "price": plan.price,
+				  "discount": plan.discount,
+				}   )
 		else:
 			result = plans_array 
 			error = None   
@@ -389,7 +389,8 @@ def generate_mailing_list():
 	csv = ""
 	error = None
 	try:	
-		query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 1545245964 as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id WHERE id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(request_content['ids'])+") GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
+		#query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, MIN(formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id WHERE ma.id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(request_content['ids'])+")  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
+		query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
 		if (request_content['fields']['date'] == True):  
@@ -406,8 +407,9 @@ def generate_mailing_list():
 		for val in data:
 			if (request_content['fields']['date'] == True):  
 				csv += str(val['date']) + ";"
-			if (request_content['fields']['name'] == True):      
-				csv += str(val['first_name'])  +" "+ str(val['last_name'])  +";"    
+			if (request_content['fields']['name'] == True): 
+				name =  "\"" + val['first_name']  +" "+ val['last_name']  +"\"" + ";"    
+				csv = csv + name
 			if (request_content['fields']['email'] == True): 
 				csv += str(val['email'])  + ";"          
 			if (request_content['fields']['citations'] == True):     
@@ -418,7 +420,7 @@ def generate_mailing_list():
 	except Exception as e:	
 		error = 999
 		app.logger.info('%s', e.message)		
-	if (error != None) :
+	if (error is not None) :
 		Response = make_response(error)    								   
 	else:
 		Response = make_response(csv)   
@@ -437,12 +439,12 @@ def content_settings():
 		PS = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
 		if PS is None :
 			PS = ProductsSetting( products_id = int(request_content['product_id']),
-									    end_users_enabled = True,
-									    end_users_scientists = True,
-									    end_users_organizations = True,
-									    references_enabled = True,
-									    references_images = True,
-									    users_id = auth_user.id)	
+										end_users_enabled = True,
+										end_users_scientists = True,
+										end_users_organizations = True,
+										references_enabled = True,
+										references_images = True,
+										users_id = auth_user.id)	
 			db.session.add(PS)
 			db.session.commit()	
 		if PS is not None :					    	
@@ -558,16 +560,16 @@ def widget_design():
 		del result['users_id']
 		product_settings = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
 		result['content'] =   {
-				                "end_users_enabled": product_settings.end_users_enabled,
-				                "end_users_options": {
-				                  "scientists": product_settings.end_users_scientists,
-				                  "organizations": product_settings.end_users_organizations,
-				                },
-				                "references_enabled": product_settings.references_enabled,
-				                "references_options": {
-				                  "images": product_settings.references_images,
-				                }
-				              }	
+								"end_users_enabled": product_settings.end_users_enabled,
+								"end_users_options": {
+								  "scientists": product_settings.end_users_scientists,
+								  "organizations": product_settings.end_users_organizations,
+								},
+								"references_enabled": product_settings.references_enabled,
+								"references_options": {
+								  "images": product_settings.references_images,
+								}
+							  }	
 		error = None				
 	except Exception as e:
 		error = 999	
@@ -669,12 +671,12 @@ def products_list():
 				product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = user.id).first()
 				if product_settings is None:
 					product_settings = ProductsSetting( products_id = product.id,
-									    end_users_enabled = True,
-									    end_users_scientists = True,
-									    end_users_organizations = True,
-									    references_enabled = True,
-									    references_images = True,
-									    users_id = auth_user.id)	
+										end_users_enabled = True,
+										end_users_scientists = True,
+										end_users_organizations = True,
+										references_enabled = True,
+										references_images = True,
+										users_id = auth_user.id)	
 					db.session.add(product_settings)
 					db.session.commit()	
 				query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
@@ -695,28 +697,28 @@ def products_list():
 								'aliases': product.aliases,
 								'links': product.links,
 								"scientists": {
-								    "total": authors_data[0]["count"],
-								    "new": 0
+									"total": authors_data[0]["count"],
+									"new": 0
 								  },
 								  "organizations": {
-								    "total": organizations_data[0]["count"],
-								    "new": 0
+									"total": organizations_data[0]["count"],
+									"new": 0
 								  },
 								  "references": {
-								    "total": references_data[0]["count"],
-								    "new": 0
+									"total": references_data[0]["count"],
+									"new": 0
 								  },
-				                "content_setting": {
-				                "end_users_enabled": product_settings.end_users_enabled,
-				                "end_users_options": {
-				                  "scientists": product_settings.end_users_scientists,
-				                  "organizations": product_settings.end_users_organizations,
-				                },
-				                "references_enabled": product_settings.references_enabled,
-				                "references_options": {
-				                  "images": product_settings.references_images,
-				                }
-				              }
+								"content_setting": {
+								"end_users_enabled": product_settings.end_users_enabled,
+								"end_users_options": {
+								  "scientists": product_settings.end_users_scientists,
+								  "organizations": product_settings.end_users_organizations,
+								},
+								"references_enabled": product_settings.references_enabled,
+								"references_options": {
+								  "images": product_settings.references_images,
+								}
+							  }
 								})
 			result = products
 			error = None			
@@ -767,12 +769,12 @@ def product():
 				product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
 				if product_settings is None:
 					product_settings = ProductsSetting( products_id = product.id,
-									    end_users_enabled = True,
-									    end_users_scientists = True,
-									    end_users_organizations = True,
-									    references_enabled = True,
-									    references_images = True,
-									    users_id = auth_user.id)	
+										end_users_enabled = True,
+										end_users_scientists = True,
+										end_users_organizations = True,
+										references_enabled = True,
+										references_images = True,
+										users_id = auth_user.id)	
 					db.session.add(product_settings)
 					db.session.commit()	
 				query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
@@ -793,30 +795,31 @@ def product():
 								'aliases': product.aliases,
 								'links': product.links,
 								"scientists": {
-								    "total": authors_data[0]["count"],
-								    "new": 0
+									"total": authors_data[0]["count"],
+									"new": 0
 								  },
 								  "organizations": {
-								    "total": organizations_data[0]["count"],
-								    "new": 0
+									"total": organizations_data[0]["count"],
+									"new": 0
 								  },
 								  "references": {
-								    "total": references_data[0]["count"],
-								    "new": 0
+									"total": references_data[0]["count"],
+									"new": 0
 								  },
-				                "content_setting": {
-				                "end_users_enabled": product_settings.end_users_enabled,
-				                "end_users_options": {
-				                  "scientists": product_settings.end_users_scientists,
-				                  "organizations": product_settings.end_users_organizations,
-				                },
-				                "references_enabled": product_settings.references_enabled,
-				                "references_options": {
-				                  "images": product_settings.references_images,
-				                }
-				              }
+								"content_setting": {
+								"end_users_enabled": product_settings.end_users_enabled,
+								"end_users_options": {
+								  "scientists": product_settings.end_users_scientists,
+								  "organizations": product_settings.end_users_organizations,
+								},
+								"references_enabled": product_settings.references_enabled,
+								"references_options": {
+								  "images": product_settings.references_images,
 								}
-				query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
+							  }
+								}
+				#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
+				query = "SELECT  mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id  LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
 				authors = db.engine.execute(query)
 				data=authors.fetchall()
 				end_users_scientists = []
@@ -828,7 +831,8 @@ def product():
 													'is_new': val.is_new,
 													'cited_by': val.cited_by,
 													'postal_address': val.postal_address,
-													'date': val.date
+													'date': val.date,
+													'organization_id': val.moid
 													})
 				result['end_users_scientists'] = end_users_scientists
 				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page'] + ' OFFSET ' + request_content['page']
@@ -839,8 +843,8 @@ def product():
 					end_users_organizations.append({'id': val.id,
 													'title': val.title,
 													'address': val.address,	
-													'scientists_count': val.scientists_count,
-													'scientists_ids': val.scientists_ids
+													'scientists_count': val.scientists_count
+													#'scientists_ids': val.scientists_ids
 													})
 				result['end_users_organizations'] = end_users_organizations
 				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page'] + ' OFFSET ' + request_content['page']
@@ -853,7 +857,7 @@ def product():
 													'date': val.date,	
 													'title': val.title,
 													'url': val.url,
-													'journal': val.journal,
+													#'journal': val.journal,
 													'is_new': val.is_new,
 													'enabled': val.enabled,
 													})
@@ -875,7 +879,8 @@ def product_end_users_scientists_list():
 	request_content = request.get_json(silent=True)
 	try:
 		if auth_user is not None : 
-			query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, 'address loading...' as postal_address, 'date loading...' as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited LIMIT " + request_content['items_per_page']+ " OFFSET " + request_content['page'] 
+			#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address  LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
+			query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id LIMIT " + request_content['items_per_page']+ " OFFSET " + request_content['page'] 
 			authors = db.engine.execute(query)
 			data=authors.fetchall()
 			end_users_scientists = []
@@ -887,7 +892,8 @@ def product_end_users_scientists_list():
 												'is_new': val.is_new,
 												'cited_by': val.cited_by,
 												'postal_address': val.postal_address,
-												'date': val.date
+												'date': val.date,
+												'organization_id': val.moid
 												})
 			result = end_users_scientists
 			error = None
@@ -914,8 +920,8 @@ def product_end_users_organizations_list():
 				end_users_organizations.append({'id': val.id,
 												'title': val.title,
 												'address': val.address,	
-												'scientists_count': val.scientists_count,
-												'scientists_ids': val.scientists_ids
+												'scientists_count': val.scientists_count
+												#'scientists_ids': val.scientists_ids
 												})
 			result = end_users_organizations
 			error = None
@@ -944,7 +950,7 @@ def product_references_list():
 										'date': val.date,	
 										'title': val.title,
 										'url': val.url,
-										'journal': val.journal,
+										#'journal': val.journal,
 										'is_new': val.is_new,
 										'enabled': val.enabled,
 										})
