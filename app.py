@@ -82,7 +82,7 @@ def registration():
 			if user is None	:
 				if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email']):
 					if len(request_content['password']) >= 6:
-						user = User(company = request_content['company'], email = request_content['email'], password = password_encode(request_content['password']), notifications = 0)
+						user = User(company = verify_on_empty(request_content['company']), email = verify_on_empty(request_content['email']), password = password_encode(request_content['password']), notifications = 0)
 						db.session.add(user)
 						db.session.commit()
 						token = get_token_from_data(user.id, user.email)
@@ -177,7 +177,7 @@ def addproduct():
 						count_products = Product.query.filter_by(users_id = auth_user.id).count()
 						if plan.products > count_products :
 							product = Product(users_id = auth_user.id, 
-												title = request_content['title'], 
+												title = verify_on_empty(request_content['title']), 
 												links = request_content['links'], 
 												aliases = request_content['aliases'], 
 												enabled=True,
@@ -270,7 +270,7 @@ def editproduct():
 					if validate_aliases_array(request_content['aliases']):
 						product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id, status = True).first()
 						if product is not None :
-							product.title = request_content['title']
+							product.title = verify_on_empty(request_content['title'])
 							product.links = request_content['links']
 							product.aliases = request_content['aliases']
 							db.session.merge(product)					
@@ -536,8 +536,8 @@ def change_password():
 	request_content = request.get_json(silent=True)
 	try:
 		user = auth_user
-		if  user.password == hashlib.md5(request_content['old_password']).hexdigest():			
-			user.password = hashlib.md5(request_content['new_password']).hexdigest()			
+		if  user.password == hashlib.md5(verify_on_empty(request_content['old_password'])).hexdigest():			
+			user.password = hashlib.md5(verify_on_empty(request_content['new_password'])).hexdigest()			
 			db.session.merge(user)
 			db.session.flush()
 			db.session.commit()
@@ -590,9 +590,9 @@ def save_widget_design():
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 		if  wd is not None:			
-			wd.color = request_content['color']
-			wd.headline = request_content['headline']
-			wd.text = request_content['text']
+			wd.color = verify_on_empty(request_content['color'])
+			wd.headline = verify_on_empty(request_content['headline'])
+			wd.text = verify_on_empty(request_content['text'])
 			db.session.merge(wd)
 			db.session.flush()
 			db.session.commit()
@@ -641,9 +641,9 @@ def apply_to_all_widget_design():
 				db.session.commit()
 			wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 			if  wd is not None:			
-				wd.color = request_content['color']
-				wd.headline = request_content['headline']
-				wd.text = request_content['text']
+				wd.color = verify_on_empty(request_content['color'])
+				wd.headline = verify_on_empty(request_content['headline'])
+				wd.text = verify_on_empty(request_content['text'])
 				db.session.merge(wd)
 				db.session.flush()
 				db.session.commit()

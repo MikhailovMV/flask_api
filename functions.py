@@ -100,4 +100,7 @@ def validate_aliases_array(aliases_array):
 			return False
 	return True
 
-
+def verify_on_empty(val):
+	if val == "":
+		raise Exception("Empty string")
+	return val
