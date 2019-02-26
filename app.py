@@ -272,7 +272,50 @@ def editproduct():
 							db.session.flush()
 							db.session.commit()
 							product = Product.query.get(int(request_content['id'])) 
-							result = product.toDict()
+							product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
+							query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
+							authors = db.engine.execute(query)
+							authors_data=authors.fetchall()
+							
+							query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) '
+							organizations = db.engine.execute(query)
+							organizations_data=organizations.fetchall()
+
+							query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
+							references = db.engine.execute(query)
+							references_data=references.fetchall()
+
+
+							result = {}
+							result['Product'] = { "id" : product.id, 
+													"enabled" : product.enabled, 
+													"title" : product.title, 
+													"aliases" : product.aliases,
+													"links" : product.links,
+													"scientists": {
+													    "total": authors_data[0]["count"],
+													    "new": 0
+													  },
+													  "organizations": {
+													    "total": organizations_data[0]["count"],
+													    "new": 0
+													  },
+													  "references": {
+													    "total": references_data[0]["count"],
+													    "new": 0
+													  },
+									                "content_setting": {
+									                "end_users_enabled": product_settings.end_users_enabled,
+									                "end_users_options": {
+									                  "scientists": product_settings.end_users_scientists,
+									                  "organizations": product_settings.end_users_organizations,
+									                },
+									                "references_enabled": product_settings.references_enabled,
+									                "references_options": {
+									                  "images": product_settings.references_images,
+									                }
+									              }
+												}
 							error = None
 						else:
 							error = 114	
