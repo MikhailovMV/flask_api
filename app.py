@@ -1220,9 +1220,12 @@ def widget():
 					  "1": "publish_date",
 					  "2": "citations"
 					  }
-				ref_sort = verify_on_valid(request_content['references']['sort'], 1)	  
+				ref_sort = verify_on_valid(request_content['references']['sort'], 1)	
+				refs_filter = False
+				refs_arr = []
 				if 'query' in request_content['references'] and request_content['references']['query'] != "" :
 					query = "SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled, payed FROM merged_data WHERE title LIKE '%%"+request_content['references']['query']+"%%' AND id IN (SELECT merged_data_id FROM product_results WHERE products_id = " + str(product.id) + ") ORDER BY "+SortReferences[ref_sort]+" ASC LIMIT 10 OFFSET " + verify_on_valid(request_content['references']['offset'], 1) 
+					refs_filter = True
 				else :
 					query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled, payed FROM merged_data WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = ' + str(product.id) + ') ORDER BY '+SortReferences[ref_sort]+' ASC LIMIT 10 OFFSET ' + verify_on_valid(request_content['references']['offset'], 1) 
 				references = db.engine.execute(query)
@@ -1247,6 +1250,19 @@ def widget():
 											'payed': val.payed,
 											'images': img_arr,
 											})
+					if refs_filter :
+						refs_arr.append(str(val.id))
+				if len(refs_arr) > 0:
+					query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" AND merged_data.id IN ("+",".join(refs_arr) +")) "
+					authors = db.engine.execute(query)
+					authors_data=authors.fetchall()
+					
+					query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +' AND merged_data_id IN ('+','.join(refs_arr) +'))) '
+					organizations = db.engine.execute(query)
+					organizations_data=organizations.fetchall()
+					total["scientists"] = authors_data[0]["count"]
+					total["organizations"] = organizations_data[0]["count"]
+					
 				references = {}	
 				references['items'] = references_arr
 				if authors_data[0]["count"] <= int(request_content['references']['offset']) + 1 :
@@ -1254,13 +1270,17 @@ def widget():
 				else :
 					references['has_more'] = True
 				result['references'] = references
-			if 'end_users_scientist' in request_content and not stop:
+			if 'end_users_scientist' in request_content and not stop and len(refs_arr) > 0:
 				SortEndUserScientist ={
 					  "1": "first_name, last_name",
 					  "2": "cited_by"
 					  }
-				sci_sort = verify_on_valid(request_content['end_users_scientist']['sort'], 1)	  
-				query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+str(product.id)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id ORDER BY "+SortEndUserScientist[sci_sort]+" LIMIT 10 OFFSET " + verify_on_valid(request_content['end_users_scientist']['offset'], 1) 
+				sci_sort = verify_on_valid(request_content['end_users_scientist']['sort'], 1)
+
+				if refs_filter :
+					query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+str(product.id)+" AND merged_data.id IN ("+",".join(refs_arr) +"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id ORDER BY "+SortEndUserScientist[sci_sort]+" LIMIT 10 OFFSET " + verify_on_valid(request_content['end_users_scientist']['offset'], 1) 	
+				else:
+					query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+str(product.id)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id ORDER BY "+SortEndUserScientist[sci_sort]+" LIMIT 10 OFFSET " + verify_on_valid(request_content['end_users_scientist']['offset'], 1) 
 				authors = db.engine.execute(query)
 				data=authors.fetchall()
 				scientists = []
@@ -1283,13 +1303,16 @@ def widget():
 					end_users_scientist['has_more'] = True
 				result['end_users_scientist'] = end_users_scientist
 
-			if  'end_users_organization' in request_content and not stop:
+			if  'end_users_organization' in request_content and not stop and len(refs_arr) > 0:
 				SortEndUserOrganization ={
 					 "1": "title",
 					  "2": "scientists_count"
 					  }
-				org_sort = verify_on_valid(request_content['end_users_organization']['sort'], 1)	 
-				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product.id)+')) GROUP BY organization  ORDER BY '+SortEndUserOrganization[org_sort]+' LIMIT 10 OFFSET ' + verify_on_valid(request_content['end_users_organization']['offset'], 1)
+				org_sort = verify_on_valid(request_content['end_users_organization']['sort'], 1)	
+				if refs_filter :
+					query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product.id)+' AND merged_data_id IN ('+','.join(refs_arr) +')))  GROUP BY organization  ORDER BY '+SortEndUserOrganization[org_sort]+' LIMIT 10 OFFSET ' + verify_on_valid(request_content['end_users_organization']['offset'], 1)
+				else: 
+					query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product.id)+')) GROUP BY organization  ORDER BY '+SortEndUserOrganization[org_sort]+' LIMIT 10 OFFSET ' + verify_on_valid(request_content['end_users_organization']['offset'], 1)
 				organizations = db.engine.execute(query)
 				data=organizations.fetchall()
 				org = []
