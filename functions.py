@@ -100,7 +100,11 @@ def validate_aliases_array(aliases_array):
 			return False
 	return True
 
-def verify_on_empty(val):
+def verify_on_valid(val, type_var = 0):
+	types = { 0 : "string", 1 : "number" }
 	if val == "":
-		raise Exception("Empty string")
+		raise Exception("120")
+	if type_var == 1:
+		if not val.isnumeric() :
+			raise Exception("109")
 	return val

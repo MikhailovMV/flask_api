@@ -22,7 +22,10 @@ def confirm(token):
 		else:
 			error = 104
 	except Exception as e:
-		error = 999
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)	
 	return result_response(result, error)
 
@@ -67,7 +70,10 @@ def signin():
 		else:	
 			error = 103
 	except Exception as e:
-		error = 999
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)		
 	return result_response(result, error, token)
 
@@ -82,7 +88,7 @@ def registration():
 			if user is None	:
 				if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email']):
 					if len(request_content['password']) >= 6:
-						user = User(company = verify_on_empty(request_content['company']), email = verify_on_empty(request_content['email']), password = password_encode(request_content['password']), notifications = 0)
+						user = User(company = verify_on_valid(request_content['company']), email = verify_on_valid(request_content['email']), password = password_encode(request_content['password']), notifications = 0)
 						db.session.add(user)
 						db.session.commit()
 						token = get_token_from_data(user.id, user.email)
@@ -106,7 +112,10 @@ def registration():
 		else:	
 			error = 106
 	except Exception as e:
-		error = 999
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -129,11 +138,14 @@ def resetpassword():
 
 				error = None				
 			else:
-				error = 109
+				error = 104
 		else:	
 			error = 108
 	except Exception as e:
-		error = 999
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -159,7 +171,10 @@ def reset_password_by_hash(hash):
 		else:
 			error = 104
 	except Exception as e:
-		error = 999
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)	
 	return result_response(result, error)
 
@@ -177,7 +192,7 @@ def addproduct():
 						count_products = Product.query.filter_by(users_id = auth_user.id).count()
 						if plan.products > count_products :
 							product = Product(users_id = auth_user.id, 
-												title = verify_on_empty(request_content['title']), 
+												title = verify_on_valid(request_content['title']), 
 												links = request_content['links'], 
 												aliases = request_content['aliases'], 
 												enabled=True,
@@ -252,8 +267,10 @@ def addproduct():
 		else:	
 			error = 110
 	except Exception as e:
-		error = 999
-		print e.message
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
@@ -270,7 +287,7 @@ def editproduct():
 					if validate_aliases_array(request_content['aliases']):
 						product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id, status = True).first()
 						if product is not None :
-							product.title = verify_on_empty(request_content['title'])
+							product.title = verify_on_valid(request_content['title'])
 							product.links = request_content['links']
 							product.aliases = request_content['aliases']
 							db.session.merge(product)					
@@ -331,7 +348,10 @@ def editproduct():
 		else:	
 			error = 110	
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)
 		print e.message			
 	return result_response(result, error)
@@ -357,7 +377,10 @@ def deleteproduct():
 		else:	
 			error = 115
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -423,7 +446,10 @@ def generate_mailing_list():
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"	
 	except Exception as e:	
-		error = 999
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999
 		app.logger.info('%s', e.message)		
 	if (error is not None) :
 		Response = make_response(error)    								   
@@ -481,7 +507,10 @@ def content_settings():
 		else:
 			error = 117
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -524,7 +553,10 @@ def save_settings():
 		else:
 			error = 111	
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
@@ -536,8 +568,8 @@ def change_password():
 	request_content = request.get_json(silent=True)
 	try:
 		user = auth_user
-		if  user.password == hashlib.md5(verify_on_empty(request_content['old_password'])).hexdigest():			
-			user.password = hashlib.md5(verify_on_empty(request_content['new_password'])).hexdigest()			
+		if  user.password == hashlib.md5(verify_on_valid(request_content['old_password'])).hexdigest():			
+			user.password = hashlib.md5(verify_on_valid(request_content['new_password'])).hexdigest()			
 			db.session.merge(user)
 			db.session.flush()
 			db.session.commit()
@@ -546,7 +578,10 @@ def change_password():
 		else:
 			error = 111	
 	except Exception as e:
-		error = 999		
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999		
 	return result_response(result, error)
 
 
@@ -577,7 +612,10 @@ def widget_design():
 							  }	
 		error = None				
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -590,9 +628,9 @@ def save_widget_design():
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 		if  wd is not None:			
-			wd.color = verify_on_empty(request_content['color'])
-			wd.headline = verify_on_empty(request_content['headline'])
-			wd.text = verify_on_empty(request_content['text'])
+			wd.color = verify_on_valid(request_content['color'])
+			wd.headline = verify_on_valid(request_content['headline'])
+			wd.text = verify_on_valid(request_content['text'])
 			db.session.merge(wd)
 			db.session.flush()
 			db.session.commit()
@@ -601,7 +639,10 @@ def save_widget_design():
 		else:
 			error = 118
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
@@ -641,9 +682,9 @@ def apply_to_all_widget_design():
 				db.session.commit()
 			wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 			if  wd is not None:			
-				wd.color = verify_on_empty(request_content['color'])
-				wd.headline = verify_on_empty(request_content['headline'])
-				wd.text = verify_on_empty(request_content['text'])
+				wd.color = verify_on_valid(request_content['color'])
+				wd.headline = verify_on_valid(request_content['headline'])
+				wd.text = verify_on_valid(request_content['text'])
 				db.session.merge(wd)
 				db.session.flush()
 				db.session.commit()
@@ -654,7 +695,10 @@ def apply_to_all_widget_design():
 		else:
 			error = 111	
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
@@ -669,7 +713,7 @@ def products_list():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']] + " LIMIT " + request_content['items_per_page']+ " OFFSET " + request_content['page'] 
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']] + " LIMIT " + verify_on_valid(request_content['items_per_page'], 1)+ " OFFSET " + verify_on_valid(request_content['page'], 1)
 			data = db.engine.execute(query)
 			products = []
 			for product in data:
@@ -730,7 +774,10 @@ def products_list():
 		else:
 			error = 111
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -741,7 +788,7 @@ def switch_product():
 	result = None
 	request_content = request.get_json(silent=True)
 	try:
-		product = Product.query.filter_by(users_id = auth_user.id, id = int(request_content['product_id'])).first()
+		product = Product.query.filter_by(users_id = auth_user.id, id = int(verify_on_valid(request_content['product_id'],))).first()
 		if  product is not None:
 			if product.enabled == True :
 				product.enabled = False
@@ -755,7 +802,10 @@ def switch_product():
 		else:
 			error = 114
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
@@ -770,7 +820,7 @@ def product():
 		if auth_user is not None :
 			product = Product.query.filter_by(id = request_content['product_id'], users_id = auth_user.id).first()
 			if product is not None:
-				result = {}
+				
 				product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
 				if product_settings is None:
 					product_settings = ProductsSetting( products_id = product.id,
@@ -794,6 +844,50 @@ def product():
 				references = db.engine.execute(query)
 				references_data=references.fetchall()
 
+				#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
+				query = "SELECT  mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+verify_on_valid(request_content['product_id'], 1)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id  LIMIT " + verify_on_valid(request_content['items_per_page'], 1) + " OFFSET " + verify_on_valid(request_content['page'], 1)
+				authors = db.engine.execute(query)
+				data=authors.fetchall()
+				end_users_scientists = []
+				for val in data:
+					end_users_scientists.append({'id': val.id,
+													'first_name': val.first_name,
+													'last_name': val.last_name,	
+													'email': val.email,
+													'is_new': val.is_new,
+													'cited_by': val.cited_by,
+													'postal_address': val.postal_address,
+													'date': val.date,
+													'organization_id': val.moid
+													})
+				
+				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+verify_on_valid(request_content['product_id'], 1)+')) GROUP BY organization LIMIT ' + verify_on_valid(request_content['items_per_page'], 1) + ' OFFSET ' + verify_on_valid(request_content['page'], 1)
+				organizations = db.engine.execute(query)
+				data=organizations.fetchall()
+				end_users_organizations = []
+				for val in data:
+					end_users_organizations.append({'id': val.id,
+													'title': val.title,
+													'address': val.address,	
+													'scientists_count': val.scientists_count
+													#'scientists_ids': val.scientists_ids
+													})
+				
+				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+verify_on_valid(request_content['product_id'], 1)+') ORDER BY "id" ASC LIMIT ' + verify_on_valid(request_content['items_per_page'], 1) + ' OFFSET ' + verify_on_valid(request_content['page'], 1)
+				references = db.engine.execute(query)
+				data=references.fetchall()
+				references_arr = []
+				for val in data:
+					references_arr.append({'id': val.id,
+													'citations': val.citations,
+													'date': val.date,	
+													'title': val.title,
+													'url': val.url,
+													#'journal': val.journal,
+													'is_new': val.is_new,
+													'enabled': val.enabled,
+													})
+				result = {}
 				result['product'] = {'id': product.id,
 								'enabled': product.enabled,
 								'title': product.title,	
@@ -822,50 +916,9 @@ def product():
 								  "images": product_settings.references_images,
 								}
 							  }
-								}
-				#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
-				query = "SELECT  mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id  LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
-				authors = db.engine.execute(query)
-				data=authors.fetchall()
-				end_users_scientists = []
-				for val in data:
-					end_users_scientists.append({'id': val.id,
-													'first_name': val.first_name,
-													'last_name': val.last_name,	
-													'email': val.email,
-													'is_new': val.is_new,
-													'cited_by': val.cited_by,
-													'postal_address': val.postal_address,
-													'date': val.date,
-													'organization_id': val.moid
-													})
+								}	
 				result['end_users_scientists'] = end_users_scientists
-				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page'] + ' OFFSET ' + request_content['page']
-				organizations = db.engine.execute(query)
-				data=organizations.fetchall()
-				end_users_organizations = []
-				for val in data:
-					end_users_organizations.append({'id': val.id,
-													'title': val.title,
-													'address': val.address,	
-													'scientists_count': val.scientists_count
-													#'scientists_ids': val.scientists_ids
-													})
 				result['end_users_organizations'] = end_users_organizations
-				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page'] + ' OFFSET ' + request_content['page']
-				references = db.engine.execute(query)
-				data=references.fetchall()
-				references_arr = []
-				for val in data:
-					references_arr.append({'id': val.id,
-													'citations': val.citations,
-													'date': val.date,	
-													'title': val.title,
-													'url': val.url,
-													#'journal': val.journal,
-													'is_new': val.is_new,
-													'enabled': val.enabled,
-													})
 				result['references'] = references_arr
 				error = None				
 			else:
@@ -873,7 +926,10 @@ def product():
 		else: 
 			error = 111
 	except Exception as e:
-		error = 999		
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999		
 	return result_response(result, error)
 
 
@@ -885,7 +941,7 @@ def product_end_users_scientists_list():
 	try:
 		if auth_user is not None : 
 			#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address  LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
-			query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id LIMIT " + request_content['items_per_page']+ " OFFSET " + request_content['page'] 
+			query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+verify_on_valid(request_content['product_id'], 1)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id LIMIT " + verify_on_valid(request_content['items_per_page'], 1)+ " OFFSET " + verify_on_valid(request_content['page'], 1) 
 			authors = db.engine.execute(query)
 			data=authors.fetchall()
 			end_users_scientists = []
@@ -905,7 +961,10 @@ def product_end_users_scientists_list():
 		else: 
 			error = 111
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -917,7 +976,7 @@ def product_end_users_organizations_list():
 	request_content = request.get_json(silent=True)
 	try:
 		if auth_user is not None : 
-			query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+')) GROUP BY organization LIMIT ' + request_content['items_per_page']+ ' OFFSET ' + request_content['page'] 
+			query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+verify_on_valid(request_content['product_id'], 1)+')) GROUP BY organization LIMIT ' + verify_on_valid(request_content['items_per_page'], 1)+ ' OFFSET ' + verify_on_valid(request_content['page'], 1)
 			organizations = db.engine.execute(query)
 			data=organizations.fetchall()
 			end_users_organizations = []
@@ -933,7 +992,10 @@ def product_end_users_organizations_list():
 		else: 
 			error = 111
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -945,7 +1007,7 @@ def product_references_list():
 	request_content = request.get_json(silent=True)
 	try:
 		if auth_user is not None : 
-			query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+request_content['product_id']+') ORDER BY "id" ASC LIMIT ' + request_content['items_per_page']+ ' OFFSET ' + request_content['page'] 
+			query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+verify_on_valid(request_content['product_id'],1)+') ORDER BY "id" ASC LIMIT ' + verify_on_valid(request_content['items_per_page'], 1)+ ' OFFSET ' + verify_on_valid(request_content['page'], 1) 
 			references = db.engine.execute(query)
 			data=references.fetchall()
 			references_arr = []
@@ -955,7 +1017,6 @@ def product_references_list():
 										'date': val.date,	
 										'title': val.title,
 										'url': val.url,
-										#'journal': val.journal,
 										'is_new': val.is_new,
 										'enabled': val.enabled,
 										})
@@ -964,7 +1025,10 @@ def product_references_list():
 		else: 
 			error = 111
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
@@ -976,7 +1040,7 @@ def organization_scientists_list():
 	request_content = request.get_json(silent=True)
 	try:
 		if auth_user is not None : 
-			query = 'SELECT * FROM merged_authors WHERE id IN (SELECT  mdao.author_id as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ request_content['product_id'] +')) AND organization_id = '+ request_content['organization_id'] +') LIMIT ' + request_content['items_per_page']+ ' OFFSET ' + request_content['page'] 
+			query = 'SELECT * FROM merged_authors WHERE id IN (SELECT  mdao.author_id as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ verify_on_valid(request_content['product_id'], 1) +')) AND organization_id = '+ verify_on_valid(request_content['organization_id'], 1) +') LIMIT ' + verify_on_valid(request_content['items_per_page'], 1)+ ' OFFSET ' + verify_on_valid(request_content['page'], 1) 
 			org_scient = db.engine.execute(query)
 			data = org_scient.fetchall()
 			org_scient_list = []
@@ -997,7 +1061,10 @@ def organization_scientists_list():
 		else: 
 			error = 111
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)		
 	return result_response(result, error)
 
@@ -1009,7 +1076,7 @@ def switch_product_reference():
 	request_content = request.get_json(silent=True)
 	try:
 		if auth_user is not None:
-			product_res = ProductResults.query.filter_by( products_id = request_content['product_id'], merged_data_id = request_content['reference_id']).first()
+			product_res = ProductResults.query.filter_by( products_id = verify_on_valid(request_content['product_id'], 1), merged_data_id = verify_on_valid(request_content['reference_id'], 1)).first()
 			if product_res is not None :
 				if product_res.enabled == True :
 					product_res.enabled = False
@@ -1025,7 +1092,10 @@ def switch_product_reference():
 		else:
 			error = 111	
 	except Exception as e:
-		error = 999	
+		if int(e.message) in app.config['ERROR_CODES']:
+			error = int(e.message)
+		else:
+			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
