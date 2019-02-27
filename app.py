@@ -24,8 +24,8 @@ def confirm(token):
 	except KeyError:
 		error = 121				
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)	
@@ -74,8 +74,8 @@ def signin():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)		
@@ -118,8 +118,8 @@ def registration():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)			
@@ -150,8 +150,8 @@ def resetpassword():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)			
@@ -181,8 +181,8 @@ def reset_password_by_hash(hash):
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)	
@@ -279,8 +279,8 @@ def addproduct():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)		
@@ -362,8 +362,8 @@ def editproduct():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)
@@ -393,8 +393,8 @@ def deleteproduct():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -464,8 +464,8 @@ def generate_mailing_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:	
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999
 		app.logger.info('%s', e.message)		
@@ -527,8 +527,8 @@ def content_settings():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -577,8 +577,8 @@ def save_settings():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)		
@@ -604,8 +604,8 @@ def change_password():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999		
 	return result_response(result, error)
@@ -640,8 +640,8 @@ def widget_design():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -669,8 +669,8 @@ def save_widget_design():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)		
@@ -727,8 +727,8 @@ def apply_to_all_widget_design():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)		
@@ -808,8 +808,8 @@ def products_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -838,8 +838,8 @@ def switch_product():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)		
@@ -964,8 +964,8 @@ def product():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999		
 	return result_response(result, error)
@@ -1001,8 +1001,8 @@ def product_end_users_scientists_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -1034,8 +1034,8 @@ def product_end_users_organizations_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -1069,8 +1069,8 @@ def product_references_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
@@ -1107,8 +1107,8 @@ def organization_scientists_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)		
@@ -1141,13 +1141,52 @@ def switch_product_reference():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		if int(e.message) in app.config['ERROR_CODES']:
-			error = int(e.message)
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
 		else:
 			error = 999	
 		app.logger.info('%s', e.message)			
 	return result_response(result, error)
 
+
+@app.route('/widget', methods=['POST'])
+def widget():
+	auth_user = auth_token()
+	result = None
+	request_content = request.get_json(silent=True)
+	try:
+		if auth_user is not None:
+			stop = False
+			if 'url' in request_content and request_content['url'] != "":
+				product = None
+				query = "SELECT * FROM products WHERE array_to_string(links, ', ') LIKE '%%"+request_content['url']+"%%'"
+				products = db.engine.execute(query)
+				products_data = products.fetchall()
+				if len(products_data) > 0 :
+					product =  products_data[0]
+				else :
+					stop = True
+
+					
+			if 'references'  in request_content and not stop:
+				print "1"
+			elif 'end_users_scientist' in request_content and not stop:
+				print "2"
+			elif  'end_users_organization' in request_content and not stop:
+				print "3"
+			result = {}
+			error = None
+		else:
+			error = 111	
+	except KeyError:
+			error = 121		
+	except Exception as e: 
+		if e.message in app.config['ERROR_CODES']:
+			error = e.message
+		else:
+			error = 999	
+		app.logger.info('%s', e.message)			
+	return result_response(result, error)
 
 app.wsgi_app = ProxyFix(app.wsgi_app)
 if __name__ == '__main__':

@@ -1493,6 +1493,176 @@
     </pre>
       </p>
    </div>
+      <h3>/widget</h3>
+   <div class="widget">
+      <p>
+         url:<br><input type='text' id='widget-url' value="http://goo.gl"/><br>
+         <hr/>
+         references:<br/>
+         query: <input type='text' id='references-query' value=""/><br/>
+         sort: <select id='references-sort'>
+                          <option value="1">Date</option>
+                          <option value="2">Citations</option>
+                       </select>   <br/>  
+         offset: <input type='text' id='references-offset' value="0"/><br/>
+         <hr/>
+         end_users_scientist: <br/>
+            sort: <select id='end_users_scientist-sort'>
+                          <option value="1">Name</option>
+                          <option value="2">CitedBy</option>
+                       </select>   <br/>  
+            offset:  <input type='text' id='end_users_scientist-offset' value="0"/><br/>
+
+          <hr/>
+          end_users_organization: <br/>
+            sort: <select id='end_users_organization-sort'>
+                          <option value="1">Name</option>
+                          <option value="2">NumberOfScientists</option>
+                       </select>   <br/>  
+            offset:  <input type='text' id='end_users_organization-offset' value="0"/><br/>
+
+         <button id='widget-testing'>POST</button><br/>
+
+
+
+         <br/>
+         Request<br/>
+      <pre  class="request-container"></pre>
+      <br/>
+      Response<br/>
+      <pre  class="response-container"></pre>
+      <br/>
+      <script>
+         $( function() {
+         
+         
+           $( "#widget-testing" ).click(function(){
+             
+                
+                var sendInfo = {
+                  
+                   url: $("#widget-url").val(),
+                  references: {
+                    query: $("#references-query").val(),
+                    sort: $("#references-sort").val(),
+                    offset: $("#references-offset").val()
+                  },
+                  end_users_scientist: {
+                    sort: $("#end_users_scientist-sort").val(),
+                    offset: $("#end_users_scientist-offset").val(),
+                    type: 1
+                  },
+                  end_users_organization: {
+                    sort: $("#end_users_organization-sort").val(),
+                    offset: $("#end_users_organization-offset").val(),
+                    type: 2
+                  }
+
+                  
+                };
+                send_request(".widget","/widget", "POST", sendInfo)
+           });
+         });
+      </script>  
+      <pre>
+         
+
+                      export interface WidgetReferenceImage {
+                      id: number;
+                      thumbnail: string;
+                      url: string;
+                      title: string;
+                      description: string;
+                      }
+
+                      export enum widgetSortReferences {
+                      Date = 1,
+                      Citations = 2
+                      }
+
+                      export enum widgetSortEndUserScientist {
+                      Name = 1,
+                      CitedBy = 2
+                      }
+
+                      export enum widgetSortEndUserOrganization {
+                      Name = 1,
+                      NumberOfScientists = 2
+                      }
+
+                      export interface WidgetReference {
+                      id: number;
+                      citations: number;
+                      date: number;
+                      title: string;
+                      images: WidgetReferenceImage[];
+                      payed: boolean;
+                      url: string;
+                      }
+
+                      export interface WidgetOrganization {
+                      id: number;
+                      title: string;
+                      scientists_count: number;
+                      url: string;
+                      }
+
+                      export interface WidgetScientist {
+                      id: number;
+                      first_name: string;
+                      last_name: string;
+                      citied_by: number;
+                      url: string;
+                      }
+
+                      export interface widgetRequest { # widget2.labratfinder.com
+                      url?: string; // если передан только url в ответе придут все поля links in products () Шаг 10
+                      references?: { // если передано в ответе придут только references
+                        query: string;
+                        sort: widgetSortReferences;
+                        offset: number;
+                      };
+                      end_users_scientist?: { // если передано в ответе придут только end_users
+                        sort: widgetSortEndUserScientist;
+                        offset: number;
+                        type: endUsersType.SCIENTIST;
+                      };
+                      end_users_organization?: { // если передано в ответе придут только end_users
+                        sort: widgetSortEndUserOrganization;
+                        offset: number;
+                        type: endUsersType.ORGANIZATION;
+                      };
+                      }
+
+                      export interface widgetResponse extends Response {
+                      result: {
+                        settings?: ContentSettings;
+                        total?: {
+                          references: number;
+                          scientists: number;
+                          organizations: number;
+                        }
+                        references?: {
+                          items: WidgetReference[],
+                          has_more: boolean;
+                        },
+                        end_users_scientist?: {
+                          items: WidgetScientist[],
+                          has_more: boolean;
+                          type: endUsersType.SCIENTIST;
+                        },
+                        end_users_organization?: {
+                          items: WidgetOrganization[],
+                          has_more: boolean;
+                          type: endUsersType.ORGANIZATION;
+                        }
+                      } | null
+                      }
+
+    </pre>
+      </p>
+   </div>
+   
 </div>
 <div id="copy">
    &copy; Mikhail Mikhailov <a href="mailto:mikhail.mikhailov@icloud.com">mikhail.mikhailov@icloud.com</a>, 2019

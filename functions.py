@@ -19,6 +19,9 @@ app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 db.init_app(app)
 
+def parseint(string):
+    return int("".join([x for x in string if x.isdigit()]))
+
 def send_mail( dest_email, subject, email_text):
 	email = app.config['EMAIL_FROM']
 	password = app.config['PASSWORD_EMAIL_FROM']
@@ -63,7 +66,7 @@ def result_response(result, error, token = None):
 					"success": False, 
 					"result": result, 
 					"error": { "error_code": error,
-  								"error_text": app.config['ERROR_CODES'][error],
+  								"error_text": app.config['ERROR_CODES'][str(error)],
   							}
 					}
 	Response = make_response(Response)	
