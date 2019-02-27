@@ -21,6 +21,8 @@ def confirm(token):
 			db.session.commit()
 		else:
 			error = 104
+	except KeyError:
+		error = 121				
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -69,6 +71,8 @@ def signin():
 				error = 104
 		else:	
 			error = 103
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -111,6 +115,8 @@ def registration():
 				error = 201
 		else:	
 			error = 106
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -141,6 +147,8 @@ def resetpassword():
 				error = 104
 		else:	
 			error = 108
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -170,6 +178,8 @@ def reset_password_by_hash(hash):
 				return render_template('reset_password.html', hash = hash, http = app.config['HTTP_PROTOCOL'], domain = app.config['DOMAIN'])
 		else:
 			error = 104
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -266,6 +276,8 @@ def addproduct():
 				error = 111		
 		else:	
 			error = 110
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -347,6 +359,8 @@ def editproduct():
 				error = 111
 		else:	
 			error = 110	
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -376,6 +390,8 @@ def deleteproduct():
 				error = 116						
 		else:	
 			error = 115
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -445,6 +461,8 @@ def generate_mailing_list():
 			if (request_content['fields']['mailing_address'] == True):  
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"	
+	except KeyError:
+			error = 121		
 	except Exception as e:	
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -506,6 +524,8 @@ def content_settings():
 			error = None				
 		else:
 			error = 117
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -530,6 +550,8 @@ def settings():
 			error = None				
 		else:
 			error = 117	
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		error = e.message			
 	return result_response(result, error)
@@ -552,6 +574,8 @@ def save_settings():
 			error = None				
 		else:
 			error = 111	
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -577,6 +601,8 @@ def change_password():
 			error = None			
 		else:
 			error = 111	
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -611,6 +637,8 @@ def widget_design():
 								}
 							  }	
 		error = None				
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -638,6 +666,8 @@ def save_widget_design():
 			error = None		
 		else:
 			error = 118
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -694,6 +724,8 @@ def apply_to_all_widget_design():
 				error = 118		
 		else:
 			error = 111	
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -773,6 +805,8 @@ def products_list():
 			error = None			
 		else:
 			error = 111
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -801,6 +835,8 @@ def switch_product():
 			error = None		
 		else:
 			error = 114
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -925,6 +961,8 @@ def product():
 				error = 114	
 		else: 
 			error = 111
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -960,6 +998,8 @@ def product_end_users_scientists_list():
 			error = None
 		else: 
 			error = 111
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -991,6 +1031,8 @@ def product_end_users_organizations_list():
 			error = None
 		else: 
 			error = 111
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -1024,6 +1066,8 @@ def product_references_list():
 			error = None
 		else: 
 			error = 111
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -1060,6 +1104,8 @@ def organization_scientists_list():
 			error = None
 		else: 
 			error = 111
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
@@ -1074,6 +1120,7 @@ def switch_product_reference():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
+
 	try:
 		if auth_user is not None:
 			product_res = ProductResults.query.filter_by( products_id = verify_on_valid(request_content['product_id'], 1), merged_data_id = verify_on_valid(request_content['reference_id'], 1)).first()
@@ -1091,6 +1138,8 @@ def switch_product_reference():
 				error = 116		
 		else:
 			error = 111	
+	except KeyError:
+			error = 121		
 	except Exception as e:
 		if int(e.message) in app.config['ERROR_CODES']:
 			error = int(e.message)
