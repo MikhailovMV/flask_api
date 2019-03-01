@@ -36,6 +36,7 @@ def confirm(token):
 @app.route('/signin', methods=['POST'])
 def signin():
 	result = None
+	token = None
 	request_content = request.get_json(silent=True)
 	try:
 		if 'email' in request_content and 'password' in request_content :
