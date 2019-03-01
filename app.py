@@ -1376,4 +1376,4 @@ if __name__ == '__main__':
 	file_handler.setLevel(logging.DEBUG)
 	applogger.setLevel(logging.DEBUG)
 	applogger.addHandler(file_handler)
-	app.run("0.0.0.0", 3000)
+	app.run(app.config['RUN_IP'], int(app.config['RUN_PORT']))

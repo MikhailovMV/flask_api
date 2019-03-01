@@ -14,10 +14,29 @@ from email.mime.text import MIMEText
 from werkzeug.contrib.fixers import ProxyFix
 from logging import *
 import smtplib as smtp
+from dotenv import load_dotenv, find_dotenv  
+
+
+load_dotenv(dotenv_path="./.env")
+load_dotenv(find_dotenv())
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
-print(os.environ)
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL')
+app.config['DEBUG'] = os.environ.get('APP_DEBUG')
+app.config['TESTING'] = os.environ.get('APP_TESTING')
+app.config['CSRF_ENABLED'] = os.environ.get('APP_CSRF_ENABLED')
+app.config['SECRET_KEY'] = os.environ.get('APP_SECRET_KEY')
+app.config['DOMAIN']= os.environ.get('APP_DOMAIN')
+app.config['RUN_IP']= os.environ.get('APP_RUN_IP')
+app.config['RUN_PORT']= os.environ.get('APP_RUN_PORT')
+app.config['IS_SEND_EMAILS']= os.environ.get('APP_IS_SEND_EMAILS')
+app.config['JWT_SECRET_KEY']= os.environ.get('APP_JWT_SECRET_KEY')
+app.config['EMAIL_FROM']= os.environ.get('APP_EMAIL_FROM')
+app.config['PASSWORD_EMAIL_FROM']= os.environ.get('APP_PASSWORD_EMAIL_FROM')
+
+
+
 db.init_app(app)
 
 def parseint(string):
