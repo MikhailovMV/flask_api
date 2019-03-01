@@ -935,10 +935,13 @@ def product():
 													'date': val.date,	
 													'title': val.title,
 													'url': val.url,
-													#'journal': val.journal,
+													'journal': val.journal,
 													'is_new': val.is_new,
 													'enabled': val.enabled,
+													'title': val.title,
+													'if': 12.245
 													})
+
 				result = {}
 				result['product'] = {'id': product.id,
 								'enabled': product.enabled,
@@ -1080,6 +1083,8 @@ def product_references_list():
 										'url': val.url,
 										'is_new': val.is_new,
 										'enabled': val.enabled,
+										'journal': val.journal,
+										'if': 12.245
 										})
 			result = references_arr
 			error = None
