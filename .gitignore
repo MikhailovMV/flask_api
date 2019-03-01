@@ -3,5 +3,6 @@ dist
 gun.log
 error.log
 /test
-/__pycache__
+./__pycache__
+./tomograph_db_models/__pycache__
 .env
