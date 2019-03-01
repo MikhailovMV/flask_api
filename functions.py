@@ -1,6 +1,6 @@
 
 import os
-import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml, cgi, Cookie
+import time, json, hashlib, re, datetime, jwt, smtplib, csv, ssl, logging, logging.config, yaml, cgi
 from flask import Flask, request, url_for, jsonify, render_template, json, Response, make_response
 from flask_api import FlaskAPI, status, exceptions
 from flask_sqlalchemy import SQLAlchemy
@@ -34,7 +34,7 @@ def send_mail( dest_email, subject, email_text):
 	server.quit()
 
 def password_encode(password):
-	return hashlib.md5(password).hexdigest()
+	return hashlib.md5(password.encode('utf-8')).hexdigest()
 
 def get_user_by_token(token):
 	try: 	
