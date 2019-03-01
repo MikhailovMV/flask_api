@@ -28,7 +28,7 @@ def send_mail( dest_email, subject, email_text):
 	email = app.config['EMAIL_FROM']
 	password = app.config['PASSWORD_EMAIL_FROM']
 	message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email, dest_email, subject, email_text)
-	server = smtp.SMTP_SSL('smtp.yandex.com')
+	server = smtp.SMTP_SSL(app.config['SMTP_SERVER'])
 	server.set_debuglevel(1)
 	server.ehlo(email)
 	server.login(email, password)
