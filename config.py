@@ -1,21 +1,29 @@
 import os
+from dotenv import load_dotenv, find_dotenv  
+
+load_dotenv(dotenv_path="./.env")
+load_dotenv(find_dotenv())
+
 basedir = os.path.abspath(os.path.dirname(__file__))
 
+
 class Config(object):
-    DEBUG = False
-    TESTING = False
-    CSRF_ENABLED = True
-    SECRET_KEY = 'sadf34fnhhjkadfvc'
-    SQLALCHEMY_DATABASE_URI = 'postgresql://vagrant:vagrant@localhost/tomograph'
+    DEBUG = os.environ.get('APP_DEBUG')
+    TESTING = os.environ.get('APP_TESTING')
+    CSRF_ENABLED = os.environ.get('APP_CSRF_ENABLED')
+    SECRET_KEY = os.environ.get('APP_SECRET_KEY')
+    SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = True
-    JWT_SECRET_KEY = "ssdfvdsdfvf3sddsfvfvsdv4fnsdfvdshfvdfvsdhjkadfvc"
-    EMAIL_FROM = "mikhail.v.mikhailov@yandex.ru"
-    PASSWORD_EMAIL_FROM = "mikhailov"
-    IS_SEND_EMAILS = False
+    JWT_SECRET_KEY = os.environ.get('APP_JWT_SECRET_KEY')
+    EMAIL_FROM = os.environ.get('APP_EMAIL_FROM')
+    PASSWORD_EMAIL_FROM = os.environ.get('APP_PASSWORD_EMAIL_FROM')
+    IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS')
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"
-    DOMAIN = "127.0.0.1:8888"
+    DOMAIN = os.environ.get('APP_DOMAIN')
+    RUN_IP = os.environ.get('APP_RUN_IP')
+    RUN_PORT = os.environ.get('APP_RUN_PORT')
     ERROR_CODES = {
                     "999" : "UNKNOWN_ERROR",
                     "101" : "SIGNIN_USER_NOT_FOUND",
