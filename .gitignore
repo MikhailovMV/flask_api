@@ -4,3 +4,4 @@ gun.log
 error.log
 /test
 /__pycache__
+.env
