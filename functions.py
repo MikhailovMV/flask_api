@@ -14,11 +14,11 @@ from email.mime.text import MIMEText
 from werkzeug.contrib.fixers import ProxyFix
 from logging import *
 import smtplib as smtp
-
+from flask_cors import CORS
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
-
+CORS(app)
 db.init_app(app)
 
 def parseint(string):
@@ -72,7 +72,6 @@ def result_response(result, error, token = None):
   							}
 					}
 	Response = make_response(Response)	
-	Response.headers['Access-Control-Allow-Origin'] = '*' 
 	if token is not None :
 		Response.set_cookie('token', token)
 	return Response  	
