@@ -6,3 +6,4 @@ error.log
 ./__pycache__
 ./tomograph_db_models/__pycache__
 .env
+*.pyc
