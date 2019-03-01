@@ -14,6 +14,7 @@ alembic==1.0.5
 chardet==2.2.1
 colorama==0.2.5
 command-not-found==0.3
+django-dotenv==1.4.2
 html5lib==0.999
 itsdangerous==1.1.0
 language-selector==0.1
@@ -24,6 +25,7 @@ python-apt==0.9.3.5ubuntu3
 python-dateutil==2.7.5
 python-dotenv==0.10.1
 python-editor==1.0.3
+python-env==1.0.0
 requests==2.2.1
 six==1.12.0
 ufw==0.34-rc-0ubuntu2
