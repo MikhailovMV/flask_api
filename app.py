@@ -1003,6 +1003,20 @@ def product_end_users_scientists_list():
 			data=authors.fetchall()
 			end_users_scientists = []
 			for val in data:
+				query_corr = "SELECT corrs.count FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+verify_on_valid(request_content['product_id'], 1)+" GROUP BY corr) AS corrs WHERE corr = " + str(val.id)
+				corr = db.engine.execute(query_corr)
+				corr_arr=corr.fetchall()
+				if len(corr_arr) == 0:
+					corr_val = 0
+				else :
+					corr_val = corr_arr[0]['count']
+				query_co = "SELECT  ma.id as maid, count(md.id) AS count FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+verify_on_valid(request_content['product_id'], 1)+") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+verify_on_valid(request_content['product_id'], 1)+") AND ma.id ="+str(val.id)+" GROUP BY maid"
+				co = db.engine.execute(query_co)
+				co_arr=co.fetchall()
+				if len(co_arr) == 0:
+					co_val = 0
+				else :
+					co_val = co_arr[0]['count']
 				end_users_scientists.append({'id': val.id,
 												'first_name': val.first_name,
 												'last_name': val.last_name,	
@@ -1011,7 +1025,9 @@ def product_end_users_scientists_list():
 												'cited_by': val.cited_by,
 												'postal_address': val.postal_address,
 												'date': val.date,
-												'organization_id': val.moid
+												'organizations_ids': val.organizations_ids,
+												'corr_author': corr_val,
+												'co_author': co_val
 												})
 			result = end_users_scientists
 			error = None
