@@ -893,6 +893,13 @@ def product():
 						corr_val = 0
 					else :
 						corr_val = corr_arr[0]['count']
+					query_co = "SELECT  ma.id as maid, count(md.id) AS count FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+verify_on_valid(request_content['product_id'], 1)+") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+verify_on_valid(request_content['product_id'], 1)+") AND ma.id ="+str(val.id)+" GROUP BY maid"
+					co = db.engine.execute(query_co)
+					co_arr=co.fetchall()
+					if len(co_arr) == 0:
+						co_val = 0
+					else :
+						co_val = co_arr[0]['count']
 					end_users_scientists.append({'id': val.id,
 													'first_name': val.first_name,
 													'last_name': val.last_name,	
@@ -902,8 +909,8 @@ def product():
 													'postal_address': val.postal_address,
 													'date': val.date,
 													'organization_ids': val.organizations_ids,
-													'corr_author': corr_val
-													#'co_author': val.co_author
+													'corr_author': corr_val,
+													'co_author': co_val
 													})
 
 				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+verify_on_valid(request_content['product_id'], 1)+')) GROUP BY organization LIMIT ' + verify_on_valid(request_content['items_per_page'], 1) + ' OFFSET ' + verify_on_valid(request_content['page'], 1)
