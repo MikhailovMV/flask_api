@@ -1662,7 +1662,39 @@
     </pre>
       </p>
    </div>
-   
+  <h3>/fetchuserinfo</h3>
+   <div class="fetchuserinfo">
+      <p>
+        
+         <button id='fetchuserinfo-testing'>GET</button><br/>
+         <br/>
+         Request<br/>
+      <pre  class="request-container"></pre>
+      <br/>
+      Response<br/>
+      <pre  class="response-container"></pre>
+      <br/>
+      <script>
+         $( function() {
+         
+         
+           $( "#fetchuserinfo-testing" ).click(function(){
+             
+                send_request(".fetchuserinfo","/fetchuserinfo", "GET")
+           });
+         });
+      </script>  
+      <pre>
+          export interface switchProductRequest {
+            product_id: number;
+          }
+
+          export interface switchProductResponse extends Response {
+            result: boolean;
+          }      
+    </pre>
+      </p>
+   </div>  
 </div>
 <div id="copy">
    &copy; Mikhail Mikhailov <a href="mailto:mikhail.mikhailov@icloud.com">mikhail.mikhailov@icloud.com</a>, 2019
