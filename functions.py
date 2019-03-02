@@ -107,8 +107,8 @@ def validate_aliases_array(aliases_array):
 def verify_on_valid(val, type_var = 0):
 	types = { 0 : "string", 1 : "number" }
 	if val == "":
-		raise Exception("120", "EMPTY_STRING_SENDED")
+		raise Exception("120")
 	if type_var == 1:
 		if not val.isnumeric() :
-			raise Exception("109", "LITERAL_IN_NUMBER_VALUE")
+			raise Exception("109")
 	return val

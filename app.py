@@ -24,9 +24,8 @@ def confirm(token):
 	except KeyError:
 		error = 121				
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)	
@@ -76,9 +75,8 @@ def signin():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)		
@@ -121,9 +119,8 @@ def registration():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)			
@@ -154,9 +151,8 @@ def resetpassword():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)			
@@ -186,9 +182,8 @@ def reset_password_by_hash(hash):
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)	
@@ -285,9 +280,8 @@ def addproduct():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)		
@@ -369,9 +363,8 @@ def editproduct():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)	
@@ -400,9 +393,8 @@ def deleteproduct():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -472,9 +464,8 @@ def generate_mailing_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:	
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999
 		app.logger.info('%s', e)		
@@ -536,9 +527,8 @@ def content_settings():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -587,9 +577,8 @@ def save_settings():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)		
@@ -615,9 +604,8 @@ def change_password():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999		
 	return result_response(result, error)
@@ -652,9 +640,8 @@ def widget_design():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -682,9 +669,8 @@ def save_widget_design():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)		
@@ -741,9 +727,8 @@ def apply_to_all_widget_design():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)		
@@ -823,9 +808,8 @@ def products_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -854,9 +838,8 @@ def switch_product():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)		
@@ -889,20 +872,27 @@ def product():
 				authors = db.engine.execute(query)
 				authors_data=authors.fetchall()
 				
-				query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) ' 
+				query = 'SELECT DISTINCT count(mo.organization) as count FROM merged_organizations AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) ' 
 				organizations = db.engine.execute(query)
 				organizations_data=organizations.fetchall()
 
-				query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
+				query = 'SELECT count(id) as count FROM merged_data WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
 				references = db.engine.execute(query)
 				references_data=references.fetchall()
 
 				#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
-				query = "SELECT  mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+verify_on_valid(request_content['product_id'], 1)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id  LIMIT " + verify_on_valid(request_content['items_per_page'], 1) + " OFFSET " + verify_on_valid(request_content['page'], 1) * int(request_content['items_per_page'])
+				query = "SELECT  mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+verify_on_valid(request_content['product_id'], 1)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id  LIMIT " + verify_on_valid(request_content['items_per_page'], 1) + " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
 				authors = db.engine.execute(query)
 				data=authors.fetchall()
 				end_users_scientists = []
 				for val in data:
+					query_corr = "SELECT corrs.count FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+verify_on_valid(request_content['product_id'], 1)+" GROUP BY corr) AS corrs WHERE corr = " + str(val.id)
+					corr = db.engine.execute(query_corr)
+					corr_arr=corr.fetchall()
+					if len(corr_arr) == 0:
+						corr_val = 0
+					else :
+						corr_val = corr_arr[0]['count']
 					end_users_scientists.append({'id': val.id,
 													'first_name': val.first_name,
 													'last_name': val.last_name,	
@@ -911,9 +901,11 @@ def product():
 													'cited_by': val.cited_by,
 													'postal_address': val.postal_address,
 													'date': val.date,
-													'organization_id': val.moid
+													'organization_ids': val.organizations_ids,
+													'corr_author': corr_val
+													#'co_author': val.co_author
 													})
-				
+
 				query = 'SELECT (array_agg(DISTINCT mo.id))[1] as id, mo.organization as title, (array_agg(mo.raw_text))[1] as address, count(DISTINCT mdao.author_id) as scientists_count, array_agg(DISTINCT mdao.author_id) as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+verify_on_valid(request_content['product_id'], 1)+')) GROUP BY organization LIMIT ' + verify_on_valid(request_content['items_per_page'], 1) + ' OFFSET ' + verify_on_valid(request_content['page'], 1)
 				organizations = db.engine.execute(query)
 				data=organizations.fetchall()
@@ -983,10 +975,9 @@ def product():
 			error = 111
 	except KeyError:
 			error = 121		
-	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+	except Exception as e: 
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999		
 	return result_response(result, error)
@@ -1022,9 +1013,8 @@ def product_end_users_scientists_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -1056,9 +1046,8 @@ def product_end_users_organizations_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -1094,9 +1083,8 @@ def product_references_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -1133,9 +1121,8 @@ def organization_scientists_list():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)		
@@ -1168,9 +1155,8 @@ def switch_product_reference():
 	except KeyError:
 			error = 121		
 	except Exception as e:
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
@@ -1366,9 +1352,8 @@ def widget():
 	except KeyError:
 			error = 121		
 	except Exception as e: 
-		x, y = e.args 
-		if x in app.config['ERROR_CODES']:
-			error = x
+		if e in app.config['ERROR_CODES']:
+			error = e
 		else:
 			error = 999	
 		app.logger.info('%s', e)			
