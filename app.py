@@ -745,7 +745,7 @@ def products_list():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']] + " LIMIT " + verify_on_valid(request_content['items_per_page'], 1)+ " OFFSET " + verify_on_valid(request_content['page'], 1) * int(request_content['items_per_page'])
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[request_content['sort']['order']] + " LIMIT " + verify_on_valid(request_content['items_per_page'], 1)+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
 			data = db.engine.execute(query)
 			products = []
 			for product in data:
@@ -1381,6 +1381,46 @@ def widget():
 			error = 999	
 		app.logger.info('%s', e)			
 	return result_response(result, error)
+
+@app.route('/fetchuserinfo', methods=['GET'])	
+def fetchuserinfo():
+	result = None
+	token = None
+	auth_user = auth_token()
+	user = auth_user
+	try:
+		if user is not None:
+			token = get_token_from_data(user.id, user.email)
+			result = {}
+			result['id'] = user.id
+			result['token'] = token
+			result['email'] = user.email
+			if user.plans_id is not None:
+				plan = Plan.query.get(user.plans_id)
+				if plan is not None :
+					result['plan'] = {
+									  "id": plan.id,
+									  "products": plan.products,
+									  "title": plan.title,
+									  "price": plan.price,
+									  "discount": plan.discount
+									}
+				else: 
+					result['plan'] = None
+			else: 
+					result['plan'] = None
+			error = None
+		else:
+			error = 111	
+	except KeyError:
+			error = 121		
+	except Exception as e:
+		if e in app.config['ERROR_CODES']:
+			error = e
+		else:
+			error = 999
+		app.logger.info('%s', e)		
+	return result_response(result, error, token)
 
 app.wsgi_app = ProxyFix(app.wsgi_app)
 if __name__ == '__main__':
