@@ -57,7 +57,7 @@ def auth_token():
 		user = get_user_by_token(request.data['token'])	
 	return user
 
-def result_response(result, error, token = None):
+def result_response(result, error, token = None, logout = False):
 	if error is None :
 		Response = { 
 					"success": True, 
@@ -72,8 +72,10 @@ def result_response(result, error, token = None):
   							}
 					}
 	Response = make_response(Response)	
-	if token is not None :
+	if token is not None and logout == False :
 		Response.set_cookie('token', token)
+	elif logout == True:
+		Response.delete_cookie('token')	
 	return Response  	
 
 def get_token_from_data(id, email):

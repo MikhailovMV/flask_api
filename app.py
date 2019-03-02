@@ -1422,6 +1422,29 @@ def fetchuserinfo():
 		app.logger.info('%s', e)		
 	return result_response(result, error, token)
 
+
+@app.route('/logout', methods=['GET'])	
+def logout():
+	result = False
+	auth_user = auth_token()
+	user = auth_user
+	try:
+		if user is not None:
+			token = get_token_from_data(user.id, user.email)
+			result = True
+			error = None
+		else:
+			error = 111	
+	except KeyError:
+			error = 121		
+	except Exception as e:
+		if e in app.config['ERROR_CODES']:
+			error = e
+		else:
+			error = 999
+		app.logger.info('%s', e)		
+	return result_response(result, error, token, True)
+
 app.wsgi_app = ProxyFix(app.wsgi_app)
 if __name__ == '__main__':
 	app.debug = True

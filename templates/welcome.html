@@ -1685,13 +1685,44 @@
          });
       </script>  
       <pre>
-          export interface switchProductRequest {
-            product_id: number;
+        export interface fetchUserInfoRequest {
           }
 
-          export interface switchProductResponse extends Response {
+          export interface fetchUserInfoResponse extends Response {
+            result: UserInfo;
+          }
+    </pre>
+      </p>
+   </div>  
+    <h3>/logout</h3>
+   <div class="logout">
+      <p>
+        
+         <button id='logout-testing'>GET</button><br/>
+         <br/>
+         Request<br/>
+      <pre  class="request-container"></pre>
+      <br/>
+      Response<br/>
+      <pre  class="response-container"></pre>
+      <br/>
+      <script>
+         $( function() {
+         
+         
+           $( "#logout-testing" ).click(function(){
+             
+                send_request(".logout","/logout", "GET")
+           });
+         });
+      </script>  
+      <pre>
+         export interface logoutRequest {
+          }
+
+          export interface logoutResponse extends Response {
             result: boolean;
-          }      
+          } 
     </pre>
       </p>
    </div>  
