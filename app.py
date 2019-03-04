@@ -711,7 +711,7 @@ def products_list():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[str(request_content['sort']['order'])] + " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE title LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[str(request_content['sort']['order'])] # + " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
 			data = db.engine.execute(query)
 			products = []
 			for product in data:
@@ -965,7 +965,7 @@ def product_end_users_scientists_list():
 	request_content = request.get_json(silent=True)
 	try:
 		if auth_user is not None : 
-			#query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+request_content['product_id']+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address  LIMIT " + request_content['items_per_page'] + " OFFSET " + request_content['page']
+			
 			query = "SELECT mo.id as moid, ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+verify_on_valid(request_content['product_id'], 1)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id LIMIT " + str(verify_on_valid(request_content['items_per_page'], 1))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(verify_on_valid(request_content['items_per_page'], 1)))
 			authors = db.engine.execute(query)
 			data=authors.fetchall()
