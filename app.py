@@ -602,18 +602,6 @@ def widget_design():
 			db.session.commit()		
 		result = wd.toDict()
 		del result['users_id']
-		product_settings = ProductsSetting.query.filter_by( products_id = int(request_content['product_id']), users_id = auth_user.id).first()
-		result['content'] =   {
-								"end_users_enabled": product_settings.end_users_enabled,
-								"end_users_options": {
-								  "scientists": product_settings.end_users_scientists,
-								  "organizations": product_settings.end_users_organizations,
-								},
-								"references_enabled": product_settings.references_enabled,
-								"references_options": {
-								  "images": product_settings.references_images,
-								}
-							  }	
 		error = None				
 	except KeyError:
 			error = 121		
