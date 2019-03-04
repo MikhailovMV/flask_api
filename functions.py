@@ -15,11 +15,17 @@ from werkzeug.contrib.fixers import ProxyFix
 from logging import *
 import smtplib as smtp
 from flask_cors import CORS
+from flask_migrate import Migrate, upgrade
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 CORS(app)
 db.init_app(app)
+
+with app.app_context():
+    migrate = Migrate(app, db)
+    upgrade(directory=os.path.join('.', 'migrations'))
+
 
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
