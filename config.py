@@ -1,8 +1,8 @@
 import os
-from dotenv import load_dotenv, find_dotenv  
+#from dotenv import load_dotenv, find_dotenv  
 
-load_dotenv(dotenv_path="./.env")
-load_dotenv(find_dotenv())
+#load_dotenv(dotenv_path="./.env")
+#load_dotenv(find_dotenv())
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 
