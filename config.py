@@ -1,8 +1,4 @@
 import os
-from dotenv import load_dotenv, find_dotenv  
-
-load_dotenv(dotenv_path="./.env")
-load_dotenv(find_dotenv())
 
 basedir = os.path.abspath(os.path.dirname(__file__))
 
@@ -10,21 +6,21 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 class Config(object):
     DEBUG = os.environ.get('APP_DEBUG')
     TESTING = os.environ.get('APP_TESTING')
-    CSRF_ENABLED = os.environ.get('APP_CSRF_ENABLED')
-    SECRET_KEY = os.environ.get('APP_SECRET_KEY')
+    CSRF_ENABLED = os.environ.get('APP_CSRF_ENABLED', False)
+    SECRET_KEY = os.environ.get('APP_SECRET_KEY', 'aadfcvetrythad')
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ECHO = True
-    JWT_SECRET_KEY = os.environ.get('APP_JWT_SECRET_KEY')
+    JWT_SECRET_KEY = os.environ.get('APP_JWT_SECRET_KEY', 'adfjarfjjvjav')
     EMAIL_FROM = os.environ.get('APP_EMAIL_FROM')
     PASSWORD_EMAIL_FROM = os.environ.get('APP_PASSWORD_EMAIL_FROM')
     SMTP_SERVER =  os.environ.get('APP_SMTP_SERVER')
     IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS')
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"
-    DOMAIN = os.environ.get('APP_DOMAIN')
-    RUN_IP = os.environ.get('APP_RUN_IP')
-    RUN_PORT = os.environ.get('APP_RUN_PORT')
+    DOMAIN = os.environ.get('APP_DOMAIN', 'localhost')
+    RUN_IP = os.environ.get('APP_RUN_IP', '0.0.0.0')
+    RUN_PORT = os.environ.get('APP_RUN_PORT', 3000)
     ERROR_CODES = {
                     "999" : "UNKNOWN_ERROR",
                     "101" : "SIGNIN_USER_NOT_FOUND",

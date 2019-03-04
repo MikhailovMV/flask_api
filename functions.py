@@ -107,6 +107,7 @@ def validate_aliases_array(aliases_array):
 	return True
 
 def verify_on_valid(val, type_var = 0):
+	return val
 	types = { 0 : "string", 1 : "number" }
 	if val == "":
 		raise Exception("120")
