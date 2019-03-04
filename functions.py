@@ -39,7 +39,7 @@ def password_encode(password):
 	return hashlib.md5(password.encode('utf-8')).hexdigest()
 
 def get_user_by_token(token):
-	try: 	
+	try:
 		jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
 		if 'id' in jwt_auth :
 			user = User.query.get(jwt_auth['id'])
@@ -50,33 +50,33 @@ def get_user_by_token(token):
 def auth_token():
 	user = None
 	if request.headers.get('token') is not None:
-		user = get_user_by_token(request.headers.get('token'))	
+		user = get_user_by_token(request.headers.get('token'))
 	elif 'token' in request.cookies:
-		user = get_user_by_token(request.cookies['token'])	
+		user = get_user_by_token(request.cookies['token'])
 	elif 'token' in request.data :
-		user = get_user_by_token(request.data['token'])	
+		user = get_user_by_token(request.data['token'])
 	return user
 
 def result_response(result, error, token = None, logout = False):
 	if error is None :
-		Response = { 
-					"success": True, 
+		Response = {
+					"success": True,
 					"result": result
-					}  
+					}
 	else :
-		Response = { 
-					"success": False, 
-					"result": result, 
+		Response = {
+					"success": False,
+					"result": result,
 					"error": { "error_code": error,
   								"error_text": app.config['ERROR_CODES'][str(error)],
   							}
 					}
-	Response = make_response(Response)	
+	Response = make_response(Response)
 	if token is not None and logout == False :
 		Response.set_cookie('token', token)
 	elif logout == True:
-		Response.delete_cookie('token')	
-	return Response  	
+		Response.delete_cookie('token')
+	return Response
 
 def get_token_from_data(id, email):
 	return jwt.encode({'id': id, 'email': email}, app.config['JWT_SECRET_KEY'], algorithm='HS256').decode('utf-8')
@@ -107,6 +107,7 @@ def validate_aliases_array(aliases_array):
 	return True
 
 def verify_on_valid(val, type_var = 0):
+	return val
 	types = { 0 : "string", 1 : "number" }
 	if val == "":
 		raise Exception("120")
