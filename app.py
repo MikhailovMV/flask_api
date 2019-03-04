@@ -219,38 +219,25 @@ def addproduct():
 																users_id = auth_user.id)
 							db.session.add(product_settings)
 							db.session.commit()
-
 							product = Product.query.get(product.id)
-
-							query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
-							authors = db.engine.execute(query)
-							authors_data=authors.fetchall()
-							
-							query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) '
-							organizations = db.engine.execute(query)
-							organizations_data=organizations.fetchall()
-
-							query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
-							references = db.engine.execute(query)
-							references_data=references.fetchall()
-
-
-							
+							count_authors = count_authors_by_product_id(product.id)
+							count_organizations = count_organizations_by_product_id(product.id)
+							count_references = count_references_by_product_id(product.id)
 							result = { "id" : product.id, 
 													"enabled" : product.enabled, 
 													"title" : product.title, 
 													"aliases" : product.aliases,
 													"links" : product.links,
 													"scientists": {
-														"total": authors_data[0]["count"],
+														"total": count_authors,
 														"new": 0
 													  },
 													  "organizations": {
-														"total": organizations_data[0]["count"],
+														"total": count_organizations,
 														"new": 0
 													  },
 													  "references": {
-														"total": references_data[0]["count"],
+														"total": count_references,
 														"new": 0
 													  },
 													"content_setting": {
@@ -308,33 +295,25 @@ def editproduct():
 							db.session.commit()
 							product = Product.query.get(int(request_content['id'])) 
 							product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
-							query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
-							authors = db.engine.execute(query)
-							authors_data=authors.fetchall()
+							count_authors = count_authors_by_product_id(product.id)
+							count_organizations = count_organizations_by_product_id(product.id)
+							count_references = count_references_by_product_id(product.id)
 							
-							query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')) '
-							organizations = db.engine.execute(query)
-							organizations_data=organizations.fetchall()
-
-							query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
-							references = db.engine.execute(query)
-							references_data=references.fetchall()
-
 							result = { "id" : product.id, 
 													"enabled" : product.enabled, 
 													"title" : product.title, 
 													"aliases" : product.aliases,
 													"links" : product.links,
 													"scientists": {
-														"total": authors_data[0]["count"],
+														"total": count_authors,
 														"new": 0
 													  },
 													  "organizations": {
-														"total": organizations_data[0]["count"],
+														"total": count_organizations,
 														"new": 0
 													  },
 													  "references": {
-														"total": references_data[0]["count"],
+														"total": count_references,
 														"new": 0
 													  },
 													"content_setting": {
@@ -433,7 +412,6 @@ def generate_mailing_list():
 	csv = ""
 	error = None
 	try:	
-		#query = "SELECT ma.id, ma.first_name, ma.last_name, ma.email, false as is_new, ma.cited as cited_by, MIN(formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id WHERE ma.id IN (SELECT UNNEST(authors) FROM merged_data ) AND ma.id IN ("+",".join(request_content['ids'])+")  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
 		query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
 		authors = db.engine.execute(query)
 		data=authors.fetchall()

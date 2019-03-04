@@ -114,3 +114,31 @@ def verify_on_valid(val, type_var = 0):
 		if not val.isnumeric() :
 			raise Exception("109")
 	return val
+
+
+
+#===========================SQL=========================
+
+def count_authors_by_product_id(product_id):
+    query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product_id) +" ) "
+    authors = db.engine.execute(query)
+    authors_data=authors.fetchall()
+    return authors_data[0]['count']
+
+def count_organizations_by_product_id(product_id):
+	query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')) '
+	organizations = db.engine.execute(query)
+	organizations_data=organizations.fetchall()
+	return organizations_data[0]["count"]
+
+def count_references_by_product_id(product_id):
+	query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')'
+	references = db.engine.execute(query)
+	references_data=references.fetchall()
+	return references_data[0]["count"]
+
+
+
+
+
+
