@@ -1,8 +1,9 @@
 # coding: utf-8
-from tomograph_db_models import db
+from tomograph_db_models import db, DictableModel
 import datetime
 from sqlalchemy.dialects.postgresql import DOUBLE_PRECISION
 from sqlalchemy import inspect
+
 
 class CountryInfo(db.Model):
     __tablename__ = 'countryinfo'
@@ -92,6 +93,8 @@ class PmcAuthor(db.Model):
     name = db.Column(db.Text, nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     email = db.Column(db.Text)
+    phone = db.Column(db.Text)
+    fax = db.Column(db.Text)
 
 
 class PmcAuthorNote(db.Model):
@@ -395,6 +398,27 @@ class SemanticScholarEntity(db.Model):
     slug = db.Column(db.Text, nullable=False)
 
 
+GeocodingResultsId = db.Sequence('geocoding_results_id_seq', start=1)
+
+
+class GeocodingResults(db.Model):
+    __tablename__ = 'geocoding_results'
+
+    id = db.Column(db.Integer, GeocodingResultsId, primary_key=True, autoincrement=True)
+    query = db.Column(db.Text, index=True, nullable=False)
+    address_components = db.Column(db.JSON, nullable=False)
+    formatted_address = db.Column(db.Text, nullable=False)
+    geometry = db.Column(db.JSON, nullable=False)
+    place_id = db.Column(db.Text)
+    plus_code = db.Column(db.JSON, nullable=False)
+    types = db.Column(db.ARRAY(db.Text))
+    postal_code = db.Column(db.Text)
+    country = db.Column(db.Text)
+    state = db.Column(db.Text)
+    city = db.Column(db.Text)
+    merged_organization_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
+
+
 # --------------------------------------------------------------------------------------
 # Для API потребуются следующие модели:
 # --------------------------------------------------------------------------------------
@@ -412,6 +436,9 @@ class MergedAuthor(db.Model):
     cited = db.Column(db.Integer, nullable=False)
     email = db.Column(db.Text, nullable=True)
     email_variants = db.Column(db.JSON, nullable=True)
+    fax = db.Column(db.Text, nullable=True)
+    phone = db.Column(db.Text, nullable=True)
+    dirty_email = db.Column(db.Boolean, nullable=False, default=True)
 
     scholar_id = db.Column(db.ForeignKey('scholar_authors.id'))
     semantic_scholar_id = db.Column(db.ForeignKey('semantic_scholar_authors.id'))
@@ -545,7 +572,7 @@ class Plan(db.Model):
 ProductId = db.Sequence('products_id_seq', start=1)
 
 
-class Product(db.Model):
+class Product(db.Model, DictableModel):
     __tablename__ = 'products'
 
     id = db.Column(db.Integer, ProductId, primary_key=True, autoincrement=True)
@@ -557,10 +584,9 @@ class Product(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=True, onupdate=datetime.datetime.utcnow)
     status = db.Column(db.Boolean, nullable=False, index=True)
-    
+
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
-    def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+
 
 class ProductResults(db.Model):
     __tablename__ = 'product_results'
@@ -571,7 +597,7 @@ class ProductResults(db.Model):
     enabled = db.Column(db.Boolean, nullable=False, index=True)
 
 
-class ProductsSetting(db.Model):
+class ProductsSetting(db.Model, DictableModel):
     __tablename__ = 'products_settings'
 
     products_id = db.Column(db.ForeignKey('products.id'), primary_key=True, nullable=False)
@@ -585,13 +611,12 @@ class ProductsSetting(db.Model):
     products = db.relationship('Product', primaryjoin='ProductsSetting.products_id == Product.id',
                                backref='products_settings')
     users = db.relationship('User', primaryjoin='ProductsSetting.users_id == User.id', backref='products_settings')
-    def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+
 
 UserId = db.Sequence('users_id_seq', start=1)
 
 
-class User(db.Model):
+class User(db.Model, DictableModel):
     __tablename__ = 'users'
     __table_args__ = (
         db.Index('users_idx_1', 'email', 'password'),
@@ -609,18 +634,13 @@ class User(db.Model):
     notifications = db.Column(db.Integer, nullable=False)
 
     plans = db.relationship('Plan', primaryjoin='User.plans_id == Plan.id', backref='users')
-    def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
 
 
-class WidgetDesign(db.Model):
+class WidgetDesign(db.Model, DictableModel):
     __tablename__ = 'widget_design'
 
     users_id = db.Column(db.ForeignKey('users.id'), primary_key=True)
     color = db.Column(db.Text, nullable=False)
     headline = db.Column(db.JSON, nullable=False)
     text = db.Column(db.JSON, nullable=False)
-    def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
-
-    
+    content_settings = db.Column(db.JSON, nullable=False)
