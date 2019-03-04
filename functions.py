@@ -28,7 +28,7 @@ def send_mail( dest_email, subject, email_text):
 	email = app.config['EMAIL_FROM']
 	password = app.config['PASSWORD_EMAIL_FROM']
 	message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email, dest_email, subject, email_text)
-	server = smtp.SMTP_SSL('smtp.yandex.com')
+	server = smtp.SMTP_SSL(app.config['SMTP_SERVER'])
 	server.set_debuglevel(1)
 	server.ehlo(email)
 	server.login(email, password)
@@ -57,7 +57,7 @@ def auth_token():
 		user = get_user_by_token(request.data['token'])	
 	return user
 
-def result_response(result, error, token = None):
+def result_response(result, error, token = None, logout = False):
 	if error is None :
 		Response = { 
 					"success": True, 
@@ -72,8 +72,10 @@ def result_response(result, error, token = None):
   							}
 					}
 	Response = make_response(Response)	
-	if token is not None :
+	if token is not None and logout == False :
 		Response.set_cookie('token', token)
+	elif logout == True:
+		Response.delete_cookie('token')	
 	return Response  	
 
 def get_token_from_data(id, email):
@@ -107,8 +109,36 @@ def validate_aliases_array(aliases_array):
 def verify_on_valid(val, type_var = 0):
 	types = { 0 : "string", 1 : "number" }
 	if val == "":
-		raise Exception("120", "EMPTY_STRING_SENDED")
+		raise Exception("120")
 	if type_var == 1:
 		if not val.isnumeric() :
-			raise Exception("109", "LITERAL_IN_NUMBER_VALUE")
+			raise Exception("109")
 	return val
+
+
+
+#===========================SQL=========================
+
+def count_authors_by_product_id(product_id):
+    query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product_id) +" ) "
+    authors = db.engine.execute(query)
+    authors_data=authors.fetchall()
+    return authors_data[0]['count']
+
+def count_organizations_by_product_id(product_id):
+	query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')) '
+	organizations = db.engine.execute(query)
+	organizations_data=organizations.fetchall()
+	return organizations_data[0]["count"]
+
+def count_references_by_product_id(product_id):
+	query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')'
+	references = db.engine.execute(query)
+	references_data=references.fetchall()
+	return references_data[0]["count"]
+
+
+
+
+
+

@@ -18,6 +18,7 @@ class Config(object):
     JWT_SECRET_KEY = os.environ.get('APP_JWT_SECRET_KEY')
     EMAIL_FROM = os.environ.get('APP_EMAIL_FROM')
     PASSWORD_EMAIL_FROM = os.environ.get('APP_PASSWORD_EMAIL_FROM')
+    SMTP_SERVER =  os.environ.get('APP_SMTP_SERVER')
     IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS')
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"

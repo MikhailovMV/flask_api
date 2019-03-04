@@ -622,3 +622,5 @@ class WidgetDesign(db.Model):
     text = db.Column(db.JSON, nullable=False)
     def toDict(self):
         return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+
+    
