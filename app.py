@@ -801,11 +801,11 @@ def products_list():
 			if request_content['sort']['field'] == 'title' :
 				products = sorted( products, key=lambda k: k['title'], reverse = sort_order[request_content['sort']['order']])
 			if request_content['sort']['field'] == 'enabled' :
-				products = sorted( products, key=lambda k: k["enabled"], reverse = True)
+				products = sorted( products, key=lambda k: k["enabled"], reverse = sort_order[request_content['sort']['order']])
 			if request_content['sort']['field'] == 'scientists.total' :
-				products = sorted( products, key=lambda k: k["scientists"]["total"], reverse = True)
+				products = sorted( products, key=lambda k: k["scientists"]["total"], reverse = sort_order[request_content['sort']['order']])
 			if request_content['sort']['field'] == 'references.total' :	
-				products = sorted( products, key=lambda k: k["references"]["total"], reverse = True)
+				products = sorted( products, key=lambda k: k["references"]["total"], reverse = sort_order[request_content['sort']['order']])
 			result = products
 			error = None			
 		else:
@@ -1020,7 +1020,12 @@ def product_end_users_scientists_list():
 	request_content = request.get_json(silent=True)
 	request_content['page'] = int(request_content['page']) - 1
 	sort_field = request_content["sort"]["field"]
+	sort_in_array = None
+	if sort_field == 'co_author' or sort_field == 'corr_author':
+		sort_field = 'id'
+		sort_in_array = request_content["sort"]["field"]
 	sort_order_arr = {"1" : "ASC", "2" : "DESC"}
+	sort_order_int = {1 : True, 2 : False}
 	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
 	try:
 		if auth_user is not None : 
@@ -1059,13 +1064,23 @@ def product_end_users_scientists_list():
 												'corr_author': corr_val,
 												'co_author': co_val
 												})
-				page = request_content['page'] + 1 
-				result = {
-						"items": end_users_scientists,
-						"total": authors_data[0]["count"],
-						"items_per_page": int(request_content['items_per_page']), 
-						"page" : page
-					}
+			
+			if sort_in_array == 'corr_author' :
+				#print ("================1")
+				end_users_scientists = sorted( end_users_scientists, key=lambda k: k['corr_author'], reverse = sort_order_int[request_content['sort']['order']])
+			if sort_in_array == 'co_author' :
+				#print ("================2")
+				end_users_scientists = sorted( end_users_scientists, key=lambda k: k['co_author'], reverse = sort_order_int[request_content['sort']['order']])
+			#print ("================3")
+			#print (sort_in_array)
+			#print(sort_order_int[request_content['sort']['order']])
+			page = request_content['page'] + 1 
+			result = {
+					"items": end_users_scientists,
+					"total": authors_data[0]["count"],
+					"items_per_page": int(request_content['items_per_page']), 
+					"page" : page
+				}
 									
 			error = None
 		else: 
