@@ -727,8 +727,10 @@ def apply_to_all_widget_design():
 def products_list():
 	auth_user = auth_token()
 	result = None
-	sort_order = {"1" : "ASC", "2" : "DESC"}
+	sort_order = {1 : True, 2 : False}
 	request_content = request.get_json(silent=True)
+	request_content['items_per_page'] = 100
+	request_content['page'] = 0
 	products = []
 	if 'query' in request_content :
 		if request_content['query'] is not None:
@@ -740,7 +742,7 @@ def products_list():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " AND status = True ORDER BY " + request_content['sort']['field'] + " " + sort_order[str(request_content['sort']['order'])] # + " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " AND status = True  " +  " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
 			data = db.engine.execute(query)
 			products = []
 			for product in data:
@@ -796,12 +798,20 @@ def products_list():
 								}
 							  }
 								})
+			if request_content['sort']['field'] == 'title' :
+				products = sorted( products, key=lambda k: k['title'], reverse = sort_order[request_content['sort']['order']])
+			if request_content['sort']['field'] == 'enabled' :
+				products = sorted( products, key=lambda k: k["enabled"], reverse = True)
+			if request_content['sort']['field'] == 'scientists.total' :
+				products = sorted( products, key=lambda k: k["scientists"]["total"], reverse = True)
+			if request_content['sort']['field'] == 'references.total' :	
+				products = sorted( products, key=lambda k: k["references"]["total"], reverse = True)
 			result = products
 			error = None			
 		else:
 			error = 111
-	except KeyError as e:
-			error = 121		
+	#except KeyError as e:
+	#		error = 121		
 	except Exception as e:
 		if e in app.config['ERROR_CODES']:
 			error = e
