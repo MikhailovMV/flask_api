@@ -93,12 +93,12 @@ def registration():
 			if user is None	:
 				if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email']):
 					if len(request_content['password']) >= 6:
-						user = User(company = verify_on_valid(request_content['company']), email = verify_on_valid(request_content['email']), password = password_encode(request_content['password']), notifications = 1)
+						user = User(company = verify_on_valid(request_content['company']), email = verify_on_valid(request_content['email']), password = password_encode(request_content['password']), notifications = 1, plans_id = 1)
 						db.session.add(user)
 						db.session.commit()
 						token = get_token_from_data(user.id, user.email)
 						result = {}
-						wd = WidgetDesign( users_id = user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] )
+						wd = WidgetDesign( users_id = user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'], content_settings = app.config['DEFAULT_WIDGET_CONTENT_SETTINGS'] )
 						db.session.add(wd)
 						db.session.commit()
 						result = {}
@@ -486,23 +486,23 @@ def content_settings():
 			db.session.add(PS)
 			db.session.commit()	
 		if PS is not None :					    	
-			if request_content['ContentSettings']['end_users_enabled'] == True :
+			if request_content['end_users_enabled'] == True :
 				PS.end_users_enabled  = True 
 			else:
 				PS.end_users_enabled  = False
-			if request_content['ContentSettings']['end_users_options']['scientists'] == True :
+			if request_content['end_users_options']['scientists'] == True :
 				PS.end_users_scientists = True
 			else:
 				PS.end_users_scientists  = False
-			if request_content['ContentSettings']['end_users_options']['organizations'] == True :
+			if request_content['end_users_options']['organizations'] == True :
 				PS.end_users_organizations = True
 			else:
 				PS.end_users_organizations  = False
-			if request_content['ContentSettings']['references_enabled'] == True :
+			if request_content['references_enabled'] == True :
 				PS.references_enabled = True
 			else:
 				PS.references_enabled  = False
-			if request_content['ContentSettings']['references_options']['images'] == True :
+			if request_content['references_options']['images'] == True :
 				PS.references_images = True
 			else:
 				PS.references_images  = False		
@@ -965,7 +965,7 @@ def product():
 									"total": references_data[0]["count"],
 									"new": 0
 								  },
-								"content_setting": {
+								"content_settings": {
 								"end_users_enabled": product_settings.end_users_enabled,
 								"end_users_options": {
 								  "scientists": product_settings.end_users_scientists,
