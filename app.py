@@ -540,7 +540,7 @@ def settings():
 
 			result = {"plans_id" : auth_user.plans_id,
 						"user_discount": auth_user.user_discount,
-						"notifications": auth_user.notifications,
+						"notification_frequency": auth_user.notifications,
 						"company": auth_user.company }
 			error = None				
 		else:
@@ -565,8 +565,9 @@ def save_settings():
 			db.session.merge(user)
 			db.session.flush()
 			db.session.commit()
-			result = True
-			error = None				
+			result = {"company":user.company,"notification_frequency":user.notifications}		
+			error = None
+
 		else:
 			error = 111	
 	except KeyError:
@@ -743,7 +744,7 @@ def products_list():
 	try:
 		user = auth_user
 		if  user is not None:
-			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " ORDER BY " + request_content['sort']['field'] + " " + sort_order[str(request_content['sort']['order'])] # + " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
+			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " AND status = True ORDER BY " + request_content['sort']['field'] + " " + sort_order[str(request_content['sort']['order'])] # + " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
 			data = db.engine.execute(query)
 			products = []
 			for product in data:
