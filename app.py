@@ -429,7 +429,7 @@ def generate_mailing_list():
 	csv = ""
 	error = None
 	try:	
-		query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[request_content['mailingListSortOrder']] +" ASC"
+		query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(str(x) for x in request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[str(request_content['sort'])] +" ASC"
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
 		if (request_content['fields']['date'] == True):  
@@ -456,6 +456,7 @@ def generate_mailing_list():
 			if (request_content['fields']['mailing_address'] == True):  
 				csv += str(val['postal_address'])  +";"
 			csv += "\r\n"	
+		result = csv
 	except KeyError:
 			error = 121		
 	except Exception as e:	
@@ -464,14 +465,7 @@ def generate_mailing_list():
 		else:
 			error = 999
 		app.logger.info('%s', e)		
-	if (error is not None) :
-		Response = make_response(error)    								   
-	else:
-		Response = make_response(csv)   
-	Response.headers['Content-Type'] = 'text/csv; charset=utf-8'            
-	Response.headers['Content-Disposition:'] = 'attachment; filename=mailing_list.csv'   
-	Response.headers['Pragma'] = 'no-cache'   
-	return Response
+	return result_response(result, error)
 
 
 @app.route('/content_settings', methods=['POST'])
@@ -588,8 +582,8 @@ def change_password():
 	request_content = request.get_json(silent=True)
 	try:
 		user = auth_user
-		if  user.password == hashlib.md5(verify_on_valid(request_content['old_password'])).hexdigest():			
-			user.password = hashlib.md5(verify_on_valid(request_content['new_password'])).hexdigest()			
+		if  user.password == password_encode(request_content['old_password']):			
+			user.password = password_encode(request_content['new_password'])
 			db.session.merge(user)
 			db.session.flush()
 			db.session.commit()
@@ -614,6 +608,8 @@ def widget_design():
 	request_content = request.get_json(silent=True)
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
+		#db.session.delete(wd)
+		#db.session.commit()	
 		if  wd is None:
 			wd = WidgetDesign( users_id = auth_user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] , content_settings = app.config['DEFAULT_WIDGET_CONTENT_SETTINGS'])
 			db.session.add(wd)
@@ -693,7 +689,7 @@ def apply_to_all_widget_design():
 					val.references_enabled = True
 				else:
 					val.references_enabled  = False
-				if request_content['ContentSettings']['references_options']['images'] == True :
+				if request_content['content']['references_options']['images'] == True :
 					val.references_images = True
 				else:
 					val.references_images  = False		
