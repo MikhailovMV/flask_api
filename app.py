@@ -614,11 +614,13 @@ def widget_design():
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 		if  wd is None:
-			wd = WidgetDesign( users_id = auth_user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] )
+			wd = WidgetDesign( users_id = auth_user.id, color = app.config['DEFAULT_WIDGET_COLOR'], headline = app.config['DEFAULT_WIDGET_HEADLINE'], text = app.config['DEFAULT_WIDGET_TEXT'] , content_settings = app.config['DEFAULT_WIDGET_CONTENT_SETTINGS'])
 			db.session.add(wd)
 			db.session.commit()		
 		result = wd.toDict()
 		del result['users_id']
+		result['content'] = result['content_settings']
+		del result['content_settings']
 		error = None				
 	except KeyError:
 			error = 121		
@@ -639,14 +641,18 @@ def save_widget_design():
 	try:
 		wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 		if  wd is not None:			
-			wd.color = verify_on_valid(request_content['color'])
-			wd.headline = verify_on_valid(request_content['headline'])
-			wd.text = verify_on_valid(request_content['text'])
+			wd.color = request_content['color']
+			wd.headline = request_content['headline']
+			wd.text = request_content['text']
+			wd.content_settings = request_content['content']
 			db.session.merge(wd)
 			db.session.flush()
 			db.session.commit()
-			result = True
-			error = None		
+			result = wd.toDict()
+			del result['users_id']
+			result['content'] = result['content_settings']
+			del result['content_settings']
+			error = None			
 		else:
 			error = 118
 	except KeyError:
@@ -670,19 +676,19 @@ def apply_to_all_widget_design():
 		if  user is not None:
 			PS_array = ProductsSetting.query.filter_by(users_id = user.id)
 			for val in PS_array:
-				if request_content['ContentSettings']['end_users_enabled'] == True :
+				if request_content['content']['end_users_enabled'] == True :
 					val.end_users_enabled  = True 
 				else:
 					val.end_users_enabled  = False
-				if request_content['ContentSettings']['end_users_options']['scientists'] == True :
+				if request_content['content']['end_users_options']['scientists'] == True :
 					val.end_users_scientists = True
 				else:
 					val.end_users_scientists  = False
-				if request_content['ContentSettings']['end_users_options']['organizations'] == True :
+				if request_content['content']['end_users_options']['organizations'] == True :
 					val.end_users_organizations = True
 				else:
 					val.end_users_organizations  = False
-				if request_content['ContentSettings']['references_enabled'] == True :
+				if request_content['content']['references_enabled'] == True :
 					val.references_enabled = True
 				else:
 					val.references_enabled  = False
@@ -695,16 +701,18 @@ def apply_to_all_widget_design():
 				db.session.commit()
 			wd = WidgetDesign.query.filter_by(users_id = auth_user.id).first()
 			if  wd is not None:			
-				wd.color = verify_on_valid(request_content['color'])
-				wd.headline = verify_on_valid(request_content['headline'])
-				wd.text = verify_on_valid(request_content['text'])
+				wd.color = request_content['color']
+				wd.headline = request_content['headline']
+				wd.text = request_content['text']
+				wd.content_settings = request_content['content']
 				db.session.merge(wd)
 				db.session.flush()
 				db.session.commit()
-				result = True
-				error = None		
-			else:
-				error = 118		
+				result = wd.toDict()
+				del result['users_id']
+				result['content'] = result['content_settings']
+				del result['content_settings']	
+				error = None	
 		else:
 			error = 111	
 	except KeyError:

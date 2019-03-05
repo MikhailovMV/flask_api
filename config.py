@@ -51,8 +51,19 @@ class Config(object):
                     "301" : "RESET_PASSWORD_EMAIL_NOT_FOUND"
                   }
     DEFAULT_WIDGET_COLOR = "#135CE1"              
-    DEFAULT_WIDGET_HEADLINE = {"font-family": "Abel", "font-size": 14, "font-weight": "bold"}
-    DEFAULT_WIDGET_TEXT = {"font-family": "Abel", "font-size": 12, "font-weight": "regular"}
+    DEFAULT_WIDGET_HEADLINE = {"font": "Abel", "size": 14, "weight": 3}
+    DEFAULT_WIDGET_TEXT = {"font": "Abel", "size": 12, "weight": 1}
+    DEFAULT_WIDGET_CONTENT_SETTINGS = {
+                                      "end_users_enabled": True,
+                                      "end_users_options": {
+                                        "scientists": True,
+                                        "organizations": True
+                                      },
+                                      "references_enabled": True,
+                                      "references_options": {
+                                        "images": True
+                                      }
+                                    }
 
 
 

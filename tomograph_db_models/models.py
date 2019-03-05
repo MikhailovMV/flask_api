@@ -612,6 +612,9 @@ class ProductsSetting(db.Model, DictableModel):
                                backref='products_settings')
     users = db.relationship('User', primaryjoin='ProductsSetting.users_id == User.id', backref='products_settings')
 
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+
 
 UserId = db.Sequence('users_id_seq', start=1)
 
@@ -633,6 +636,9 @@ class User(db.Model, DictableModel):
     user_discount = db.Column(db.Integer)
     notifications = db.Column(db.Integer, nullable=False)
 
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+
     plans = db.relationship('Plan', primaryjoin='User.plans_id == Plan.id', backref='users')
 
 
@@ -644,3 +650,7 @@ class WidgetDesign(db.Model, DictableModel):
     headline = db.Column(db.JSON, nullable=False)
     text = db.Column(db.JSON, nullable=False)
     content_settings = db.Column(db.JSON, nullable=False)
+
+    def toDict(self):
+        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+
