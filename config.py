@@ -44,6 +44,7 @@ class Config(object):
                     "119" : "LIMIT_PRODUCTS_ON_PLAN",
                     "120" : "EMPTY_STRING_SENDED",
                     "121" : "NO_KEY_FOR_ONE_OR_MORE_JSON_VALUE_IN_REQUEST",
+                    "122" : "NO_PLAN_SELECTED",
                     "201" : "REGISTER_USER_EXISTS",
                     "202" : "REGISTER_BAD_EMAIL",
                     "203" : "REGISTER_WEAK_PASSWORD",
