@@ -144,8 +144,27 @@ def count_references_by_product_id(product_id):
 	references_data=references.fetchall()
 	return references_data[0]["count"]
 
+def get_array_of_corrs_id(product_id):
+	query = "SELECT corrs.corr, corrs.count FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product_id)+" GROUP BY corr) AS corrs GROUP BY corrs.corr, corrs.count" 
+	corrs = db.engine.execute(query)
+	corrs=references.fetchall()
+	corrs_result = {}
+	for val in corrs:
+		corrs_result[val.corr] = val.count
+	return corrs_result
 
+def get_array_of_co_id(product_id):
+	query_co = "SELECT  ma.id as maid, count(md.id) AS count FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product.id, 1)+") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product.id)+")  GROUP BY maid"
+	co = db.engine.execute(query_co)
+	co_arr=co.fetchall()
+	co_result = {}
+	for val in corrs:
+		co_result[val.maid] = val.count
+	return co_result
 
-
-
+def return_val_from_array(id, array):
+	if id in array:
+		return array[id]
+	else:
+		return 0
 
