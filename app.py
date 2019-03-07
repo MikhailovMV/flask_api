@@ -1145,28 +1145,33 @@ def organization_scientists_list():
 	result = None
 	request_content = request.get_json(silent=True)
 	request_content['page'] = int(request_content['page']) - 1
+	sort_field = request_content["sort"]["field"]
+	sort_order_arr = {"1" : "ASC", "2" : "DESC"}
+	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
 	try:
 		if auth_user is not None : 
-			query = 'SELECT * FROM merged_authors WHERE id IN (SELECT  mdao.author_id as scientists_ids FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(verify_on_valid(request_content['product_id'], 1)) +')) AND organization_id = '+ str(verify_on_valid(request_content['organization_id'], 1)) +') LIMIT ' + str(verify_on_valid(request_content['items_per_page'], 1))+ ' OFFSET ' + str(int(verify_on_valid(request_content['page'], 1)) * int(verify_on_valid(request_content['items_per_page'], 1)))
-			org_scient = db.engine.execute(query)
-			data = org_scient.fetchall()
+			
+
+			data = scientists_in_organization_function(verify_on_valid(request_content['product_id'], 1), verify_on_valid(request_content['organization_id'], 1), sort_field , sort_order , request_content['items_per_page'], request_content['page'] )
+			scientist_count = scientists_in_organization_function_count(request_content['product_id'], request_content['organization_id'])
 			org_scient_list = []
 			for val in data:
-				org_scient_list.append({ "first_name" : val.first_name,
-										"last_name" : val.last_name,
-										"cited" : val.cited,
-										"email" : val.email,
-										"email_variants" : val.email_variants,
-										"scholar_id" : val.scholar_id,
-										"semantic_scholar_id" : val.semantic_scholar_id,
-										"pubmed_id" : val.pubmed_id,
-										"pmc_id" : val.pmc_id,
-										"scopus_id" : val.scopus_id
-									})
+				org_scient_list.append({'id': val.id,
+												'first_name': val.first_name,
+												'last_name': val.last_name,	
+												'email': val.email,
+												'is_new': val.is_new,
+												'cited_by': val.cited_by,
+												'postal_address': val.postal_address,
+												'date': val.date,
+												'organizations_ids': val.organizations_ids,
+												'corr_author': val.corr_author,
+												'co_author': val.co_author
+												})
 			page = request_content['page'] + 1 
 			result = {
 					"items": org_scient_list,
-					"total": len(data),
+					"total": scientist_count,
 					"items_per_page": int(request_content['items_per_page']), 
 					"page" : page
 				} 
