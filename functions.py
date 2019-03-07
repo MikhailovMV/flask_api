@@ -126,17 +126,32 @@ def verify_on_valid(val, type_var = 0):
 
 #===========================SQL=========================
 
+def organizations_function_count(product_id):
+	query = "SELECT count (*) FROM merged_organizations as mo LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id LEFT JOIN merged_authors AS ma  ON  ma.id = mdao.author_id LEFT JOIN merged_data AS md ON mdao.data_id = md.id LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id WHERE pr.products_id =  "+str(product_id)+" GROUP BY mo.id"
+	organizations = db.engine.execute(query)
+	organizations_data=organizations.fetchall()
+	return len(organizations_data)
+
+
+def organizations_function(product_id, sort_field , sort_order , items_per_page, page):
+	query = "SELECT mo.id as id, mo.organization as title, mo.raw_text as address, count(ma.id) as scientists_count FROM merged_organizations as mo LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id LEFT JOIN merged_authors AS ma  ON  ma.id = mdao.author_id LEFT JOIN merged_data AS md ON mdao.data_id = md.id LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id WHERE pr.products_id =  "+str(product_id)+" GROUP BY mo.id  ORDER BY "+sort_field+" "+sort_order+" LIMIT " + str(items_per_page)+ " OFFSET " + str(int(page) * int(items_per_page))
+	organizations = db.engine.execute(query)
+	data=organizations.fetchall()	
+	return data
+
+
+
+
+
+
+
 def count_authors_by_product_id(product_id):
     query = "SELECT DISTINCT count(ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product_id) +" ) "
     authors = db.engine.execute(query)
     authors_data=authors.fetchall()
     return authors_data[0]['count']
 
-def count_organizations_by_product_id(product_id):
-	query = 'SELECT DISTINCT count(mo.organization) as count FROM "merged_organizations" AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')) '
-	organizations = db.engine.execute(query)
-	organizations_data=organizations.fetchall()
-	return organizations_data[0]["count"]
+
 
 def count_references_by_product_id(product_id):
 	query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')'
@@ -146,19 +161,19 @@ def count_references_by_product_id(product_id):
 
 def get_array_of_corrs_id(product_id):
 	query = "SELECT corrs.corr, corrs.count FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product_id)+" GROUP BY corr) AS corrs GROUP BY corrs.corr, corrs.count" 
-	corrs = db.engine.execute(query)
-	corrs=references.fetchall()
+	corrs_query = db.engine.execute(query)
+	corrs=corrs_query.fetchall()
 	corrs_result = {}
 	for val in corrs:
 		corrs_result[val.corr] = val.count
 	return corrs_result
 
-def get_array_of_co_id(product_id):
-	query_co = "SELECT  ma.id as maid, count(md.id) AS count FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product.id, 1)+") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product.id)+")  GROUP BY maid"
+def get_array_of_coauthors_id(product_id):
+	query_co = "SELECT  ma.id as maid, count(md.id) AS count FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product_id)+") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(product_id)+")  GROUP BY maid"
 	co = db.engine.execute(query_co)
 	co_arr=co.fetchall()
 	co_result = {}
-	for val in corrs:
+	for val in co_arr:
 		co_result[val.maid] = val.count
 	return co_result
 
@@ -167,4 +182,53 @@ def return_val_from_array(id, array):
 		return array[id]
 	else:
 		return 0
+
+sort_order_array = {1 : "ASC", 2 : "DESC"}
+sort_order_reverse = {1 : True, 2 : False}
+def end_users_scientists_function(product_id, items_per_page = 10, page = 0, sort_field = "cited_by", sort_order = 1):
+	if sort_field in {"last_name", "cited_by", "date"}:
+		real_sort_field = sort_field
+	else :
+		real_sort_field = "cited_by"
+	query_all = "SELECT DISTINCT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = "+str(product_id)+" GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY " + real_sort_field + " DESC"
+
+	all_scientist = db.engine.execute(query_all)
+	all_scientist=all_scientist.fetchall()
+
+
+	array_of_corrs = get_array_of_corrs_id(product_id)
+	array_of_coauthors = get_array_of_coauthors_id(product_id)
+
+	query_organizations = "SELECT DISTINCT ma.id FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = "+str(product_id)+" GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ORDER BY " + real_sort_field + " DESC"
+
+	organizations = db.engine.execute(query_organizations)
+	organizations=organizations.fetchall()
+
+	organizations_arr = {}
+	for val in organizations:
+		organizations_arr[val.maid] = {"moid":  val.moid,
+										"postal_address": val.postal_address}
+
+	all_scientists = []
+	for val in all_scientist:
+		all_scientists.append({'id': val.id,
+							'first_name': val.first_name,
+							'last_name': val.last_name,	
+							'email': val.email,
+							'is_new': val.is_new,
+							'cited_by': val.cited_by,
+							#'postal_address': val.postal_address,
+							'date': val.date,
+							#'organization_ids': val.organizations_ids,
+							'corr_author': return_val_from_array(val.id, array_of_corrs),
+							'co_author': return_val_from_array(val.id, array_of_coauthors)
+							})
+	result = {}
+
+	if sort_field == 'corr_author' :
+		all_scientists = sorted( all_scientists, key=lambda k: k['corr_author'], reverse = sort_order_reverse[sort_order])
+	elif sort_field == 'co_author' :
+		all_scientists = sorted( all_scientists, key=lambda k: k['co_author'], reverse = sort_order_reverse[sort_order])
+	#print(all_scientists)
+
 
