@@ -429,7 +429,7 @@ def generate_mailing_list():
 	csv = ""
 	error = None
 	try:	
-		query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id IN ("+",".join(str(x) for x in request_content['ids'])+"))  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[str(request_content['sort'])] +" ASC"
+		query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN ("+",".join(str(x) for x in request_content['ids'])+")  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY "+ mailingListSortOrder[str(request_content['sort'])] +" ASC"
 		authors = db.engine.execute(query)
 		data=authors.fetchall()
 		if (request_content['fields']['date'] == True):  
@@ -445,27 +445,34 @@ def generate_mailing_list():
 		csv += "\r\n"		
 		for val in data:
 			if (request_content['fields']['date'] == True):  
-				csv += str(val['date']) + ";"
+				csv += str(val.date) + ";"
 			if (request_content['fields']['name'] == True): 
-				name =  "\"" + val['first_name']  +" "+ val['last_name']  +"\"" + ";"    
+				name =  "\"" + val.first_name  +" "+ val.last_name  +"\"" + ";"    
 				csv = csv + name
 			if (request_content['fields']['email'] == True): 
-				csv += str(val['email'])  + ";"          
+				csv += str(val.email)  + ";"          
 			if (request_content['fields']['citations'] == True):     
-				csv += str(val['cited_by']) +";"       
+				csv += str(val.cited_by) +";"       
 			if (request_content['fields']['mailing_address'] == True):  
-				csv += str(val['postal_address'])  +";"
+				csv += str(val.postal_address)  +";"
 			csv += "\r\n"	
 		result = csv
 	except KeyError:
-			error = 121		
+		error = 121		
 	except Exception as e:	
 		if e in app.config['ERROR_CODES']:
 			error = e
 		else:
-			error = 999
-		app.logger.info('%s', e)		
-	return result_response(result, error)
+			error = 999	
+		app.logger.info('%s', e)	
+	if (error is not None) :
+		Response = make_response(error)    								   
+	else:
+		Response = make_response(csv)   
+	Response.headers['Content-Type'] = 'text/csv; charset=utf-8'            
+	Response.headers['Content-Disposition:'] = 'attachment; filename=mailing_list.csv'   
+	Response.headers['Pragma'] = 'no-cache'   
+	return Response
 
 
 @app.route('/content_settings', methods=['POST'])
