@@ -882,7 +882,7 @@ def product():
 				organizations_count = organizations_function_count(product.id)
 				scientist_count = scientists_function_count(product.id)
 				references_count = references_function_count(product.id)
-				scientists_data = scientists_function(product.id, "last_name" , "ASC" , request_content['items_per_page'], request_content['page'] )
+				scientists_data = scientists_function(product.id, "cited_by" , "DESC" , request_content['items_per_page'], request_content['page'] )
 				
 				end_users_scientists = []
 				for val in scientists_data:
@@ -904,7 +904,7 @@ def product():
 
 
 
-				data_organizations = organizations_function(product.id, "title",  "ASC", request_content['items_per_page'], request_content['page'])
+				data_organizations = organizations_function(product.id, "title",  "DESC", request_content['items_per_page'], request_content['page'])
 
 				end_users_organizations = []
 				for val in data_organizations:
