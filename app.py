@@ -878,17 +878,13 @@ def product():
 										users_id = auth_user.id)	
 					db.session.add(product_settings)
 					db.session.commit()	
-				count_authors = count_authors_by_product_id(product.id)
 				count_organizations = organizations_function_count(product.id)
 				count_references = count_references_by_product_id(product.id)
 				
-				query = "SELECT DISTINCT  ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+str(product.id)+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited,  mo.id ORDER BY cited_by DESC LIMIT " + str(verify_on_valid(request_content['items_per_page'], 1)) + " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
-				authors = db.engine.execute(query)
-				data=authors.fetchall()
-				array_of_corrs = get_array_of_corrs_id(product.id)
-				array_of_co = get_array_of_coauthors_id(product.id)
+				scientists_data = scientists_function(product.id, "last_name" , "ASC" , request_content['items_per_page'], request_content['page'] )
+				scientist_count = scientists_function_count(product.id)
 				end_users_scientists = []
-				for val in data:
+				for val in scientists_data:
 					
 					end_users_scientists.append({'id': val.id,
 													'first_name': val.first_name,
@@ -899,8 +895,8 @@ def product():
 													'postal_address': val.postal_address,
 													'date': val.date,
 													'organization_ids': val.organizations_ids,
-													'corr_author': return_val_from_array(val.id, array_of_corrs),
-													'co_author': return_val_from_array(val.id, array_of_co)
+													'corr_author': val.corr_author,
+													'co_author': val.co_author
 													})
 
 
@@ -946,7 +942,7 @@ def product():
 								'aliases': product.aliases,
 								'links': product.links,
 								"scientists": {
-									"total": count_authors,
+									"total": scientist_count,
 									"new": 0
 								  },
 								  "organizations": {
@@ -971,7 +967,7 @@ def product():
 								}	
 				result['end_users_scientists'] = {"result": {
 														"items": end_users_scientists,
-														"total": count_authors,
+														"total": scientist_count,
 														"items_per_page": request_content['items_per_page'], 
 														"page" : request_content['page']
 														}
@@ -1012,39 +1008,16 @@ def product_end_users_scientists_list():
 	result = None
 	request_content = request.get_json(silent=True)
 	request_content['page'] = int(request_content['page']) - 1
-	sort_field = request_content["sort"]["field"]
-	sort_in_array = None
-	if sort_field == 'co_author' or sort_field == 'corr_author':
-		sort_field = 'id'
-		sort_in_array = request_content["sort"]["field"]
 	sort_order_arr = {"1" : "ASC", "2" : "DESC"}
-	sort_order_int = {1 : True, 2 : False}
 	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
 	try:
 		if auth_user is not None : 
-			query = "SELECT count(DISTINCT ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(verify_on_valid(request_content['product_id'], 1)) +" ) "
-			authors = db.engine.execute(query)
-			authors_data=authors.fetchall()
-
-			query = "SELECT DISTINCT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date, array_agg(mdao.organization_id) as organizations_ids FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+str(verify_on_valid(request_content['product_id'], 1))+" )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address, mo.id ORDER BY "+sort_field+" "+sort_order+" LIMIT " + str(verify_on_valid(request_content['items_per_page'], 1))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(verify_on_valid(request_content['items_per_page'], 1)))
-			authors = db.engine.execute(query)
-			data=authors.fetchall()
+		
+			scientists_data = scientists_function(request_content['product_id'], request_content["sort"]["field"] , sort_order , request_content['items_per_page'], request_content['page'] )
+			scientist_count = scientists_function_count(request_content['product_id'])
 			end_users_scientists = []
-			for val in data:
-				query_corr = "SELECT corrs.count FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(verify_on_valid(request_content['product_id'], 1))+" GROUP BY corr) AS corrs WHERE corr = " + str(val.id)
-				corr = db.engine.execute(query_corr)
-				corr_arr=corr.fetchall()
-				if len(corr_arr) == 0:
-					corr_val = 0
-				else :
-					corr_val = corr_arr[0]['count']
-				query_co = "SELECT  ma.id as maid, count(md.id) AS count FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(verify_on_valid(request_content['product_id'], 1))+") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = "+str(verify_on_valid(request_content['product_id'], 1))+") AND ma.id ="+str(val.id)+" GROUP BY maid"
-				co = db.engine.execute(query_co)
-				co_arr=co.fetchall()
-				if len(co_arr) == 0:
-					co_val = 0
-				else :
-					co_val = co_arr[0]['count']
+			for val in scientists_data:
+				
 				end_users_scientists.append({'id': val.id,
 												'first_name': val.first_name,
 												'last_name': val.last_name,	
@@ -1054,23 +1027,15 @@ def product_end_users_scientists_list():
 												'postal_address': val.postal_address,
 												'date': val.date,
 												'organizations_ids': val.organizations_ids,
-												'corr_author': corr_val,
-												'co_author': co_val
+												'corr_author': val.corr_author,
+												'co_author': val.co_author
 												})
 			
-			if sort_in_array == 'corr_author' :
-				#print ("================1")
-				end_users_scientists = sorted( end_users_scientists, key=lambda k: k['corr_author'], reverse = sort_order_int[request_content['sort']['order']])
-			if sort_in_array == 'co_author' :
-				#print ("================2")
-				end_users_scientists = sorted( end_users_scientists, key=lambda k: k['co_author'], reverse = sort_order_int[request_content['sort']['order']])
-			#print ("================3")
-			#print (sort_in_array)
-			#print(sort_order_int[request_content['sort']['order']])
+			
 			page = request_content['page'] + 1 
 			result = {
 					"items": end_users_scientists,
-					"total": authors_data[0]["count"],
+					"total": scientist_count,
 					"items_per_page": int(request_content['items_per_page']), 
 					"page" : page
 				}
