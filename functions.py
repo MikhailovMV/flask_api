@@ -162,11 +162,14 @@ def scientists_function(product_id, sort_field , sort_order , items_per_page, pa
 	return all_scientist
 
 
-
-
-
-def count_references_by_product_id(product_id):
-	query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product_id) +')'
+def references_function(product_id, sort_field , sort_order , items_per_page, page ):
+	query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product_id)+')  ORDER BY '+sort_field+' '+sort_order+' LIMIT ' + str(items_per_page)+ ' OFFSET ' + str(int(page) * int(items_per_page))
 	references = db.engine.execute(query)
-	references_data=references.fetchall()
-	return references_data[0]["count"]
+	data=references.fetchall()
+	return data
+
+def references_function_count(product_id):
+	query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product_id)+')'
+	references = db.engine.execute(query)
+	data=references.fetchall()
+	return len(data)

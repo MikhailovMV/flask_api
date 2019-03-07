@@ -757,17 +757,9 @@ def products_list():
 										users_id = auth_user.id)	
 					db.session.add(product_settings)
 					db.session.commit()	
-				query = "SELECT count(DISTINCT ma.id) as count  FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id  WHERE id IN (SELECT UNNEST(merged_data.authors) FROM merged_data, product_results WHERE merged_data.id = product_results.merged_data_id AND product_results.products_id = "+ str(product.id) +" ) "
-				authors = db.engine.execute(query)
-				authors_data=authors.fetchall()
-				
-				query = 'SELECT count(DISTINCT mo.organization) as count FROM merged_organizations AS mo LEFT JOIN merged_data_author_organizations as mdao ON mdao.organization_id = mo.id WHERE mo.organization IS NOT NULL AND mo.id IN (SELECT organization_id FROM merged_data_author_organizations WHERE data_id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product.id)+')) ' 
-				organizations = db.engine.execute(query)
-				organizations_data=organizations.fetchall()
-
-				query = 'SELECT count(id) as count FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(product.id) +')'
-				references = db.engine.execute(query)
-				references_data=references.fetchall()
+				organizations_count = organizations_function_count(product.id)
+				scientist_count = scientists_function_count(product.id)
+				references_count = references_function_count(product.id)
 
 				products.append({'id': product.id,
 								'enabled': product.enabled,
@@ -775,15 +767,15 @@ def products_list():
 								'aliases': product.aliases,
 								'links': product.links,
 								"scientists": {
-									"total": authors_data[0]["count"],
+									"total": scientist_count,
 									"new": 0
 								  },
 								  "organizations": {
-									"total": organizations_data[0]["count"],
+									"total": organizations_count,
 									"new": 0
 								  },
 								  "references": {
-									"total": references_data[0]["count"],
+									"total": references_count,
 									"new": 0
 								  },
 								"content_setting": {
@@ -878,11 +870,13 @@ def product():
 										users_id = auth_user.id)	
 					db.session.add(product_settings)
 					db.session.commit()	
-				count_organizations = organizations_function_count(product.id)
-				count_references = count_references_by_product_id(product.id)
-				
-				scientists_data = scientists_function(product.id, "last_name" , "ASC" , request_content['items_per_page'], request_content['page'] )
+
+
+				organizations_count = organizations_function_count(product.id)
 				scientist_count = scientists_function_count(product.id)
+				references_count = references_function_count(product.id)
+				scientists_data = scientists_function(product.id, "last_name" , "ASC" , request_content['items_per_page'], request_content['page'] )
+				
 				end_users_scientists = []
 				for val in scientists_data:
 					
@@ -918,11 +912,10 @@ def product():
 
 
 
-				query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, true as enabled FROM "merged_data" WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(verify_on_valid(product.id, 1))+') ORDER BY date ASC LIMIT ' + str(verify_on_valid(request_content['items_per_page'], 1)) + ' OFFSET ' + str(int(verify_on_valid(request_content['page'], 1)) * int(verify_on_valid(request_content['items_per_page'], 1)))
-				references = db.engine.execute(query)
-				data=references.fetchall()
+				references_data = references_function(product.id, 'date' , "DESC" , request_content['items_per_page'], request_content['page'] )
+				
 				references_arr = []
-				for val in data:
+				for val in references_data:
 					references_arr.append({'id': val.id,
 													'citations': val.citations,
 													'date': val.date,	
@@ -946,11 +939,11 @@ def product():
 									"new": 0
 								  },
 								  "organizations": {
-									"total": count_organizations,
+									"total": organizations_count,
 									"new": 0
 								  },
 								  "references": {
-									"total": count_references,
+									"total": references_count,
 									"new": 0
 								  },
 								"content_settings": {
@@ -974,14 +967,14 @@ def product():
 													}
 				result['end_users_organizations'] = {"result": {
 														"items": end_users_organizations,
-														"total": count_organizations,
+														"total": organizations_count,
 														"items_per_page": request_content['items_per_page'], 
 														"page" : request_content['page']
 														}
 													}
 				result['references'] = {"result": {
 											"items": references_arr,
-											"total": count_references,
+											"total": references_count,
 											"items_per_page": request_content['items_per_page'], 
 											"page" : request_content['page']
 											}
@@ -991,8 +984,8 @@ def product():
 				error = 114	
 		else: 
 			error = 111
-	#except KeyError:
-	#		error = 121	
+	except KeyError:
+			error = 121	
 	except Exception as e: 
 		if e in app.config['ERROR_CODES']:
 			error = e
@@ -1108,14 +1101,12 @@ def product_references_list():
 	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
 	try:
 		if auth_user is not None : 
-			query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(verify_on_valid(request_content['product_id'],1))+')  ORDER BY '+sort_field+' '+sort_order+' LIMIT ' + str(verify_on_valid(request_content['items_per_page'], 1))+ ' OFFSET ' + str(int(verify_on_valid(request_content['page'], 1)) * int(verify_on_valid(request_content['items_per_page'], 1)))
-			references = db.engine.execute(query)
-			data=references.fetchall()
+			
+			references_data = references_function(verify_on_valid(request_content['product_id'],1), sort_field , sort_order , request_content['items_per_page'], request_content['page'] )
+			references_count = references_function_count(request_content['product_id'])
 			references_arr = []
-			query = 'SELECT count(id) as count FROM merged_data WHERE id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+ str(verify_on_valid(request_content['product_id'],1)) +')'
-			references = db.engine.execute(query)
-			references_data=references.fetchall()
-			for val in data:
+			
+			for val in references_data:
 				references_arr.append({'id': val.id,
 										'citations': val.citations,
 										'date': val.date,	
@@ -1129,7 +1120,7 @@ def product_references_list():
 			page = request_content['page'] + 1 
 			result = {
 					"items": references_arr,
-					"total": references_data[0]["count"],
+					"total": references_count,
 					"items_per_page": int(request_content['items_per_page']), 
 					"page" : page
 				}	
