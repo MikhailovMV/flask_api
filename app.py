@@ -1013,9 +1013,29 @@ def product_end_users_scientists_list():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
-	request_content['page'] = int(request_content['page']) - 1
+	if 'page' in request_content:
+		request_content['page'] = int(request_content['page']) - 1
+	else:
+		request_content['page'] = 0
+	if 'items_per_page' not in request_content:
+		request_content['items_per_page'] = 10
+	
+	
 	sort_order_arr = {"1" : "ASC", "2" : "DESC"}
-	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+	if "sort" in request_content:
+		if "field" in request_content["sort"]:
+			sort_field = request_content["sort"]["field"]
+		else:
+			sort_field = "cited_by"
+		if "order" in request_content["sort"]:
+			sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+		else:
+			sort_order = sort_order_arr["2"]
+	else:
+		sort_field = "cited_by"
+		sort_order = sort_order_arr["2"]
+
+
 	if 'query' in request_content :
 		if request_content['query'] is not None:
 			request_content['query'] = request_content['query'].lower()
@@ -1023,11 +1043,15 @@ def product_end_users_scientists_list():
 			request_content['query'] = ""
 	else:
 		request_content['query'] = ""
+	if 'filter' in request_content :
+		filter = request_content['filter'] 
+	else:
+		filter = None
 	try:
 		if auth_user is not None : 
 		
-			scientists_data = scientists_function(request_content['product_id'], request_content["sort"]["field"] , sort_order , request_content['items_per_page'], request_content['page'], request_content['query'])
-			scientist_count = scientists_function_count(request_content['product_id'], request_content['query'])
+			scientists_data = scientists_function(request_content['product_id'], sort_field , sort_order , request_content['items_per_page'], request_content['page'], request_content['query'], filter)
+			scientist_count = scientists_function_count(request_content['product_id'], request_content['query'], filter)
 			end_users_scientists = []
 			for val in scientists_data:
 				
@@ -1056,8 +1080,8 @@ def product_end_users_scientists_list():
 			error = None
 		else: 
 			error = 111
-	except KeyError:
-			error = 121		
+	#except KeyError:
+	#		error = 121		
 	except Exception as e:
 		if e in app.config['ERROR_CODES']:
 			error = e
