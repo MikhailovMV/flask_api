@@ -825,7 +825,6 @@ def switch_product():
 	auth_user = auth_token()
 	result = None
 	request_content = request.get_json(silent=True)
-	end_users_scientists_function(3, 10, 0, "corr_author", 1)
 	try:
 		product = Product.query.filter_by(users_id = auth_user.id, id = int(verify_on_valid(request_content['product_id'],))).first()
 		if  product is not None:
