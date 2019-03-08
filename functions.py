@@ -139,17 +139,18 @@ def organizations_function(product_id, sort_field , sort_order , items_per_page,
 	data=organizations.fetchall()	
 	return data
 
-def scientists_function_count(product_id):
-	query_all = "SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = " + str(product_id) + "  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+def scientists_function_count(product_id, query = ""):
+
+	query_all = "SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = " + str(product_id) + " AND (LOWER(first_name) LIKE '%%"+str(query)+"%%' OR  LOWER(last_name) LIKE '%%"+str(query)+"%%')  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
 	all_scientist = db.engine.execute(query_all)
 	all_scientist = all_scientist.fetchall()
 	return len(all_scientist)
 
 
 
-def scientists_function(product_id, sort_field , sort_order , items_per_page, page ):
+def scientists_function(product_id, sort_field , sort_order , items_per_page, page, query = ""):
 
-	query_all = "SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = " + str(product_id) + "  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+	query_all = "SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = " + str(product_id) + "  AND (LOWER(first_name) LIKE '%%"+str(query)+"%%' OR  LOWER(last_name) LIKE '%%"+str(query)+"%%') GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
 	
 	query_coauthors = "SELECT  ma.id as maid, count(md.id) AS count_co FROM merged_data AS md  LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence)  AS corr FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = " + str(product_id) + ") AND ma.id IN( SELECT UNNEST(md.authors)  AS author FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = " + str(product_id) + ")  GROUP BY maid"
 
@@ -162,14 +163,14 @@ def scientists_function(product_id, sort_field , sort_order , items_per_page, pa
 	return all_scientist
 
 
-def references_function(product_id, sort_field , sort_order , items_per_page, page ):
-	query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product_id)+')  ORDER BY '+sort_field+' '+sort_order+' LIMIT ' + str(items_per_page)+ ' OFFSET ' + str(int(page) * int(items_per_page))
+def references_function(product_id, sort_field , sort_order , items_per_page, page, query = "" ):
+	query = "SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = "+str(product_id)+" )  AND (LOWER(title) LIKE '%%"+str(query)+"%%' OR  LOWER(journal) LIKE '%%"+str(query)+"%%') ORDER BY "+sort_field+" "+sort_order+" LIMIT " + str(items_per_page)+ " OFFSET " + str(int(page) * int(items_per_page))
 	references = db.engine.execute(query)
 	data=references.fetchall()
 	return data
 
-def references_function_count(product_id):
-	query = 'SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = '+str(product_id)+')'
+def references_function_count(product_id, query = ""):
+	query = "SELECT id, citations, publish_date as date, title, url, journal, false as is_new, pr.enabled as enabled FROM merged_data AS md LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = "+str(product_id)+") AND (LOWER(title) LIKE '%%"+str(query)+"%%' OR  LOWER(journal) LIKE '%%"+str(query)+"%%')"
 	references = db.engine.execute(query)
 	data=references.fetchall()
 	return len(data)

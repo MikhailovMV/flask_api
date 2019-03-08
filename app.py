@@ -860,7 +860,13 @@ def product():
 	request_content['items_per_page'] = 10
 	request_content['page'] = 1
 	request_content['page'] = request_content['page'] - 1
-
+	if 'query' in request_content :
+		if request_content['query'] is not None:
+			request_content['query'] = request_content['query'].lower()
+		else:
+			request_content['query'] = ""
+	else:
+		request_content['query'] = ""
 	try:
 		if auth_user is not None :
 			product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id).first()
@@ -880,9 +886,9 @@ def product():
 
 
 				organizations_count = organizations_function_count(product.id)
-				scientist_count = scientists_function_count(product.id)
-				references_count = references_function_count(product.id)
-				scientists_data = scientists_function(product.id, "cited_by" , "DESC" , request_content['items_per_page'], request_content['page'] )
+				scientist_count = scientists_function_count(product.id, request_content['query'])
+				references_count = references_function_count(product.id, request_content['query'])
+				scientists_data = scientists_function(product.id, "cited_by" , "DESC" , request_content['items_per_page'], request_content['page'] ,request_content['query'])
 				
 				end_users_scientists = []
 				for val in scientists_data:
@@ -919,7 +925,7 @@ def product():
 
 
 
-				references_data = references_function(product.id, 'date' , "DESC" , request_content['items_per_page'], request_content['page'] )
+				references_data = references_function(product.id, 'date' , "DESC" , request_content['items_per_page'], request_content['page'] ,request_content['query'])
 				
 				references_arr = []
 				for val in references_data:
@@ -1010,11 +1016,18 @@ def product_end_users_scientists_list():
 	request_content['page'] = int(request_content['page']) - 1
 	sort_order_arr = {"1" : "ASC", "2" : "DESC"}
 	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+	if 'query' in request_content :
+		if request_content['query'] is not None:
+			request_content['query'] = request_content['query'].lower()
+		else:
+			request_content['query'] = ""
+	else:
+		request_content['query'] = ""
 	try:
 		if auth_user is not None : 
 		
-			scientists_data = scientists_function(request_content['product_id'], request_content["sort"]["field"] , sort_order , request_content['items_per_page'], request_content['page'] )
-			scientist_count = scientists_function_count(request_content['product_id'])
+			scientists_data = scientists_function(request_content['product_id'], request_content["sort"]["field"] , sort_order , request_content['items_per_page'], request_content['page'], request_content['query'])
+			scientist_count = scientists_function_count(request_content['product_id'], request_content['query'])
 			end_users_scientists = []
 			for val in scientists_data:
 				
@@ -1106,11 +1119,18 @@ def product_references_list():
 	sort_field = request_content["sort"]["field"]
 	sort_order_arr = {"1" : "ASC", "2" : "DESC"}
 	sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+	if 'query' in request_content :
+		if request_content['query'] is not None:
+			request_content['query'] = request_content['query'].lower()
+		else:
+			request_content['query'] = ""
+	else:
+		request_content['query'] = ""
 	try:
 		if auth_user is not None : 
 			
-			references_data = references_function(verify_on_valid(request_content['product_id'],1), sort_field , sort_order , request_content['items_per_page'], request_content['page'] )
-			references_count = references_function_count(request_content['product_id'])
+			references_data = references_function(verify_on_valid(request_content['product_id'],1), sort_field , sort_order , request_content['items_per_page'], request_content['page'], request_content['query'] )
+			references_count = references_function_count(request_content['product_id'], request_content['query'])
 			references_arr = []
 			
 			for val in references_data:
