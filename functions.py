@@ -153,7 +153,7 @@ def scientists_function_count(product_id, query = "", filter = None):
 	if filter is None:
 		result_query = "SELECT q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, MIN(mo.formatted_address) as postal_address,  CASE WHEN coauthors.count_co IS NULL THEN 0  ELSE coauthors.count_co END  as co_author, CASE WHEN correspondents.count_corr IS NULL THEN 0  ELSE correspondents.count_corr END  as corr_author FROM ("+query_all+") as q_all LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id LEFT JOIN ("+query_coauthors+") AS coauthors ON coauthors.maid = q_all.id LEFT JOIN ("+query_corresp+") as correspondents ON correspondents.corr = q_all.id GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, co_author, corr_author "
 	else :
-		conditions = []
+		conditions = [" 1=1 "]
 		if filter['country'] is not None:
 			conditions.append(" mo.country = '"+filter['country']+"' ") 
 		if filter['state'] is not None:
@@ -167,7 +167,8 @@ def scientists_function_count(product_id, query = "", filter = None):
 		if filter['advanced'] is not None:
 			print(filter['advanced'])
 			for val in filter['advanced']:
-				conditions.append(" " + array_advanced[val['column']]+" "+val['condition']+" '"+val['value']+"' ")
+				if val['column'] != "":
+					conditions.append(" " + array_advanced[val['column']]+" "+val['condition']+" '"+val['value']+"' ")
 
 
 
@@ -192,7 +193,7 @@ def scientists_function(product_id, sort_field , sort_order , items_per_page, pa
 	if filter is None:
 		result_query = "SELECT q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, MIN(mo.formatted_address) as postal_address,  CASE WHEN coauthors.count_co IS NULL THEN 0  ELSE coauthors.count_co END  as co_author, CASE WHEN correspondents.count_corr IS NULL THEN 0  ELSE correspondents.count_corr END  as corr_author FROM ("+query_all+") as q_all LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id LEFT JOIN ("+query_coauthors+") AS coauthors ON coauthors.maid = q_all.id LEFT JOIN ("+query_corresp+") as correspondents ON correspondents.corr = q_all.id GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, co_author, corr_author ORDER BY " + sort_field +" " + sort_order + " LIMIT " + str(items_per_page)+ " OFFSET " + str(int(page) * int(items_per_page))
 	else :
-		conditions = []
+		conditions = [" 1=1 "]
 
 		if filter['country'] is not None:
 			conditions.append(" mo.country = '"+filter['country']+"' ") 
@@ -206,7 +207,8 @@ def scientists_function(product_id, sort_field , sort_order , items_per_page, pa
 			conditions.append(" q_all.is_new = "+str(filter['new'])+" ")
 		if filter['advanced'] is not None:
 			for val in filter['advanced']:
-				conditions.append(" " + array_advanced[val['column']]+" "+val['condition']+" '"+val['value']+"' ")
+				if val['column'] != "":
+					conditions.append(" " + array_advanced[val['column']]+" "+val['condition']+" '"+val['value']+"' ")
 		result_query = "SELECT q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, MIN(mo.formatted_address) as postal_address,  CASE WHEN coauthors.count_co IS NULL THEN 0  ELSE coauthors.count_co END  as co_author, CASE WHEN correspondents.count_corr IS NULL THEN 0  ELSE correspondents.count_corr END  as corr_author FROM ("+query_all+") as q_all LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id LEFT JOIN ("+query_coauthors+") AS coauthors ON coauthors.maid = q_all.id LEFT JOIN ("+query_corresp+") as correspondents ON correspondents.corr = q_all.id WHERE "+"AND".join(conditions)+" GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, co_author, corr_author ORDER BY " + sort_field +" " + sort_order + " LIMIT " + str(items_per_page)+ " OFFSET " + str(int(page) * int(items_per_page))
 
 
