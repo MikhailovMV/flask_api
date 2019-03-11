@@ -134,7 +134,7 @@ def organizations_function_count(product_id):
 
 
 def organizations_function(product_id, sort_field , sort_order , items_per_page, page):
-	query = "SELECT mo.id as id, mo.organization as title, mo.raw_text as address, count(ma.id) as scientists_count FROM merged_organizations as mo LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id LEFT JOIN merged_authors AS ma  ON  ma.id = mdao.author_id LEFT JOIN merged_data AS md ON mdao.data_id = md.id LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id WHERE pr.products_id =  "+str(product_id)+" GROUP BY mo.id  ORDER BY "+sort_field+" "+sort_order+" LIMIT " + str(items_per_page)+ " OFFSET " + str(int(page) * int(items_per_page))
+	query = "SELECT mo.id as id, mo.organization as title, mo.raw_text as address, count(DISTINCT ma.id) as scientists_count FROM merged_organizations as mo LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id LEFT JOIN merged_authors AS ma  ON  ma.id = mdao.author_id LEFT JOIN merged_data AS md ON mdao.data_id = md.id LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id WHERE pr.products_id =  "+str(product_id)+" GROUP BY mo.id  ORDER BY "+sort_field+" "+sort_order+" LIMIT " + str(items_per_page)+ " OFFSET " + str(int(page) * int(items_per_page))
 	organizations = db.engine.execute(query)
 	data=organizations.fetchall()	
 	return data
