@@ -1100,7 +1100,6 @@ def product_end_users_organizations_list():
 			data = organizations_function(request_content['product_id'], sort_field, sort_order, request_content['items_per_page'], request_content['page'])
 
 			count_organizations = organizations_function_count(request_content['product_id'])
-			print (data)
 			end_users_organizations = []
 			for val in data:
 				end_users_organizations.append({'id': val.id,
