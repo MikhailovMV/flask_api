@@ -211,111 +211,32 @@ def addproduct():
 	try:
 		if 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :
 			if auth_user is not None :
-				if validate_links_array(request_content['links']) :
-					if validate_aliases_array(request_content['aliases']):
-						if auth_user.plans_id is not None:
-							plan = Plan.query.get(auth_user.plans_id)
-							count_products = Product.query.filter_by(users_id = auth_user.id).count()
-							if plan.products > count_products :
-								product = Product(users_id = auth_user.id, 
-													title = verify_on_valid(request_content['title']), 
-													links = request_content['links'], 
-													aliases = request_content['aliases'], 
-													enabled=True,
-													status = True)
-								db.session.add(product)
-								db.session.commit()
-								product_settings = ProductsSetting(products_id = product.id,
-																	end_users_enabled = True,
-																	end_users_scientists = True,
-																	end_users_organizations = True,
-																	references_enabled = True,
-																	references_images = True,
-																	users_id = auth_user.id)
-								db.session.add(product_settings)
-								db.session.commit()
-								product = Product.query.get(product.id)
-								count_authors = count_authors_by_product_id(product.id)
-								count_organizations = count_organizations_by_product_id(product.id)
-								count_references = count_references_by_product_id(product.id)
-								result = { "id" : product.id, 
-														"enabled" : product.enabled, 
-														"title" : product.title, 
-														"aliases" : product.aliases,
-														"links" : product.links,
-														"scientists": {
-															"total": count_authors,
-															"new": 0
-														  },
-														  "organizations": {
-															"total": count_organizations,
-															"new": 0
-														  },
-														  "references": {
-															"total": count_references,
-															"new": 0
-														  },
-														"content_setting": {
-														"end_users_enabled": product_settings.end_users_enabled,
-														"end_users_options": {
-														  "scientists": product_settings.end_users_scientists,
-														  "organizations": product_settings.end_users_organizations,
-														},
-														"references_enabled": product_settings.references_enabled,
-														"references_options": {
-														  "images": product_settings.references_images,
-														}
-													  }
-													}
-													  
-								error = None
-							else:
-								error = 119
-						else:
-							error = 122
-					else :
-						error = 113	
-				else :
-					error = 112							
-			else:
-				error = 111		
-		else:	
-			error = 110
-	except KeyError:
-			error = 121		
-	except Exception as e:
-		if e in app.config['ERROR_CODES']:
-			error = e
-		else:
-			error = 999
-		app.logger.info('%s', e)		
-	return result_response(result, error)
-
-
-@app.route('/edit_product', methods=['POST'])
-def editproduct():
-	auth_user = auth_token()
-	result = None
-	request_content = request.get_json(silent=True)
-	try:
-		if 'id' in request_content and 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :			
-			if auth_user is not None :
-				if validate_links_array(request_content['links']) :
-					if validate_aliases_array(request_content['aliases']):
-						product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id, status = True).first()
-						if product is not None :
-							product.title = verify_on_valid(request_content['title'])
-							product.links = request_content['links']
-							product.aliases = request_content['aliases']
-							db.session.merge(product)					
-							db.session.flush()
+				if validate_aliases_array(request_content['aliases']):
+					if auth_user.plans_id is not None:
+						plan = Plan.query.get(auth_user.plans_id)
+						count_products = Product.query.filter_by(users_id = auth_user.id, status=True).count()
+						if plan.products > count_products :
+							product = Product(users_id = auth_user.id, 
+												title = verify_on_valid(request_content['title']), 
+												links = request_content['links'], 
+												aliases = request_content['aliases'], 
+												enabled=True,
+												status = True)
+							db.session.add(product)
 							db.session.commit()
-							product = Product.query.get(int(request_content['id'])) 
-							product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
-							count_authors = count_authors_by_product_id(product.id)
-							count_organizations = count_organizations_by_product_id(product.id)
-							count_references = count_references_by_product_id(product.id)
-							
+							product_settings = ProductsSetting(products_id = product.id,
+																end_users_enabled = True,
+																end_users_scientists = True,
+																end_users_organizations = True,
+																references_enabled = True,
+																references_images = True,
+																users_id = auth_user.id)
+							db.session.add(product_settings)
+							db.session.commit()
+							product = Product.query.get(product.id)
+							count_authors = scientists_function_count(product.id)
+							count_organizations = organizations_function_count(product.id)
+							count_references = references_function_count(product.id)
 							result = { "id" : product.id, 
 													"enabled" : product.enabled, 
 													"title" : product.title, 
@@ -345,13 +266,87 @@ def editproduct():
 													}
 												  }
 												}
+												  
 							error = None
 						else:
-							error = 114	
-					else :
-						error = 113	
+							error = 119
+					else:
+						error = 122
 				else :
-					error = 112								
+					error = 113	
+								
+			else:
+				error = 111		
+		else:	
+			error = 110
+	except KeyError:
+			error = 121		
+	except Exception as e:
+		if e in app.config['ERROR_CODES']:
+			error = e
+		else:
+			error = 999
+		app.logger.info('%s', e)		
+	return result_response(result, error)
+
+
+@app.route('/edit_product', methods=['POST'])
+def editproduct():
+	auth_user = auth_token()
+	result = None
+	request_content = request.get_json(silent=True)
+	try:
+		if 'id' in request_content and 'title' in request_content  and 'links' in request_content and 'aliases' in request_content :			
+			if auth_user is not None :
+				if validate_aliases_array(request_content['aliases']):
+					product = Product.query.filter_by(id = request_content['id'], users_id = auth_user.id, status = True).first()
+					if product is not None :
+						product.title = verify_on_valid(request_content['title'])
+						product.links = request_content['links']
+						product.aliases = request_content['aliases']
+						db.session.merge(product)					
+						db.session.flush()
+						db.session.commit()
+						product = Product.query.get(int(request_content['id'])) 
+						product_settings = ProductsSetting.query.filter_by( products_id = product.id, users_id = auth_user.id).first()
+						count_authors = scientists_function_count(product.id)
+						count_organizations = organizations_function_count(product.id)
+						count_references = references_function_count(product.id)
+						result = { "id" : product.id, 
+												"enabled" : product.enabled, 
+												"title" : product.title, 
+												"aliases" : product.aliases,
+												"links" : product.links,
+												"scientists": {
+													"total": count_authors,
+													"new": 0
+												  },
+												  "organizations": {
+													"total": count_organizations,
+													"new": 0
+												  },
+												  "references": {
+													"total": count_references,
+													"new": 0
+												  },
+												"content_setting": {
+												"end_users_enabled": product_settings.end_users_enabled,
+												"end_users_options": {
+												  "scientists": product_settings.end_users_scientists,
+												  "organizations": product_settings.end_users_organizations,
+												},
+												"references_enabled": product_settings.references_enabled,
+												"references_options": {
+												  "images": product_settings.references_images,
+												}
+											  }
+											}
+						error = None
+					else:
+						error = 114	
+				else :
+					error = 113	
+										
 			else:
 				error = 111
 		else:	
