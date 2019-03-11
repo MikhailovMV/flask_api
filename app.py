@@ -729,21 +729,22 @@ def apply_to_all_widget_design():
 def products_list():
 	auth_user = auth_token()
 	result = None
-	sort_order = {1 : True, 2 : False}
-	request_content = request.get_json(silent=True)
-	request_content['items_per_page'] = 100
-	request_content['page'] = 0
-	products = []
-	if 'query' in request_content :
-		if request_content['query'] is not None:
-			request_content['query'] = request_content['query'].lower()
-		else:
-			request_content['query'] = ""
-	else:
-		request_content['query'] = ""
+	
 	try:
 		user = auth_user
 		if  user is not None:
+			sort_order = {1 : True, 2 : False}
+			request_content = request.get_json(silent=True)
+			request_content['items_per_page'] = 100
+			request_content['page'] = 0
+			products = []
+			if 'query' in request_content :
+				if request_content['query'] is not None:
+					request_content['query'] = request_content['query'].lower()
+				else:
+					request_content['query'] = ""
+			else:
+				request_content['query'] = ""
 			query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%"+str(request_content['query'])+"%%' AND users_id = " + str(user.id) + " AND status = True  " +  " LIMIT " + str(str(verify_on_valid(request_content['items_per_page'], 1)))+ " OFFSET " + str(int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
 			data = db.engine.execute(query)
 			products = []
@@ -804,8 +805,8 @@ def products_list():
 			error = None			
 		else:
 			error = 111
-	#except KeyError as e:
-	#		error = 121		
+	except KeyError as e:
+			error = 121		
 	except Exception as e:
 		if e in app.config['ERROR_CODES']:
 			error = e
