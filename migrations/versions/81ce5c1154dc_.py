@@ -28,3 +28,4 @@ def downgrade():
     op.drop_column('widget_design', 'content_settings')
     op.drop_index(op.f('ix_products_status'), table_name='products')
     # ### end Alembic commands ###
+

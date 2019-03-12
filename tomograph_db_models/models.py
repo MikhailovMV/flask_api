@@ -410,13 +410,16 @@ class GeocodingResults(db.Model):
     formatted_address = db.Column(db.Text, nullable=False)
     geometry = db.Column(db.JSON, nullable=False)
     place_id = db.Column(db.Text)
-    plus_code = db.Column(db.JSON, nullable=False)
+    plus_code = db.Column(db.JSON)
     types = db.Column(db.ARRAY(db.Text))
     postal_code = db.Column(db.Text)
     country = db.Column(db.Text)
-    state = db.Column(db.Text)
     city = db.Column(db.Text)
-    merged_organization_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
+    administrative_area_level_1 = db.Column(db.Text)
+    administrative_area_level_2 = db.Column(db.Text)
+    administrative_area_level_3 = db.Column(db.Text)
+    administrative_area_level_4 = db.Column(db.Text)
+    administrative_area_level_5 = db.Column(db.Text)
 
 
 # --------------------------------------------------------------------------------------
@@ -526,6 +529,12 @@ class MergedOrganization(db.Model):
     postcode = db.Column(db.Text, nullable=True)
     formatted_address = db.Column(db.Text, nullable=True)
 
+    geocoded = db.Column(db.Boolean, nullable=False, default=False, server_default='False')
+    geocoding_result_id = db.Column(db.ForeignKey('geocoding_results.id'), nullable=True)
+
+    geocoding_result = db.relationship('GeocodingResults', backref='merged_organizations',
+                                       primaryjoin='MergedOrganization.geocoding_result_id == GeocodingResults.id')
+
 
 class MergedAuthorAdditionalInfo(db.Model):
     __tablename__ = 'merged_authors_additional_info'
@@ -613,7 +622,7 @@ class ProductsSetting(db.Model, DictableModel):
     users = db.relationship('User', primaryjoin='ProductsSetting.users_id == User.id', backref='products_settings')
 
     def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
 
 UserId = db.Sequence('users_id_seq', start=1)
@@ -637,7 +646,7 @@ class User(db.Model, DictableModel):
     notifications = db.Column(db.Integer, nullable=False)
 
     def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
     plans = db.relationship('Plan', primaryjoin='User.plans_id == Plan.id', backref='users')
 
@@ -652,5 +661,4 @@ class WidgetDesign(db.Model, DictableModel):
     content_settings = db.Column(db.JSON, nullable=False)
 
     def toDict(self):
-        return { c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs }
-
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
