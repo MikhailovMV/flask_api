@@ -734,12 +734,14 @@ def apply_to_all_widget_design():
             error = 111
     except KeyError:
         error = 121
+        app.logger.warn('%s', format_exc())
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
         else:
             error = 999
         app.logger.info('%s', e)
+        app.logger.warn('%s', format_exc())
     return result_response(result, error)
 
 
@@ -831,6 +833,7 @@ def products_list():
             error = 111
     except KeyError as e:
         error = 121
+        app.logger.warn('%s', format_exc())
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
@@ -1102,6 +1105,7 @@ def product_end_users_scientists_list():
         else:
             error = 999
         app.logger.info('%s', e)
+        app.logger.warn('%s', format_exc())
     return result_response(result, error)
 
 
@@ -1141,12 +1145,14 @@ def product_end_users_organizations_list():
             error = 111
     except KeyError:
         error = 121
+        app.logger.warn('%s', format_exc())
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
         else:
             error = 999
         app.logger.info('%s', e)
+        app.logger.warn('%s', format_exc())
     return result_response(result, error)
 
 
@@ -1201,6 +1207,7 @@ def product_references_list():
             error = 111
     except KeyError:
         error = 121
+        app.logger.warn('%s', format_exc())
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
