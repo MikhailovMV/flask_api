@@ -3,6 +3,7 @@ from werkzeug.contrib.fixers import ProxyFix
 from flask import request, render_template, make_response
 import logging
 from datetime import datetime
+from traceback import format_exc
 
 
 @app.route('/')
@@ -248,24 +249,21 @@ def addproduct():
                             db.session.add(product_settings)
                             db.session.commit()
                             product = Product.query.get(product.id)
-                            count_authors = scientists_function_count(product.id)
-                            count_organizations = organizations_function_count(product.id)
-                            count_references = references_function_count(product.id)
                             result = {"id": product.id,
                                       "enabled": product.enabled,
                                       "title": product.title,
                                       "aliases": product.aliases,
                                       "links": product.links,
                                       "scientists": {
-                                          "total": count_authors,
+                                          "total": 0,
                                           "new": 0
                                       },
                                       "organizations": {
-                                          "total": count_organizations,
+                                          "total": 0,
                                           "new": 0
                                       },
                                       "references": {
-                                          "total": count_references,
+                                          "total": 0,
                                           "new": 0
                                       },
                                       "content_setting": {
@@ -325,24 +323,22 @@ def editproduct():
                         product = Product.query.get(int(request_content['id']))
                         product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                            users_id=auth_user.id).first()
-                        count_authors = scientists_function_count(product.id)
-                        count_organizations = organizations_function_count(product.id)
-                        count_references = references_function_count(product.id)
+                        counts = get_entities_counts([product.id])
                         result = {"id": product.id,
                                   "enabled": product.enabled,
                                   "title": product.title,
                                   "aliases": product.aliases,
                                   "links": product.links,
                                   "scientists": {
-                                      "total": count_authors,
+                                      "total": counts[product.id].scientists_count,
                                       "new": 0
                                   },
                                   "organizations": {
-                                      "total": count_organizations,
+                                      "total": counts[product.id].organizations_count,
                                       "new": 0
                                   },
                                   "references": {
-                                      "total": count_references,
+                                      "total": counts[product.id].references_count,
                                       "new": 0
                                   },
                                   "content_setting": {
@@ -772,8 +768,9 @@ def products_list():
                 user.id) + " AND status = True  " + " LIMIT " + str(
                 str(verify_on_valid(request_content['items_per_page'], 1))) + " OFFSET " + str(
                 int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
-            data = db.engine.execute(query)
+            data = db.engine.execute(query).fetchall()
             products = []
+            counts = get_entities_counts([p.id for p in data])
             for product in data:
                 product_settings = ProductsSetting.query.filter_by(products_id=product.id, users_id=user.id).first()
                 if product_settings is None:
@@ -786,9 +783,6 @@ def products_list():
                                                        users_id=auth_user.id)
                     db.session.add(product_settings)
                     db.session.commit()
-                organizations_count = organizations_function_count(product.id)
-                scientist_count = scientists_function_count(product.id)
-                references_count = references_function_count(product.id)
 
                 products.append({'id': product.id,
                                  'enabled': product.enabled,
@@ -796,15 +790,15 @@ def products_list():
                                  'aliases': product.aliases,
                                  'links': product.links,
                                  "scientists": {
-                                     "total": scientist_count,
+                                     "total": counts[product.id].scientists_count,
                                      "new": 0
                                  },
                                  "organizations": {
-                                     "total": organizations_count,
+                                     "total": counts[product.id].organizations_count,
                                      "new": 0
                                  },
                                  "references": {
-                                     "total": references_count,
+                                     "total": counts[product.id].references_count,
                                      "new": 0
                                  },
                                  "content_setting": {
@@ -843,6 +837,7 @@ def products_list():
         else:
             error = 999
         app.logger.info('%s', e)
+        app.logger.info('%s', format_exc())
     return result_response(result, error)
 
 
@@ -883,8 +878,7 @@ def product():
     result = None
     request_content = request.get_json(silent=True)
     request_content['items_per_page'] = 10
-    request_content['page'] = 1
-    request_content['page'] = request_content['page'] - 1
+    request_content['page'] = 0
     if 'query' in request_content:
         if request_content['query'] is not None:
             request_content['query'] = request_content['query'].lower()
@@ -910,11 +904,11 @@ def product():
                     db.session.add(product_settings)
                     db.session.commit()
 
-                organizations_count = organizations_function_count(product.id)
-                scientist_count = scientists_function_count(product.id, request_content['query'])
-                references_count = references_function_count(product.id, request_content['query'])
                 scientists_data = scientists_function(product.id, "cited_by", "DESC", request_content['items_per_page'],
                                                       request_content['page'], request_content['query'])
+                scientist_count = 0
+                if scientists_data:
+                    scientist_count = scientists_data[0].full_count
 
                 end_users_scientists = []
                 for val in scientists_data:
@@ -931,11 +925,14 @@ def product():
                                                  'co_author': val.co_author
                                                  })
 
-                data_organizations = organizations_function(product.id, "title", "DESC",
+                organizations_data = organizations_function(product.id, "scientists_count", "DESC",
                                                             request_content['items_per_page'], request_content['page'])
+                organizations_count = 0
+                if organizations_data:
+                    organizations_count = organizations_data[0].full_count
 
                 end_users_organizations = []
-                for val in data_organizations:
+                for val in organizations_data:
                     end_users_organizations.append({'id': val.id,
                                                     'title': val.title,
                                                     'address': val.address,
@@ -943,7 +940,11 @@ def product():
                                                     })
 
                 references_data = references_function(product.id, 'date', "DESC", request_content['items_per_page'],
-                                                      request_content['page'], request_content['query'])
+                                                      request_content['page'], request_content.get('query', None))
+
+                references_count = 0
+                if references_data:
+                    references_count = references_data[0].full_count
 
                 references_arr = []
                 for val in references_data:
@@ -1017,12 +1018,14 @@ def product():
             error = 111
     except KeyError as e:
         error = 121
+        app.logger.warn('%s', format_exc())
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
         else:
             error = 999
         app.logger.info('%s', e)
+        app.logger.warn('%s', format_exc())
     return result_response(result, error)
 
 
@@ -1031,10 +1034,7 @@ def product_end_users_scientists_list():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
-    if 'page' in request_content:
-        request_content['page'] = int(request_content['page']) - 1
-    else:
-        request_content['page'] = 0
+    request_content['page'] = int(request_content.get('page', 1)) - 1
     if 'items_per_page' not in request_content:
         request_content['items_per_page'] = 10
 
@@ -1069,28 +1069,26 @@ def product_end_users_scientists_list():
             scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
                                                   request_content['items_per_page'], request_content['page'],
                                                   request_content['query'], filter)
-            scientist_count = scientists_function_count(request_content['product_id'], request_content['query'], filter)
-            end_users_scientists = []
-            for val in scientists_data:
-                end_users_scientists.append({'id': val.id,
-                                             'first_name': val.first_name,
-                                             'last_name': val.last_name,
-                                             'email': val.email,
-                                             'is_new': val.is_new,
-                                             'cited_by': val.cited_by,
-                                             'postal_address': val.postal_address,
-                                             'date': val.date,
-                                             'organizations_ids': val.organizations_ids,
-                                             'corr_author': val.corr_author,
-                                             'co_author': val.co_author
-                                             })
+            scientist_count = 0
+            if scientists_data:
+                scientist_count = scientists_data[0].full_count
 
-            page = request_content['page'] + 1
             result = {
-                "items": end_users_scientists,
+                "items": [{'id': val.id,
+                           'first_name': val.first_name,
+                           'last_name': val.last_name,
+                           'email': val.email,
+                           'is_new': val.is_new,
+                           'cited_by': val.cited_by,
+                           'postal_address': val.postal_address,
+                           'date': val.date,
+                           'organizations_ids': val.organizations_ids,
+                           'corr_author': val.corr_author,
+                           'co_author': val.co_author
+                           } for val in scientists_data],
                 "total": scientist_count,
                 "items_per_page": int(request_content['items_per_page']),
-                "page": page
+                "page": request_content['page'] + 1
             }
 
             error = None
@@ -1112,7 +1110,7 @@ def product_end_users_organizations_list():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
-    request_content['page'] = int(request_content['page']) - 1
+    request_content['page'] = int(request_content.get('page', 1)) - 1
     sort_field = request_content["sort"]["field"]
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
@@ -1121,7 +1119,9 @@ def product_end_users_organizations_list():
             data = organizations_function(request_content['product_id'], sort_field, sort_order,
                                           request_content['items_per_page'], request_content['page'])
 
-            count_organizations = organizations_function_count(request_content['product_id'])
+            organizations_count = 0
+            if data:
+                organizations_count = data[0].full_count
             end_users_organizations = []
             for val in data:
                 end_users_organizations.append({'id': val.id,
@@ -1132,7 +1132,7 @@ def product_end_users_organizations_list():
             page = request_content['page'] + 1
             result = {
                 "items": end_users_organizations,
-                "total": count_organizations,
+                "total": organizations_count,
                 "items_per_page": int(request_content['items_per_page']),
                 "page": page
             }
@@ -1155,7 +1155,7 @@ def product_references_list():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
-    request_content['page'] = int(request_content['page']) - 1
+    request_content['page'] = int(request_content.get('page', 1)) - 1
     sort_field = request_content["sort"]["field"]
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
@@ -1172,7 +1172,9 @@ def product_references_list():
             references_data = references_function(verify_on_valid(request_content['product_id'], 1), sort_field,
                                                   sort_order, request_content['items_per_page'],
                                                   request_content['page'], request_content['query'])
-            references_count = references_function_count(request_content['product_id'], request_content['query'])
+            references_count = 0
+            if references_data:
+                references_count = references_data[0].full_count
             references_arr = []
 
             for val in references_data:
@@ -1213,51 +1215,53 @@ def organization_scientists_list():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
-    request_content['page'] = int(request_content['page']) - 1
-    sort_field = request_content["sort"]["field"]
+    request_content['page'] = int(request_content.get('page', 1)) - 1
+    sort = request_content.get('sort', {'order': 2, 'field': 'cited_by'})
+    sort_field = sort.get('field', 'cited_by')
     sort_order_arr = {"1": "ASC", "2": "DESC"}
-    sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+    sort_order = sort_order_arr[str(sort.get('order', 2))]
     try:
         if auth_user is not None:
 
-            data = scientists_in_organization_function(verify_on_valid(request_content['product_id'], 1),
-                                                       verify_on_valid(request_content['organization_id'], 1),
-                                                       sort_field, sort_order, request_content['items_per_page'],
-                                                       request_content['page'])
-            scientist_count = scientists_in_organization_function_count(request_content['product_id'],
-                                                                        request_content['organization_id'])
-            org_scient_list = []
-            for val in data:
-                org_scient_list.append({'id': val.id,
-                                        'first_name': val.first_name,
-                                        'last_name': val.last_name,
-                                        'email': val.email,
-                                        'is_new': val.is_new,
-                                        'cited_by': val.cited_by,
-                                        'postal_address': val.postal_address,
-                                        'date': val.date,
-                                        'organizations_ids': val.organizations_ids,
-                                        'corr_author': val.corr_author,
-                                        'co_author': val.co_author
-                                        })
-            page = request_content['page'] + 1
+            data = scientists_function(verify_on_valid(request_content['product_id'], 1),
+                                       sort_field, sort_order,
+                                       request_content.get('items_per_page', 10),
+                                       request_content['page'],
+                                       filter={
+                                           'organization_id': verify_on_valid(request_content['organization_id'], 1)})
+            scientist_count = 0
+            if data:
+                scientist_count = data[0].full_count
             result = {
-                "items": org_scient_list,
+                "items": [{'id': val.id,
+                           'first_name': val.first_name,
+                           'last_name': val.last_name,
+                           'email': val.email,
+                           'is_new': val.is_new,
+                           'cited_by': val.cited_by,
+                           'postal_address': val.postal_address,
+                           'date': val.date,
+                           'organizations_ids': val.organizations_ids,
+                           'corr_author': val.corr_author,
+                           'co_author': val.co_author
+                           } for val in data],
                 "total": scientist_count,
-                "items_per_page": int(request_content['items_per_page']),
-                "page": page
+                "items_per_page": int(request_content.get('items_per_page', '10')),
+                "page": request_content['page'] + 1
             }
             error = None
         else:
             error = 111
     except KeyError:
         error = 121
+        app.logger.warn('%s', format_exc())
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
         else:
             error = 999
         app.logger.info('%s', e)
+        app.logger.warn('%s', format_exc())
     return result_response(result, error)
 
 
