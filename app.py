@@ -1015,7 +1015,7 @@ def product():
                 error = 114
         else:
             error = 111
-    except KeyError:
+    except KeyError as e:
         error = 121
     except Exception as e:
         if e in app.config['ERROR_CODES']:

@@ -128,6 +128,26 @@ def verify_on_valid(val, type_var=0):
 
 # ===========================SQL=========================
 
+def generate_filter_conditions(filter, array_advanced):
+    conditions = [" 1=1 "]
+    if filter:
+        if filter['country'] is not None:
+            conditions.append(" mo.country = '" + filter['country'] + "' ")
+        if filter['state'] is not None:
+            conditions.append(" mo.country = '" + filter['state'] + "' ")
+        if filter['city'] is not None:
+            conditions.append(" mo.city = '" + filter['city'] + "' ")
+        if filter['zip'] is not None:
+            conditions.append(" mo.postcode = '" + filter['zip'] + "' ")
+        if filter['new'] is not None:
+            conditions.append(" q_all.is_new = " + str(filter['new']) + " ")
+        if filter['advanced'] is not None:
+            for val in filter['advanced']:
+                if val['column'] != "":
+                    conditions.append(
+                        " " + array_advanced[val['column']] + " " + val['condition'] + " " + val['value'] + " ")
+    return "AND".join(conditions)
+
 def organizations_function_count(product_id):
     query = "SELECT count (*) FROM merged_organizations as mo LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id LEFT JOIN merged_authors AS ma  ON  ma.id = mdao.author_id LEFT JOIN merged_data AS md ON mdao.data_id = md.id LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id WHERE pr.products_id =  " + str(
         product_id) + " GROUP BY mo.id"
@@ -231,8 +251,14 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
             result_authors = list(set(result_authors) | set(hit["_source"]["authors"]))
 
     if len(result_authors) > 0:
-        query_all = "SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE ma.id IN ( " + ",".join(
-            str(x) for x in result_authors) + " )  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited "
+        query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name,"
+                     "  ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date"
+                     " FROM merged_authors AS ma"
+                     " LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors"
+                     " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
+                     " WHERE ma.id IN ({result_authors})"
+                     " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ").format(
+            result_authors=",".join(result_authors))
     else:
         query_all = "SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, false as is_new, ma.cited as cited_by, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors LEFT JOIN product_results as pr ON md.id = pr.merged_data_id WHERE pr.products_id = " + str(
             product_id) + " AND (LOWER(first_name) LIKE '%%" + str(query) + "%%' OR  LOWER(last_name) LIKE '%%" + str(
@@ -244,29 +270,36 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
     query_corresp = "SELECT corrs.corr as corr, corrs.count as count_corr FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count FROM product_results AS pr LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id WHERE pr.products_id = " + str(
         product_id) + " GROUP BY corr) AS corrs GROUP BY corrs.corr, corrs.count"
-    result_query = "SELECT q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, MIN(mo.formatted_address) as postal_address,  CASE WHEN coauthors.count_co IS NULL THEN 0  ELSE coauthors.count_co END  as co_author, CASE WHEN correspondents.count_corr IS NULL THEN 0  ELSE correspondents.count_corr END  as corr_author FROM (" + query_all + ") as q_all LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id LEFT JOIN (" + query_coauthors + ") AS coauthors ON coauthors.maid = q_all.id LEFT JOIN (" + query_corresp + ") as correspondents ON correspondents.corr = q_all.id GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, co_author, corr_author ORDER BY " + sort_field + " " + sort_order + " LIMIT " + str(
-        items_per_page) + " OFFSET " + str(int(page) * int(items_per_page))
-    if filter:
-        conditions = [" 1=1 "]
 
-        if filter['country'] is not None:
-            conditions.append(" mo.country = '" + filter['country'] + "' ")
-        if filter['state'] is not None:
-            conditions.append(" mo.country = '" + filter['state'] + "' ")
-        if filter['city'] is not None:
-            conditions.append(" mo.city = '" + filter['city'] + "' ")
-        if filter['zip'] is not None:
-            conditions.append(" mo.postcode = '" + filter['zip'] + "' ")
-        if filter['new'] is not None:
-            conditions.append(" q_all.is_new = " + str(filter['new']) + " ")
-        if filter['advanced'] is not None:
-            for val in filter['advanced']:
-                if val['column'] != "":
-                    conditions.append(
-                        " " + array_advanced[val['column']] + " " + val['condition'] + " " + val['value'] + " ")
-        result_query = "SELECT q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, MIN(mo.formatted_address) as postal_address,  CASE WHEN coauthors.count_co IS NULL THEN 0  ELSE coauthors.count_co END  as co_author, CASE WHEN correspondents.count_corr IS NULL THEN 0  ELSE correspondents.count_corr END  as corr_author FROM (" + query_all + ") as q_all LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id LEFT JOIN (" + query_coauthors + ") AS coauthors ON coauthors.maid = q_all.id LEFT JOIN (" + query_corresp + ") as correspondents ON correspondents.corr = q_all.id WHERE " + "AND".join(
-            conditions) + " GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, q_all.date, co_author, corr_author ORDER BY " + sort_field + " " + sort_order + " LIMIT " + str(
-            items_per_page) + " OFFSET " + str(int(page) * int(items_per_page))
+    result_query = ("SELECT q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by, "
+                    "  q_all.date, array_agg(mo.id) as organizations_ids, "
+                    "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
+                    "   CASE WHEN length(mo.organization)::boolean THEN "
+                    "    concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization) "
+                    "    ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
+                    "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END  as co_author,"
+                    "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
+                    " FROM ({query_all}) as q_all "
+                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id"
+                    " LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id"
+                    " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
+                    " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = q_all.id"
+                    " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = q_all.id"
+                    " WHERE {conditions}" +
+                    " GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by,"
+                    "  q_all.date, co_author, corr_author"
+                    " ORDER BY {sort_field} {sort_order}"
+                    " LIMIT {items_per_page}"
+                    " OFFSET {offset}").format(
+        query_all=query_all,
+        query_coauthors=query_coauthors,
+        query_corresp=query_corresp,
+        conditions=generate_filter_conditions(filter, array_advanced),
+        sort_field=sort_field,
+        sort_order=sort_order,
+        items_per_page=items_per_page,
+        offset=int(page) * int(items_per_page)
+    )
 
     all_scientist = db.engine.execute(result_query)
     all_scientist = all_scientist.fetchall()
