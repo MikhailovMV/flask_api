@@ -1,4 +1,8 @@
 from functions import *
+from werkzeug.contrib.fixers import ProxyFix
+from flask import request, render_template, make_response
+import logging
+from datetime import datetime
 
 
 @app.route('/')
@@ -1587,7 +1591,7 @@ app.wsgi_app = ProxyFix(app.wsgi_app)
 if __name__ == '__main__':
     app.debug = True
     applogger = app.logger
-    file_handler = FileHandler("error.log")
+    file_handler = logging.FileHandler("error.log")
     file_handler.setLevel(logging.DEBUG)
     applogger.setLevel(logging.DEBUG)
     applogger.addHandler(file_handler)
