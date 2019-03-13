@@ -321,6 +321,11 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     return data
 
 
+class objectview(object):
+    def __init__(self, d):
+        self.__dict__ = d
+
+
 def get_entities_counts(products_ids):
     sql_query = ("SELECT products_id, count(DISTINCT merged_data_id) as references_count,"
                  "  count(DISTINCT ma.id) as scientists_count,"
@@ -333,7 +338,9 @@ def get_entities_counts(products_ids):
                  " GROUP BY products_id").format(products_ids=','.join(str(id) for id in products_ids))
     query = db.engine.execute(sql_query)
     data = query.fetchall()
-    return dict([(v.products_id, v) for v in data])
+    d = dict([(v.products_id, v) for v in data])
+    return {id: d.get(id, objectview({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
+            for id in products_ids}
 
 
 def merged_data_with_pmc():
