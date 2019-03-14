@@ -213,7 +213,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     if len(result_authors) > 0:
         query_all_condition = "ma.id IN ({})".format(",".join(str(id) for id in result_authors))
     elif query:
-        query_all_condition = "LOWER(concat(first_name, ' ', last_name) LIKE '%{}%'".format(query)
+        query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
     query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name,"
                  "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.publish_date) as date"
@@ -310,7 +310,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     if len(result_refs) > 0:
         query_condition = "md.id IN  ({})".format(",".join(str(id) for id in result_refs))
     elif query:
-        query_condition = "LOWER(title) LIKE '%{}%'".format(query)
+        query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
 
     sql_query = ("SELECT count(*) OVER() AS full_count, id, citations, publish_date as date, title, url, journal,"
                  "  false as is_new, pr.enabled as enabled"

@@ -1047,6 +1047,7 @@ def geofilter_entities():
 
 @app.route('/product_end_users_scientists_list', methods=['POST'])
 def product_end_users_scientists_list():
+  
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
@@ -1067,13 +1068,7 @@ def product_end_users_scientists_list():
         sort_field = "cited_by"
         sort_order = sort_order_arr["2"]
 
-    if 'query' in request_content:
-        if request_content['query'] is not None:
-            request_content['query'] = request_content['query'].lower()
-        else:
-            request_content['query'] = ""
-    else:
-        request_content['query'] = ""
+    request_content['query'] = request_content.get('query', "").lower()
     if 'filter' in request_content:
         filter = request_content['filter']
     else:
@@ -1175,20 +1170,14 @@ def product_references_list():
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
-    sort = request_content.get('sort', {"order": 1, "field": "date"})
+    sort = request_content.get('sort')
     sort_field = sort.get("field", "date")
     request_content["sort"]["order"] = sort.get("order", 1)
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
 
-    if 'query' in request_content:
-        if request_content['query'] is not None:
-            request_content['query'] = request_content['query'].lower()
-        else:
-            request_content['query'] = ""
-    else:
-        request_content['query'] = ""
+    request_content['query'] = request_content.get('query', "").lower()
     try:
         if auth_user is not None:
 
@@ -1240,7 +1229,7 @@ def organization_scientists_list():
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
-    sort = request_content.get('sort', {'order': 2, 'field': 'cited_by'})
+    sort = request_content.get('sort')
     sort_field = sort.get('field', 'cited_by')
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(sort.get('order', 2))]
