@@ -1051,8 +1051,7 @@ def product_end_users_scientists_list():
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
-    if 'items_per_page' not in request_content:
-        request_content['items_per_page'] = 10
+    request_content['items_per_page'] = request_content.get('items_per_page', 10)
 
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     if "sort" in request_content:
@@ -1131,6 +1130,7 @@ def product_end_users_organizations_list():
     sort_field = request_content["sort"]["field"]
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+    request_content['items_per_page'] = request_content.get('items_per_page', 10)
     try:
         if auth_user is not None:
             data = organizations_function(request_content['product_id'], sort_field, sort_order,
@@ -1180,6 +1180,8 @@ def product_references_list():
     request_content["sort"]["order"] = sort.get("order", 1)
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
+    request_content['items_per_page'] = request_content.get('items_per_page', 10)
+
     if 'query' in request_content:
         if request_content['query'] is not None:
             request_content['query'] = request_content['query'].lower()
