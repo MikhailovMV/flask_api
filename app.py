@@ -907,40 +907,50 @@ def product():
                     db.session.add(product_settings)
                     db.session.commit()
 
+                result = {}
+
+                countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
+                result['end_users_countries'] = [{'title': e.entity, 'type': int(FilterEntityType.COUNTRY)}
+                                                 for e in countries]
+
                 scientists_data = scientists_function(product.id, "cited_by", "DESC", request_content['items_per_page'],
                                                       request_content['page'], request_content['query'])
                 scientist_count = 0
                 if scientists_data:
                     scientist_count = scientists_data[0].full_count
-
-                end_users_scientists = []
-                for val in scientists_data:
-                    end_users_scientists.append({'id': val.id,
-                                                 'first_name': val.first_name,
-                                                 'last_name': val.last_name,
-                                                 'email': val.email,
-                                                 'is_new': val.is_new,
-                                                 'cited_by': val.cited_by,
-                                                 'postal_address': val.postal_address,
-                                                 'date': val.date,
-                                                 'organization_ids': val.organizations_ids,
-                                                 'corr_author': val.corr_author,
-                                                 'co_author': val.co_author
-                                                 })
+                result['end_users_scientists'] = {"result": {
+                    "items": [{'id': val.id,
+                               'first_name': val.first_name,
+                               'last_name': val.last_name,
+                               'email': val.email,
+                               'is_new': val.is_new,
+                               'cited_by': val.cited_by,
+                               'postal_address': val.postal_address,
+                               'date': val.date,
+                               'organization_ids': val.organizations_ids,
+                               'corr_author': val.corr_author,
+                               'co_author': val.co_author
+                               } for val in scientists_data],
+                    "total": scientist_count,
+                    "items_per_page": request_content['items_per_page'],
+                    "page": 1
+                }}
 
                 organizations_data = organizations_function(product.id, "scientists_count", "DESC",
                                                             request_content['items_per_page'], request_content['page'])
                 organizations_count = 0
                 if organizations_data:
                     organizations_count = organizations_data[0].full_count
-
-                end_users_organizations = []
-                for val in organizations_data:
-                    end_users_organizations.append({'id': val.id,
-                                                    'title': val.title,
-                                                    'address': val.address,
-                                                    'scientists_count': val.scientists_count
-                                                    })
+                result['end_users_organizations'] = {"result": {
+                    "items": [{'id': val.id,
+                               'title': val.title,
+                               'address': val.address,
+                               'scientists_count': val.scientists_count
+                               } for val in organizations_data],
+                    "total": organizations_count,
+                    "items_per_page": request_content['items_per_page'],
+                    "page": 1
+                }}
 
                 references_data = references_function(product.id, 'date', "DESC", request_content['items_per_page'],
                                                       request_content['page'], request_content.get('query', None))
@@ -948,22 +958,22 @@ def product():
                 references_count = 0
                 if references_data:
                     references_count = references_data[0].full_count
+                result['references'] = {"result": {
+                    "items": [{'id': val.id,
+                               'citations': val.citations,
+                               'date': val.date,
+                               'title': val.title,
+                               'url': val.url,
+                               'journal': val.journal,
+                               'is_new': val.is_new,
+                               'enabled': val.enabled,
+                               'if': 12.245
+                               } for val in references_data],
+                    "total": references_count,
+                    "items_per_page": request_content['items_per_page'],
+                    "page": 1
+                }}
 
-                references_arr = []
-                for val in references_data:
-                    references_arr.append({'id': val.id,
-                                           'citations': val.citations,
-                                           'date': val.date,
-                                           'title': val.title,
-                                           'url': val.url,
-                                           'journal': val.journal,
-                                           'is_new': val.is_new,
-                                           'enabled': val.enabled,
-                                           'if': 12.245
-                                           })
-
-                result = {}
-                request_content['page'] = request_content['page'] + 1
                 result['product'] = {'id': product.id,
                                      'enabled': product.enabled,
                                      'title': product.title,
@@ -991,29 +1001,7 @@ def product():
                                          "references_options": {
                                              "images": product_settings.references_images
                                          }
-                                     }
-                                     }
-                result['end_users_scientists'] = {"result": {
-                    "items": end_users_scientists,
-                    "total": scientist_count,
-                    "items_per_page": request_content['items_per_page'],
-                    "page": request_content['page']
-                }
-                }
-                result['end_users_organizations'] = {"result": {
-                    "items": end_users_organizations,
-                    "total": organizations_count,
-                    "items_per_page": request_content['items_per_page'],
-                    "page": request_content['page']
-                }
-                }
-                result['references'] = {"result": {
-                    "items": references_arr,
-                    "total": references_count,
-                    "items_per_page": request_content['items_per_page'],
-                    "page": request_content['page']
-                }
-                }
+                                     }}
                 error = None
             else:
                 error = 114
