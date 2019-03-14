@@ -210,7 +210,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         query_all_condition = "LOWER(concat(first_name, ' ', last_name) LIKE '%{}%'".format(query)
 
     query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name,"
-                 "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.created_at) as date"
+                 "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.publish_date) as date"
                  " FROM merged_authors AS ma"
                  " LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors"
                  " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
