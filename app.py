@@ -1150,7 +1150,9 @@ def product_references_list():
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
-    sort_field = request_content["sort"]["field"]
+    sort = request_content.get('sort', {"order": 1,"field": "date" })
+    sort_field = sort.get("field", "date")
+    request_content["sort"]["order"] = sort.get("order", 1)
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
     if 'query' in request_content:
