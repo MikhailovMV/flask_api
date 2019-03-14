@@ -910,8 +910,7 @@ def product():
                 result = {}
 
                 countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
-                result['end_users_countries'] = [{'title': e.entity, 'type': int(FilterEntityType.COUNTRY)}
-                                                 for e in countries]
+                result['end_users_countries'] = countries['items']
 
                 scientists_data = scientists_function(product.id, "cited_by", "DESC", request_content['items_per_page'],
                                                       request_content['page'], request_content['query'])
@@ -1005,6 +1004,32 @@ def product():
                 error = None
             else:
                 error = 114
+        else:
+            error = 111
+    except KeyError as e:
+        error = 121
+        app.logger.warn('%s', format_exc())
+    except Exception as e:
+        if e in app.config['ERROR_CODES']:
+            error = e
+        else:
+            error = 999
+        app.logger.info('%s', e)
+        app.logger.warn('%s', format_exc())
+    return result_response(result, error)
+
+
+@app.route('/geofilter_entities', methods=['POST'])
+def geofilter_entities():
+    auth_user = auth_token()
+    result = None
+    request_content = request.get_json(silent=True)
+    error = None
+    try:
+        if auth_user is not None:
+            result = get_product_geofilter_entities(request_content['product_id'],
+                                                    FilterEntityType(int(request_content['entity'])),
+                                                    request_content['parents'])
         else:
             error = 111
     except KeyError as e:
@@ -1150,7 +1175,7 @@ def product_references_list():
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
-    sort = request_content.get('sort', {"order": 1,"field": "date" })
+    sort = request_content.get('sort', {"order": 1, "field": "date"})
     sort_field = sort.get("field", "date")
     request_content["sort"]["order"] = sort.get("order", 1)
     sort_order_arr = {"1": "ASC", "2": "DESC"}

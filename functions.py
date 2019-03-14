@@ -9,23 +9,6 @@ from flask_migrate import Migrate, upgrade
 from elasticsearch import Elasticsearch
 from enum import Enum
 
-
-class FilterEntityType(Enum):
-    COUNTRY = 1, GeocodingResults.country
-    STATE = 2, GeocodingResults.administrative_area_level_1
-    CITY = 3, GeocodingResults.city
-    ZIP = 4, GeocodingResults.postal_code
-
-    def __new__(cls, value, field):
-        member = object.__new__(cls)
-        member._value_ = value
-        member.field = field
-        return member
-
-    def __int__(self):
-        return self.value
-
-
 es = Elasticsearch(['es.labratfinder.com:80'])
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
@@ -155,19 +138,20 @@ def generate_filter_conditions_advanced(filter_conds, array_advanced):
                         " " + array_advanced[val['column']] + " " + val['condition'] + " " + val['value'] + " ")
     return "AND".join(conditions)
 
+
 def generate_filter_conditions(filter_conds):
     conditions = [" 1=1 "]
     if filter_conds:
         if filter_conds.get('organization_id', None):
             conditions.append(" mo.id = {} ".format(filter_conds['organization_id']))
         if filter_conds.get('country', None):
-            conditions.append(" mo.country = '" + filter_conds['country'] + "' ")
+            conditions.append(" gr.country = '" + filter_conds['country'] + "' ")
         if filter_conds.get('state', None):
-            conditions.append(" mo.country = '" + filter_conds['state'] + "' ")
+            conditions.append(" gr.administrative_area_level_1 = '" + filter_conds['state'] + "' ")
         if filter_conds.get('city', None):
-            conditions.append(" mo.city = '" + filter_conds['city'] + "' ")
+            conditions.append(" gr.city = '" + filter_conds['city'] + "' ")
         if filter_conds.get('zip', None):
-            conditions.append(" mo.postcode = '" + filter_conds['zip'] + "' ")
+            conditions.append(" gr.postal_code = '" + filter_conds['zip'] + "' ")
         if filter_conds.get('new', None):
             conditions.append(" q_all.is_new = " + str(filter_conds['new']) + " ")
     return "AND".join(conditions)
@@ -282,19 +266,20 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         query_all=query_all,
         query_coauthors=query_coauthors,
         query_corresp=query_corresp,
-        conditions = generate_filter_conditions(filter),
+        conditions=generate_filter_conditions(filter),
         sort_field=sort_field,
         sort_order=sort_order
     )
 
-    result_query_for_filter_by_corr_and_co = ("SELECT *, count(*) OVER() AS full_count FROM ({result_query}) AS rq WHERE {conditions}"
-                                                 " LIMIT {items_per_page}"
-                                                 " OFFSET {offset}").format(
+    result_query_for_filter_by_corr_and_co = (
+        "SELECT *, count(*) OVER() AS full_count FROM ({result_query}) AS rq WHERE {conditions}"
+        " LIMIT {items_per_page}"
+        " OFFSET {offset}").format(
         result_query=result_query,
         conditions=generate_filter_conditions_advanced(filter, array_advanced),
         items_per_page=items_per_page,
         offset=int(page) * int(items_per_page)
-    )               
+    )
 
     all_scientist = db.engine.execute(result_query_for_filter_by_corr_and_co)
     all_scientist = all_scientist.fetchall()
@@ -380,11 +365,36 @@ def merged_data_with_pmc():
     return data
 
 
-def get_product_geofilter_entities(product_id: int, entity_type: FilterEntityType):
-    return (db.session.query(ProductResults, MergedDataAuthorOrganizations, MergedOrganization, GeocodingResults)
-            .filter(ProductResults.products_id == product_id)
-            .filter(ProductResults.merged_data_id == MergedDataAuthorOrganizations.data_id)
-            .filter(MergedDataAuthorOrganizations.organization_id == MergedOrganization.id)
-            .filter(MergedOrganization.geocoding_result_id == GeocodingResults.id)
-            .with_entities(entity_type.field.label('entity'))
-            .distinct(entity_type.field.label('entity')).all())
+class FilterEntityType(Enum):
+    COUNTRY = 1, GeocodingResults.country
+    STATE = 2, GeocodingResults.administrative_area_level_1
+    CITY = 3, GeocodingResults.city
+    ZIP = 4, GeocodingResults.postal_code
+
+    def __new__(cls, value, field):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.field = field
+        return member
+
+    def __int__(self):
+        return self.value
+
+
+def get_product_geofilter_entities(product_id: int, entity_type: FilterEntityType,
+                                   parent_entities: [{'title': str, 'type': FilterEntityType}] = None):
+    query = (db.session.query(ProductResults, MergedDataAuthorOrganizations, MergedOrganization, GeocodingResults)
+             .filter(ProductResults.products_id == product_id)
+             .filter(ProductResults.merged_data_id == MergedDataAuthorOrganizations.data_id)
+             .filter(MergedDataAuthorOrganizations.organization_id == MergedOrganization.id)
+             .filter(MergedOrganization.geocoding_result_id == GeocodingResults.id)
+             .with_entities(entity_type.field.label('entity'))
+             .distinct(entity_type.field.label('entity')))
+    if parent_entities:
+        for parent in parent_entities:
+            query = query.filter(FilterEntityType(int(parent['type'])).field == parent['title'])
+    entities = query.all()
+    return {
+        'entity': int(entity_type),
+        'items': [{'title': e.entity, 'type': int(entity_type)} for e in entities if e.entity]
+    }
