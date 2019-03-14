@@ -145,8 +145,17 @@ def verify_on_valid(val, type_var=0):
 
 
 # ===========================SQL=========================
+def generate_filter_conditions_advanced(filter_conds, array_advanced):
+    conditions = [" 1=1 "]
+    if filter_conds:
+        if filter_conds.get('advanced', None):
+            for val in filter_conds['advanced']:
+                if val['column'] != "":
+                    conditions.append(
+                        " " + array_advanced[val['column']] + " " + val['condition'] + " " + val['value'] + " ")
+    return "AND".join(conditions)
 
-def generate_filter_conditions(filter_conds, array_advanced):
+def generate_filter_conditions(filter_conds):
     conditions = [" 1=1 "]
     if filter_conds:
         if filter_conds.get('organization_id', None):
@@ -161,11 +170,6 @@ def generate_filter_conditions(filter_conds, array_advanced):
             conditions.append(" mo.postcode = '" + filter_conds['zip'] + "' ")
         if filter_conds.get('new', None):
             conditions.append(" q_all.is_new = " + str(filter_conds['new']) + " ")
-        if filter_conds.get('advanced', None):
-            for val in filter_conds['advanced']:
-                if val['column'] != "":
-                    conditions.append(
-                        " " + array_advanced[val['column']] + " " + val['condition'] + " " + val['value'] + " ")
     return "AND".join(conditions)
 
 
@@ -257,7 +261,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                      "        GROUP BY corr) AS corrs"
                      " GROUP BY corrs.corr, corrs.count").format(product_id=product_id)
 
-    result_query = ("SELECT count(*) OVER() AS full_count, q_all.id, q_all.first_name, q_all.last_name, q_all.email, "
+    result_query = ("SELECT  q_all.id, q_all.first_name, q_all.last_name, q_all.email, "
                     "  q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, "
                     "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
                     "   CASE WHEN length(mo.organization)::boolean THEN "
@@ -271,21 +275,23 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
                     " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = q_all.id"
                     " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = q_all.id"
+                    " WHERE {conditions}"
                     " GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by,"
                     "  q_all.date, co_author, corr_author"
                     " ORDER BY {sort_field} {sort_order}").format(
         query_all=query_all,
         query_coauthors=query_coauthors,
         query_corresp=query_corresp,
+        conditions = generate_filter_conditions(filter),
         sort_field=sort_field,
         sort_order=sort_order
     )
 
-    result_query_for_filter_by_corr_and_co = ("SELECT * FROM ({result_query}) AS rq WHERE {conditions}"
+    result_query_for_filter_by_corr_and_co = ("SELECT *, count(*) OVER() AS full_count FROM ({result_query}) AS rq WHERE {conditions}"
                                                  " LIMIT {items_per_page}"
                                                  " OFFSET {offset}").format(
         result_query=result_query,
-        conditions=generate_filter_conditions(filter, array_advanced),
+        conditions=generate_filter_conditions_advanced(filter, array_advanced),
         items_per_page=items_per_page,
         offset=int(page) * int(items_per_page)
     )               
