@@ -7,6 +7,24 @@ import smtplib as smtp
 from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
 from elasticsearch import Elasticsearch
+from enum import Enum
+
+
+class FilterEntityType(Enum):
+    COUNTRY = 1, GeocodingResults.country
+    STATE = 2, GeocodingResults.administrative_area_level_1
+    CITY = 3, GeocodingResults.city
+    ZIP = 4, GeocodingResults.postal_code
+
+    def __new__(cls, value, field):
+        member = object.__new__(cls)
+        member._value_ = value
+        member.field = field
+        return member
+
+    def __int__(self):
+        return self.value
+
 
 es = Elasticsearch(['es.labratfinder.com:80'])
 app = FlaskAPI(__name__)
@@ -210,7 +228,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         query_all_condition = "LOWER(concat(first_name, ' ', last_name) LIKE '%{}%'".format(query)
 
     query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name,"
-                 "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.created_at) as date"
+                 "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.publish_date) as date"
                  " FROM merged_authors AS ma"
                  " LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors"
                  " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
@@ -354,3 +372,13 @@ def merged_data_with_pmc():
     data = db.engine.execute(query)
     data = data.fetchall()
     return data
+
+
+def get_product_geofilter_entities(product_id: int, entity_type: FilterEntityType):
+    return (db.session.query(ProductResults, MergedDataAuthorOrganizations, MergedOrganization, GeocodingResults)
+            .filter(ProductResults.products_id == product_id)
+            .filter(ProductResults.merged_data_id == MergedDataAuthorOrganizations.data_id)
+            .filter(MergedDataAuthorOrganizations.organization_id == MergedOrganization.id)
+            .filter(MergedOrganization.geocoding_result_id == GeocodingResults.id)
+            .with_entities(entity_type.field.label('entity'))
+            .distinct(entity_type.field.label('entity')).all())
