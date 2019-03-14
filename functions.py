@@ -179,10 +179,10 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
 
 
 def scientists_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter=None):
-    array_advanced = {"Date": "q_all.date",
-                      "Co-author": "coauthors.count_co",
-                      "Cited by": "q_all.cited_by",
-                      "Corr. author": "correspondents.count_corr"
+    array_advanced = {"Date": "date",
+                      "Co-author": "co_author",
+                      "Cited by": "cited_by",
+                      "Corr. author": "corr_author"
                       }
     result_authors = []
     if query != "":
@@ -253,23 +253,26 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
                     " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = q_all.id"
                     " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = q_all.id"
-                    " WHERE {conditions}" +
                     " GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by,"
                     "  q_all.date, co_author, corr_author"
-                    " ORDER BY {sort_field} {sort_order}"
-                    " LIMIT {items_per_page}"
-                    " OFFSET {offset}").format(
+                    " ORDER BY {sort_field} {sort_order}").format(
         query_all=query_all,
         query_coauthors=query_coauthors,
         query_corresp=query_corresp,
-        conditions=generate_filter_conditions(filter, array_advanced),
         sort_field=sort_field,
-        sort_order=sort_order,
-        items_per_page=items_per_page,
-        offset=int(page) * int(items_per_page)
+        sort_order=sort_order
     )
 
-    all_scientist = db.engine.execute(result_query)
+    result_query_for_filter_by_corr_and_co = ("SELECT * FROM ({result_query}) AS rq WHERE {conditions}"
+                                                 " LIMIT {items_per_page}"
+                                                 " OFFSET {offset}").format(
+        result_query=result_query,
+        conditions=generate_filter_conditions(filter, array_advanced),
+        items_per_page=items_per_page,
+        offset=int(page) * int(items_per_page)
+    )               
+
+    all_scientist = db.engine.execute(result_query_for_filter_by_corr_and_co)
     all_scientist = all_scientist.fetchall()
     return all_scientist
 
