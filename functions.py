@@ -164,7 +164,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
             "from": 0,
             "size": 10000,
             "query": {
-                "match": {
+                "multi_match": {
                     "query": query,
                     "fields": ["title",
                                "abstract",
@@ -172,6 +172,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
                                "journal",
                                "body"
                                ]
+
                 }
             }
         })
@@ -223,7 +224,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
             "from": 0,
             "size": 10000,
             "query": {
-                "match": {
+                "multi_match": {
                     "query": query,
                     "fields": ["title",
                                "abstract",
@@ -322,7 +323,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
             "from": 0,
             "size": 10000,
             "query": {
-                "match": {
+                "multi_match": {
                     "query": query,
                     "fields": ["title",
                                "abstract",
