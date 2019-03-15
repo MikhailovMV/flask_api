@@ -193,6 +193,8 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     result_authors = []
     if query != "":
         res = es.search(index="first-index", body={
+            "from": 0,
+            "size": 10000,
             "query": {
                 "multi_match": {
                     "query": query,
@@ -290,6 +292,8 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     result_refs = []
     if query != "":
         res = es.search(index="first-index", body={
+            "from": 0,
+            "size": 10000,
             "query": {
                 "multi_match": {
                     "query": query,
