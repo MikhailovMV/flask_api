@@ -157,13 +157,15 @@ def generate_filter_conditions(filter_conds):
     return "AND".join(conditions)
 
 
-def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query_string = "", filter_conds=None):
+def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
     result_authors = []
-    if query_string != "":
+    if query != "":
         res = es.search(index="first-index", body={
+            "from": 0,
+            "size": 10000,
             "query": {
                 "multi_match": {
-                    "query": query_string,
+                    "query": query,
                     "fields": ["title",
                                "abstract",
                                "keywords",
@@ -176,22 +178,11 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
 
         for hit in res['hits']['hits']:
             result_authors = list(set(result_authors) | set(hit["_source"]["authors"]))
+
+    filter_additional = ""
     if len(result_authors) > 0:
         filter_additional = " AND ma.id IN ("+",".join(str(x) for x in result_authors)+") "
-    else:
-        filter_additional = "" 
-    
-    conditions = [" 1=1 "]
-    if filter_conds:
-        if filter_conds.get('country', None):
-            conditions.append(" gr.country = '" + filter_conds['country'] + "' ")
-        if filter_conds.get('state', None):
-            conditions.append(" gr.administrative_area_level_1 = '" + filter_conds['state'] + "' ")
-        if filter_conds.get('city', None):
-            conditions.append(" gr.city = '" + filter_conds['city'] + "' ")
-        if filter_conds.get('zip', None):
-            conditions.append(" gr.postal_code = '" + filter_conds['zip'] + "' ")
-    conditions = "AND".join(conditions)
+
     query = (
         "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
         " CASE WHEN length(mo.organization)::boolean THEN "
@@ -212,8 +203,8 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
                                    sort_field=sort_field,
                                    sort_order=sort_order,
                                    items_per_page=items_per_page,
-                                   filter_additional = filter_additional,
-                                   conditions = conditions, 
+                                   filter_additional=filter_additional,
+                                   conditions=generate_filter_conditions(filter_conds),
                                    offset=int(page) * int(items_per_page))
     organizations = db.engine.execute(query)
     data = organizations.fetchall()
