@@ -1122,14 +1122,16 @@ def product_end_users_organizations_list():
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
-    sort_field = request_content["sort"]["field"]
+    sort_field = request_content["sort"].get("field", "scientists_count")
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
+    query = request_content.get('query', '')
+    filter_string = request_content.get("filter", None)
     try:
         if auth_user is not None:
             data = organizations_function(request_content['product_id'], sort_field, sort_order,
-                                          request_content['items_per_page'], request_content['page'])
+                                          request_content['items_per_page'], request_content['page'], query, filter_string)
 
             organizations_count = 0
             if data:
