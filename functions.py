@@ -356,12 +356,7 @@ def merged_data_with_pmc():
     return data
 
 
-class FilterEntityType(Enum):
-    COUNTRY = 1, GeocodingResults.country
-    STATE = 2, GeocodingResults.administrative_area_level_1
-    CITY = 3, GeocodingResults.city
-    ZIP = 4, GeocodingResults.postal_code
-
+class ExtendedEnum(Enum):
     def __new__(cls, value, field):
         member = object.__new__(cls)
         member._value_ = value
@@ -370,6 +365,13 @@ class FilterEntityType(Enum):
 
     def __int__(self):
         return self.value
+
+
+class FilterEntityType(ExtendedEnum):
+    COUNTRY = 1, GeocodingResults.country
+    STATE = 2, GeocodingResults.administrative_area_level_1
+    CITY = 3, GeocodingResults.city
+    ZIP = 4, GeocodingResults.postal_code
 
 
 def get_product_geofilter_entities(product_id: int, entity_type: FilterEntityType,
@@ -389,3 +391,23 @@ def get_product_geofilter_entities(product_id: int, entity_type: FilterEntityTyp
         'entity': int(entity_type),
         'items': [{'title': e.entity, 'type': int(entity_type)} for e in entities if e.entity]
     }
+
+
+class EndUsersType(ExtendedEnum):
+    SCIENTIST = 1, 'scientist'
+    ORGANIZATION = 2, 'organization'
+
+
+class WidgetSortReferences(ExtendedEnum):
+    DATE = 1, 'date'
+    CITATIONS = 2, 'citations'
+
+
+class WidgetSortEndUserScientist(ExtendedEnum):
+    NAME = 1, 'name'
+    CITED_BY = 2, 'cited_by'
+
+
+class WidgetSortEndUserOrganization(ExtendedEnum):
+    NAME = 1, 'name'
+    NUMBER_OF_SCIENTISTS = 2, 'scientists_count'
