@@ -161,8 +161,10 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
     result_authors = []
     if query_string != "":
         res = es.search(index="first-index", body={
+            "from": 0,
+            "size": 10000,
             "query": {
-                "multi_match": {
+                "match": {
                     "query": query_string,
                     "fields": ["title",
                                "abstract",
@@ -232,7 +234,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
             "from": 0,
             "size": 10000,
             "query": {
-                "multi_match": {
+                "match": {
                     "query": query,
                     "fields": ["title",
                                "abstract",
@@ -331,7 +333,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
             "from": 0,
             "size": 10000,
             "query": {
-                "multi_match": {
+                "match": {
                     "query": query,
                     "fields": ["title",
                                "abstract",
