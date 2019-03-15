@@ -157,34 +157,31 @@ def generate_filter_conditions(filter_conds):
     return "AND".join(conditions)
 
 
-def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
-    result_authors = []
+def query_filter(query):
+    result = {'ids': [], 'authors': []}
     if query != "":
         res = es.search(index="first-index", body={
             "from": 0,
             "size": 10000,
             "query": {
-                "multi_match": {
-                    "query": query,
-                    "fields": ["title",
-                               "abstract",
-                               "keywords",
-                               "journal",
-                               "body"
-                               ]
-
-                }
+                "match_phrase": {"body": query}
             }
         })
 
         for hit in res['hits']['hits']:
-            result_authors = list(set(result_authors) | set(hit["_source"]["authors"]))
+            result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
+            result['ids'].append(hit["_source"]["id"])
+    return result
+
+
+def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
+    result_authors = query_filter(query)['authors']
 
     filter_additional = ""
     if len(result_authors) > 0:
-        filter_additional = " AND ma.id IN ("+",".join(str(x) for x in result_authors)+") "
+        filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in result_authors) + ") "
 
-    query = (
+    sql_query = (
         "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
         " CASE WHEN length(mo.organization)::boolean THEN "
         "  CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization) "
@@ -207,7 +204,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
                                    filter_additional=filter_additional,
                                    conditions=generate_filter_conditions(filter_conds),
                                    offset=int(page) * int(items_per_page))
-    organizations = db.engine.execute(query)
+    organizations = db.engine.execute(sql_query)
     data = organizations.fetchall()
     return data
 
@@ -218,26 +215,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                       "Cited by": "cited_by",
                       "Corr. author": "corr_author"
                       }
-    result_authors = []
-    if query != "":
-        res = es.search(index="first-index", body={
-            "from": 0,
-            "size": 10000,
-            "query": {
-                "multi_match": {
-                    "query": query,
-                    "fields": ["title",
-                               "abstract",
-                               "keywords",
-                               "journal",
-                               "body"
-                               ]
-                }
-            }
-        })
-
-        for hit in res['hits']['hits']:
-            result_authors = list(set(result_authors) | set(hit["_source"]["authors"]))
+    result_authors = query_filter(query)['authors']
 
     query_all_condition = "1=1"
     if len(result_authors) > 0:
@@ -317,26 +295,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 
 def references_function(product_id, sort_field, sort_order, items_per_page, page, query=""):
-    result_refs = []
-    if query != "":
-        res = es.search(index="first-index", body={
-            "from": 0,
-            "size": 10000,
-            "query": {
-                "multi_match": {
-                    "query": query,
-                    "fields": ["title",
-                               "abstract",
-                               "keywords",
-                               "journal",
-                               "body"
-                               ]
-                }
-            }
-        })
-
-        for hit in res['hits']['hits']:
-            result_refs.append(hit["_source"]["id"])
+    result_refs = query_filter(query)['ids']
 
     query_condition = "1 = 1"
     if len(result_refs) > 0:
