@@ -16,6 +16,10 @@ app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'
 CORS(app)
 db.init_app(app)
 
+cache = Cache(config=app.config['CACHE_CONFIG'])
+cache.init_app(app)
+
+
 with app.app_context():
     migrate = Migrate(app, db)
     upgrade(directory=os.path.join('.', 'migrations'))

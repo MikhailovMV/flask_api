@@ -64,7 +64,8 @@ class Config(object):
                                         "images": True
                                       }
                                     }
-
+    CACHE_CONFIG = {'CACHE_TYPE': 'redis',
+                'CACHE_DEFAULT_TIMEOUT' : 300}
 
 
 
