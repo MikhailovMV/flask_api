@@ -65,7 +65,13 @@ class Config(object):
                                       }
                                     }
     CACHE_CONFIG = {'CACHE_TYPE': 'redis',
-                'CACHE_DEFAULT_TIMEOUT' : 300}
+                'CACHE_DEFAULT_TIMEOUT' : 300, 
+                'CACHE_REDIS_HOST' :  'localhost', 
+                'CACHE_REDIS_PORT' :  6379,
+               # 'DB': 0,
+                #'CACHE_REDIS_PASSWORD' : '',
+               # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
+                }
 
 
 
