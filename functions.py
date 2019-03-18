@@ -8,6 +8,7 @@ from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
 from elasticsearch import Elasticsearch
 from enum import Enum
+from flask_caching import Cache
 
 es = Elasticsearch(['es.labratfinder.com:80'])
 app = FlaskAPI(__name__)
