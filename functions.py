@@ -215,7 +215,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
 
 
 def scientists_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter=None):
-    all_scientist = cache.get('product_id-' + str(product_id) +
+    all_scientist = cache.get('scientists_function-product_id-' + str(product_id) +
                                '-sort_field-'  + str(sort_field) +
                                '-sort_order-'  + str(sort_order) +
                                '-items_per_page-' + str(items_per_page) +
@@ -304,7 +304,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
       all_scientist = db.engine.execute(result_query_for_filter_by_corr_and_co)
       all_scientist = all_scientist.fetchall()
-      cache.set('product_id-' + str(product_id) +
+      cache.set('scientists_function-product_id-' + str(product_id) +
                '-sort_field-'  + str(sort_field) +
                '-sort_order-'  + str(sort_order) +
                '-items_per_page-' + str(items_per_page) +
@@ -315,32 +315,47 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 
 def references_function(product_id, sort_field, sort_order, items_per_page, page, query=""):
-    result_refs = query_filter(query)['ids']
+    data = cache.get('references_function-product_id-' + str(product_id) +
+                               '-sort_field-'  + str(sort_field) +
+                               '-sort_order-'  + str(sort_order) +
+                               '-items_per_page-' + str(items_per_page) +
+                               '-page-' + str(page) +
+                               '-query-' + str(query) )
+    if data is None:
+      result_refs = query_filter(query)['ids']
 
-    query_condition = "1 = 1"
-    if len(result_refs) > 0:
-        query_condition = "md.id IN  ({})".format(",".join(str(id) for id in result_refs))
-    elif query:
-        query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
+      query_condition = "1 = 1"
+      if len(result_refs) > 0:
+          query_condition = "md.id IN  ({})".format(",".join(str(id) for id in result_refs))
+      elif query:
+          query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
 
-    sql_query = ("SELECT count(*) OVER() AS full_count, id, citations, publish_date as date, title, url, journal,"
-                 "  false as is_new, pr.enabled as enabled"
-                 " FROM merged_data AS md"
-                 " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
-                 " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
-                 "  AND {query_condition}"
-                 " ORDER BY {sort_field} {sort_order}"
-                 " LIMIT {items_per_page}"
-                 " OFFSET {offset}").format(
-        product_id=product_id,
-        query_condition=query_condition,
-        sort_field=sort_field,
-        sort_order=sort_order,
-        items_per_page=items_per_page,
-        offset=int(page) * int(items_per_page))
+      sql_query = ("SELECT count(*) OVER() AS full_count, id, citations, publish_date as date, title, url, journal,"
+                   "  false as is_new, pr.enabled as enabled"
+                   " FROM merged_data AS md"
+                   " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
+                   " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
+                   "  AND {query_condition}"
+                   " ORDER BY {sort_field} {sort_order}"
+                   " LIMIT {items_per_page}"
+                   " OFFSET {offset}").format(
+          product_id=product_id,
+          query_condition=query_condition,
+          sort_field=sort_field,
+          sort_order=sort_order,
+          items_per_page=items_per_page,
+          offset=int(page) * int(items_per_page))
 
-    references = db.engine.execute(sql_query)
-    data = references.fetchall()
+      references = db.engine.execute(sql_query)
+      data = references.fetchall()
+
+
+      cache.set('references_function-product_id-' + str(product_id) +
+                               '-sort_field-'  + str(sort_field) +
+                               '-sort_order-'  + str(sort_order) +
+                               '-items_per_page-' + str(items_per_page) +
+                               '-page-' + str(page) +
+                               '-query-' + str(query), data, timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'] )
     return data
 
 
