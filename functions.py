@@ -180,37 +180,52 @@ def query_filter(query):
 
 
 def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
-    result_authors = query_filter(query)['authors']
+    data = cache.get('organizations_function-product_id-' + str(product_id) +
+                               '-sort_field-'  + str(sort_field) +
+                               '-sort_order-'  + str(sort_order) +
+                               '-items_per_page-' + str(items_per_page) +
+                               '-page-' + str(page) +
+                               '-query-' + str(query) + 
+                               '-filter_conds-' + json.dumps(filter_conds))
+    if data is None:
+      result_authors = query_filter(query)['authors']
 
-    filter_additional = ""
-    if len(result_authors) > 0:
-        filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in result_authors) + ") "
+      filter_additional = ""
+      if len(result_authors) > 0:
+          filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in result_authors) + ") "
 
-    sql_query = (
-        "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
-        " CASE WHEN length(mo.organization)::boolean THEN "
-        "  CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization) "
-        "  ELSE mo.organization END ELSE mo.raw_text END as title,"
-        " CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE gr.formatted_address END as address"
-        " FROM merged_organizations as mo "
-        " LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id "
-        " LEFT JOIN merged_authors AS ma ON  ma.id = mdao.author_id "
-        " LEFT JOIN merged_data AS md ON mdao.data_id = md.id "
-        " LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id "
-        " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id "
-        " WHERE pr.products_id = {product_id} {filter_additional} AND {conditions}"
-        " GROUP BY mo.id, gr.formatted_address "
-        " ORDER BY {sort_field} {sort_order}"
-        " LIMIT {items_per_page}"
-        " OFFSET {offset}").format(product_id=product_id,
-                                   sort_field=sort_field,
-                                   sort_order=sort_order,
-                                   items_per_page=items_per_page,
-                                   filter_additional=filter_additional,
-                                   conditions=generate_filter_conditions(filter_conds),
-                                   offset=int(page) * int(items_per_page))
-    organizations = db.engine.execute(sql_query)
-    data = organizations.fetchall()
+      sql_query = (
+          "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
+          " CASE WHEN length(mo.organization)::boolean THEN "
+          "  CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization) "
+          "  ELSE mo.organization END ELSE mo.raw_text END as title,"
+          " CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE gr.formatted_address END as address"
+          " FROM merged_organizations as mo "
+          " LEFT JOIN merged_data_author_organizations AS mdao ON mo.id = mdao.organization_id "
+          " LEFT JOIN merged_authors AS ma ON  ma.id = mdao.author_id "
+          " LEFT JOIN merged_data AS md ON mdao.data_id = md.id "
+          " LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id "
+          " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id "
+          " WHERE pr.products_id = {product_id} {filter_additional} AND {conditions}"
+          " GROUP BY mo.id, gr.formatted_address "
+          " ORDER BY {sort_field} {sort_order}"
+          " LIMIT {items_per_page}"
+          " OFFSET {offset}").format(product_id=product_id,
+                                     sort_field=sort_field,
+                                     sort_order=sort_order,
+                                     items_per_page=items_per_page,
+                                     filter_additional=filter_additional,
+                                     conditions=generate_filter_conditions(filter_conds),
+                                     offset=int(page) * int(items_per_page))
+      organizations = db.engine.execute(sql_query)
+      data = organizations.fetchall()
+      cache.set('organizations_function-product_id-' + str(product_id) +
+                               '-sort_field-'  + str(sort_field) +
+                               '-sort_order-'  + str(sort_order) +
+                               '-items_per_page-' + str(items_per_page) +
+                               '-page-' + str(page) +
+                               '-query-' + str(query) + 
+                               '-filter_conds-' + json.dumps(filter_conds), data, timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'] )
     return data
 
 
