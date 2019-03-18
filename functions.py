@@ -11,7 +11,6 @@ from enum import Enum
 from flask_caching import Cache
 from sqlalchemy import func, case
 
-es = Elasticsearch(['es.labratfinder.com:80'])
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 CORS(app)
@@ -19,6 +18,8 @@ db.init_app(app)
 
 cache = Cache(config=app.config['CACHE_CONFIG'])
 cache.init_app(app)
+
+es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
 with app.app_context():
     migrate = Migrate(app, db)
