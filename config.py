@@ -71,6 +71,7 @@ class Config(object):
         'CACHE_REDIS_HOST': os.environ.get('REDIS_HOST', 'localhost'),
         'CACHE_REDIS_PORT': int(os.environ.get('REDIS_PORT', '6379')),
         'CACHE_REDIS_PASSWORD': os.environ.get('REDIS_PASSWORD', ''),
+        'CACHE_KEY_PREFIX': 'labratfinder:'
         # 'DB': 0,
         # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
     }
