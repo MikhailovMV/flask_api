@@ -8,6 +8,7 @@ from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
 from elasticsearch import Elasticsearch
 from enum import Enum
+from sqlalchemy import func, case
 
 es = Elasticsearch(['es.labratfinder.com:80'])
 app = FlaskAPI(__name__)
@@ -157,7 +158,7 @@ def generate_filter_conditions(filter_conds):
     return "AND".join(conditions)
 
 
-def query_filter(query):
+def es_query_filter(query):
     result = {'ids': [], 'authors': []}
     if query != "":
         res = es.search(index="first-index", body={
@@ -175,7 +176,7 @@ def query_filter(query):
 
 
 def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
-    result_authors = query_filter(query)['authors']
+    result_authors = es_query_filter(query)['authors']
 
     filter_additional = ""
     if len(result_authors) > 0:
@@ -215,7 +216,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                       "Cited by": "cited_by",
                       "Corr. author": "corr_author"
                       }
-    result_authors = query_filter(query)['authors']
+    result_authors = es_query_filter(query)['authors']
 
     query_all_condition = "1=1"
     if len(result_authors) > 0:
@@ -295,7 +296,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 
 def references_function(product_id, sort_field, sort_order, items_per_page, page, query=""):
-    result_refs = query_filter(query)['ids']
+    result_refs = es_query_filter(query)['ids']
 
     query_condition = "1 = 1"
     if len(result_refs) > 0:
@@ -329,7 +330,7 @@ class objectview(object):
         self.__dict__ = d
 
 
-def get_entities_counts(products_ids):
+def get_entities_counts(products_ids, es_filter=None):
     sql_query = ("SELECT products_id, count(DISTINCT merged_data_id) as references_count,"
                  "  count(DISTINCT ma.id) as scientists_count,"
                  "  count(DISTINCT dao.organization_id) as organizations_count"
@@ -337,8 +338,12 @@ def get_entities_counts(products_ids):
                  " LEFT JOIN merged_data as md ON md.id = pr.merged_data_id"
                  " LEFT JOIN merged_authors as ma ON array[ma.id] <@ md.authors"
                  " LEFT JOIN merged_data_author_organizations AS dao ON ma.id = dao.author_id AND md.id = dao.data_id"
-                 " WHERE products_id IN ({products_ids})"
-                 " GROUP BY products_id").format(products_ids=','.join(str(id) for id in products_ids))
+                 " WHERE products_id IN ({products_ids}) AND {filter_conditions}"
+                 " GROUP BY products_id").format(
+        products_ids=','.join(str(id) for id in products_ids),
+        filter_conditions=('md.id IN ({ids})'.format(ids=','.join(str(id) for id in es_filter['ids']))
+                           if es_filter else '1=1')
+    )
     query = db.engine.execute(sql_query)
     data = query.fetchall()
     d = dict([(v.products_id, v) for v in data])
@@ -399,15 +404,20 @@ class EndUsersType(ExtendedEnum):
 
 
 class WidgetSortReferences(ExtendedEnum):
-    DATE = 1, 'date'
-    CITATIONS = 2, 'citations'
+    DATE = 1, MergedData.publish_date.desc()
+    CITATIONS = 2, MergedData.citations.desc()
 
 
 class WidgetSortEndUserScientist(ExtendedEnum):
-    NAME = 1, 'name'
-    CITED_BY = 2, 'cited_by'
+    NAME = 1, [MergedAuthor.first_name.asc(), MergedAuthor.last_name.asc()]
+    CITED_BY = 2, [MergedAuthor.cited.desc()]
 
 
 class WidgetSortEndUserOrganization(ExtendedEnum):
-    NAME = 1, 'name'
-    NUMBER_OF_SCIENTISTS = 2, 'scientists_count'
+    TITLE = 1, case([(func.length(MergedOrganization.organization) > 0,
+                      case([(func.length(MergedOrganization.department) > 0,
+                             func.concat(MergedOrganization.department, ', ',
+                                         MergedOrganization.organization))],
+                           else_=MergedOrganization.organization))],
+                    else_=MergedOrganization.raw_text).label('title')
+    NUMBER_OF_SCIENTISTS = 2, func.count(MergedDataAuthorOrganizations.author_id).label('scientists_count')
