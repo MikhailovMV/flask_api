@@ -48,7 +48,8 @@ class Config(object):
         "201": "REGISTER_USER_EXISTS",
         "202": "REGISTER_BAD_EMAIL",
         "203": "REGISTER_WEAK_PASSWORD",
-        "301": "RESET_PASSWORD_EMAIL_NOT_FOUND"
+        "301": "RESET_PASSWORD_EMAIL_NOT_FOUND",
+        "401": "PRODUCT_NOT_FOUND"
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"
     DEFAULT_WIDGET_HEADLINE = {"font": "Abel", "size": 14, "weight": 3}
@@ -64,14 +65,15 @@ class Config(object):
             "images": True
         }
     }
-    CACHE_CONFIG = {'CACHE_TYPE': 'redis',
-                    'CACHE_DEFAULT_TIMEOUT': 300,
-                    'CACHE_REDIS_HOST': os.environ.get('REDIS_HOST', 'localhost'),
-                    'CACHE_REDIS_PORT': int(os.environ.get('REDIS_PORT', '6379')),
-                    'CACHE_REDIS_PASSWORD': os.environ.get('REDIS_PASSWORD', ''),
-                    # 'DB': 0,
-                    # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
-                    }
+    CACHE_CONFIG = {
+        'CACHE_TYPE': 'redis',
+        'CACHE_DEFAULT_TIMEOUT': 300,
+        'CACHE_REDIS_HOST': os.environ.get('REDIS_HOST', 'localhost'),
+        'CACHE_REDIS_PORT': int(os.environ.get('REDIS_PORT', '6379')),
+        'CACHE_REDIS_PASSWORD': os.environ.get('REDIS_PASSWORD', ''),
+        # 'DB': 0,
+        # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
+    }
 
 
 class ProductionConfig(Config):
