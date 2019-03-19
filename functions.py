@@ -186,7 +186,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
 
     filter_additional = ""
     if len(result_authors) > 0:
-        filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in result_authors) + ") "
+        filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in [0, *result_authors]) + ") "
 
     sql_query = (
         "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
@@ -228,7 +228,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
     query_all_condition = "1=1"
     if len(result_authors) > 0:
-        query_all_condition = "ma.id IN ({})".format(",".join(str(id) for id in result_authors))
+        query_all_condition = "ma.id IN ({})".format(",".join(str(id) for id in [0, *result_authors]))
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
@@ -310,7 +310,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
 
     query_condition = "1 = 1"
     if len(result_refs) > 0:
-        query_condition = "md.id IN  ({})".format(",".join(str(id) for id in result_refs))
+        query_condition = "md.id IN  ({})".format(",".join(str(id) for id in [0, *result_refs]))
     elif query:
         query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
 
@@ -353,7 +353,7 @@ def get_entities_counts(products_ids, es_filter=None):
                  " WHERE products_id IN ({products_ids}) AND {filter_conditions}"
                  " GROUP BY products_id").format(
         products_ids=','.join(str(id) for id in products_ids),
-        filter_conditions=('md.id IN ({ids})'.format(ids=','.join(str(id) for id in es_filter['ids']))
+        filter_conditions=('md.id IN ({ids})'.format(ids=','.join(str(id) for id in [0, *es_filter['ids']]))
                            if es_filter else '1=1')
     )
     query = db.engine.execute(sql_query)
