@@ -1050,6 +1050,7 @@ def product_end_users_scientists_list():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
+    
     request_content['page'] = int(request_content.get('page', 1)) - 1
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
 
@@ -1074,37 +1075,48 @@ def product_end_users_scientists_list():
         filter = None
     try:
         if auth_user is not None:
+            result = cache.get('product_end_users_scientists_list:' + 
+                     'product_id:' + str(request_content['product_id']) +
+                     'request_content:' +json.dumps(request_content) +
+                     'user_id:' + str(auth_user.id) 
+                     )
+                    
+            if result is None:
+                scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
+                                                      request_content['items_per_page'], request_content['page'],
+                                                      request_content['query'], filter)
+                scientist_count = 0
+                if scientists_data:
+                    scientist_count = scientists_data[0].full_count
 
-            scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
-                                                  request_content['items_per_page'], request_content['page'],
-                                                  request_content['query'], filter)
-            scientist_count = 0
-            if scientists_data:
-                scientist_count = scientists_data[0].full_count
-
-            result = {
-                "items": [{'id': val.id,
-                           'first_name': val.first_name,
-                           'last_name': val.last_name,
-                           'email': val.email,
-                           'is_new': val.is_new,
-                           'cited_by': val.cited_by,
-                           'postal_address': val.postal_address,
-                           'date': val.date,
-                           'organizations_ids': val.organizations_ids,
-                           'corr_author': val.corr_author,
-                           'co_author': val.co_author
-                           } for val in scientists_data],
-                "total": scientist_count,
-                "items_per_page": int(request_content['items_per_page']),
-                "page": request_content['page'] + 1
-            }
-
+                result = {
+                    "items": [{'id': val.id,
+                               'first_name': val.first_name,
+                               'last_name': val.last_name,
+                               'email': val.email,
+                               'is_new': val.is_new,
+                               'cited_by': val.cited_by,
+                               'postal_address': val.postal_address,
+                               'date': val.date,
+                               'organizations_ids': val.organizations_ids,
+                               'corr_author': val.corr_author,
+                               'co_author': val.co_author
+                               } for val in scientists_data],
+                    "total": scientist_count,
+                    "items_per_page": int(request_content['items_per_page']),
+                    "page": request_content['page'] + 1
+                }
+            cache.set('product_end_users_scientists_list:' + 
+                     'product_id:' + str(request_content['product_id']) +
+                     'request_content:' +json.dumps(request_content) +
+                     'user_id:' + str(auth_user.id),
+                      result,
+                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 111
-    # except KeyError:
-    #		error = 121
+    except KeyError:
+    		error = 121
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
@@ -1129,27 +1141,39 @@ def product_end_users_organizations_list():
     filter_string = request_content.get("filter", None)
     try:
         if auth_user is not None:
-            data = organizations_function(request_content['product_id'], sort_field, sort_order,
-                                          request_content['items_per_page'], request_content['page'], query,
-                                          filter_string)
+            result = cache.get('product_end_users_organizations_list:' + 
+                   'product_id:' + str(request_content['product_id']) +
+                   'request_content:' +json.dumps(request_content) +
+                   'user_id:' + str(auth_user.id) 
+                   )
+            if result is None:
+                data = organizations_function(request_content['product_id'], sort_field, sort_order,
+                                              request_content['items_per_page'], request_content['page'], query,
+                                              filter_string)
 
-            organizations_count = 0
-            if data:
-                organizations_count = data[0].full_count
-            end_users_organizations = []
-            for val in data:
-                end_users_organizations.append({'id': val.id,
-                                                'title': val.title,
-                                                'address': val.address,
-                                                'scientists_count': val.scientists_count
-                                                })
-            page = request_content['page'] + 1
-            result = {
-                "items": end_users_organizations,
-                "total": organizations_count,
-                "items_per_page": int(request_content['items_per_page']),
-                "page": page
-            }
+                organizations_count = 0
+                if data:
+                    organizations_count = data[0].full_count
+                end_users_organizations = []
+                for val in data:
+                    end_users_organizations.append({'id': val.id,
+                                                    'title': val.title,
+                                                    'address': val.address,
+                                                    'scientists_count': val.scientists_count
+                                                    })
+                page = request_content['page'] + 1
+                result = {
+                    "items": end_users_organizations,
+                    "total": organizations_count,
+                    "items_per_page": int(request_content['items_per_page']),
+                    "page": page
+                }
+                cache.set('product_end_users_organizations_list:' + 
+                     'product_id:' + str(request_content['product_id']) +
+                     'request_content:' +json.dumps(request_content) +
+                     'user_id:' + str(auth_user.id),
+                      result,
+                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 111
@@ -1182,34 +1206,45 @@ def product_references_list():
     request_content['query'] = request_content.get('query', "").lower()
     try:
         if auth_user is not None:
+            result = cache.get('product_references_list:' + 
+                   'product_id:' + str(request_content['product_id']) +
+                   'request_content:' +json.dumps(request_content) +
+                   'user_id:' + str(auth_user.id) 
+                   )
+            if result is None:
+                  
+                references_data = references_function(verify_on_valid(request_content['product_id'], 1), sort_field,
+                                                      sort_order, request_content['items_per_page'],
+                                                      request_content['page'], request_content['query'])
+                references_count = 0
+                if references_data:
+                    references_count = references_data[0].full_count
+                references_arr = []
 
-            references_data = references_function(verify_on_valid(request_content['product_id'], 1), sort_field,
-                                                  sort_order, request_content['items_per_page'],
-                                                  request_content['page'], request_content['query'])
-            references_count = 0
-            if references_data:
-                references_count = references_data[0].full_count
-            references_arr = []
-
-            for val in references_data:
-                references_arr.append({'id': val.id,
-                                       'citations': val.citations,
-                                       'date': val.date,
-                                       'title': val.title,
-                                       'url': val.url,
-                                       'is_new': val.is_new,
-                                       'enabled': val.enabled,
-                                       'journal': val.journal,
-                                       'if': 12.245
-                                       })
-            page = request_content['page'] + 1
-            result = {
-                "items": references_arr,
-                "total": references_count,
-                "items_per_page": int(request_content['items_per_page']),
-                "page": page
-            }
-
+                for val in references_data:
+                    references_arr.append({'id': val.id,
+                                           'citations': val.citations,
+                                           'date': val.date,
+                                           'title': val.title,
+                                           'url': val.url,
+                                           'is_new': val.is_new,
+                                           'enabled': val.enabled,
+                                           'journal': val.journal,
+                                           'if': 12.245
+                                           })
+                page = request_content['page'] + 1
+                result = {
+                    "items": references_arr,
+                    "total": references_count,
+                    "items_per_page": int(request_content['items_per_page']),
+                    "page": page
+                }
+                cache.set('product_references_list:' + 
+                     'product_id:' + str(request_content['product_id']) +
+                     'request_content:' +json.dumps(request_content) +
+                     'user_id:' + str(auth_user.id),
+                      result,
+                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 111
