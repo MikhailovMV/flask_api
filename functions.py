@@ -333,13 +333,15 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     references = db.engine.execute(sql_query)
     data = references.fetchall()
 
-      
     return data
 
 
-class objectview(object):
+class ObjectView(object):
     def __init__(self, d):
         self.__dict__ = d
+
+    def __getitem__(self, item):
+        return getattr(self, item)
 
 
 def get_entities_counts(products_ids, es_filter=None):
@@ -359,7 +361,7 @@ def get_entities_counts(products_ids, es_filter=None):
     query = db.engine.execute(sql_query)
     data = query.fetchall()
     d = dict([(v.products_id, v) for v in data])
-    return {id: d.get(id, objectview({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
+    return {id: d.get(id, ObjectView({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
             for id in products_ids}
 
 

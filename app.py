@@ -893,11 +893,11 @@ def product():
         if auth_user is not None:
             product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
             if product is not None:
-                result = cache.get('product_end_point:' + 
-                     'product_id:' + str(product.id) +
-                     'request_content:' +json.dumps(request_content) +
-                     'user_id:' + str(auth_user.id) 
-                     )
+                result = cache.get('product_end_point:' +
+                                   'product_id:' + str(product.id) +
+                                   'request_content:' + json.dumps(request_content) +
+                                   'user_id:' + str(auth_user.id)
+                                   )
                 if result is None:
                     product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                        users_id=auth_user.id).first()
@@ -917,7 +917,8 @@ def product():
                     countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
                     result['end_users_countries'] = countries['items']
 
-                    scientists_data = scientists_function(product.id, "cited_by", "DESC", request_content['items_per_page'],
+                    scientists_data = scientists_function(product.id, "cited_by", "DESC",
+                                                          request_content['items_per_page'],
                                                           request_content['page'], request_content['query'])
                     scientist_count = 0
                     if scientists_data:
@@ -941,7 +942,8 @@ def product():
                     }}
 
                     organizations_data = organizations_function(product.id, "scientists_count", "DESC",
-                                                                request_content['items_per_page'], request_content['page'])
+                                                                request_content['items_per_page'],
+                                                                request_content['page'])
                     organizations_count = 0
                     if organizations_data:
                         organizations_count = organizations_data[0].full_count
@@ -1006,12 +1008,12 @@ def product():
                                                  "images": product_settings.references_images
                                              }
                                          }}
-                    cache.set('product_end_point:' + 
-                     'product_id:' + str(product.id) +
-                     'request_content:' +json.dumps(request_content) +
-                     'user_id:' + str(auth_user.id), 
-                      result,
-                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
+                    cache.set('product_end_point:' +
+                              'product_id:' + str(product.id) +
+                              'request_content:' + json.dumps(request_content) +
+                              'user_id:' + str(auth_user.id),
+                              result,
+                              timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
                 error = None
             else:
                 error = 114
@@ -1061,7 +1063,7 @@ def product_end_users_scientists_list():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
-    
+
     request_content['page'] = int(request_content.get('page', 1)) - 1
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
 
@@ -1086,12 +1088,12 @@ def product_end_users_scientists_list():
         filter = None
     try:
         if auth_user is not None:
-            result = cache.get('product_end_users_scientists_list:' + 
-                     'product_id:' + str(request_content['product_id']) +
-                     'request_content:' +json.dumps(request_content) +
-                     'user_id:' + str(auth_user.id) 
-                     )
-                    
+            result = cache.get('product_end_users_scientists_list:' +
+                               'product_id:' + str(request_content['product_id']) +
+                               'request_content:' + json.dumps(request_content) +
+                               'user_id:' + str(auth_user.id)
+                               )
+
             if result is None:
                 scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
                                                       request_content['items_per_page'], request_content['page'],
@@ -1117,17 +1119,17 @@ def product_end_users_scientists_list():
                     "items_per_page": int(request_content['items_per_page']),
                     "page": request_content['page'] + 1
                 }
-            cache.set('product_end_users_scientists_list:' + 
-                     'product_id:' + str(request_content['product_id']) +
-                     'request_content:' +json.dumps(request_content) +
-                     'user_id:' + str(auth_user.id),
+            cache.set('product_end_users_scientists_list:' +
+                      'product_id:' + str(request_content['product_id']) +
+                      'request_content:' + json.dumps(request_content) +
+                      'user_id:' + str(auth_user.id),
                       result,
                       timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 111
     except KeyError:
-    		error = 121
+        error = 121
     except Exception as e:
         if e in app.config['ERROR_CODES']:
             error = e
@@ -1152,11 +1154,11 @@ def product_end_users_organizations_list():
     filter_string = request_content.get("filter", None)
     try:
         if auth_user is not None:
-            result = cache.get('product_end_users_organizations_list:' + 
-                   'product_id:' + str(request_content['product_id']) +
-                   'request_content:' +json.dumps(request_content) +
-                   'user_id:' + str(auth_user.id) 
-                   )
+            result = cache.get('product_end_users_organizations_list:' +
+                               'product_id:' + str(request_content['product_id']) +
+                               'request_content:' + json.dumps(request_content) +
+                               'user_id:' + str(auth_user.id)
+                               )
             if result is None:
                 data = organizations_function(request_content['product_id'], sort_field, sort_order,
                                               request_content['items_per_page'], request_content['page'], query,
@@ -1179,12 +1181,12 @@ def product_end_users_organizations_list():
                     "items_per_page": int(request_content['items_per_page']),
                     "page": page
                 }
-                cache.set('product_end_users_organizations_list:' + 
-                     'product_id:' + str(request_content['product_id']) +
-                     'request_content:' +json.dumps(request_content) +
-                     'user_id:' + str(auth_user.id),
-                      result,
-                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
+                cache.set('product_end_users_organizations_list:' +
+                          'product_id:' + str(request_content['product_id']) +
+                          'request_content:' + json.dumps(request_content) +
+                          'user_id:' + str(auth_user.id),
+                          result,
+                          timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 111
@@ -1217,13 +1219,13 @@ def product_references_list():
     request_content['query'] = request_content.get('query', "").lower()
     try:
         if auth_user is not None:
-            result = cache.get('product_references_list:' + 
-                   'product_id:' + str(request_content['product_id']) +
-                   'request_content:' +json.dumps(request_content) +
-                   'user_id:' + str(auth_user.id) 
-                   )
+            result = cache.get('product_references_list:' +
+                               'product_id:' + str(request_content['product_id']) +
+                               'request_content:' + json.dumps(request_content) +
+                               'user_id:' + str(auth_user.id)
+                               )
             if result is None:
-                  
+
                 references_data = references_function(verify_on_valid(request_content['product_id'], 1), sort_field,
                                                       sort_order, request_content['items_per_page'],
                                                       request_content['page'], request_content['query'])
@@ -1250,12 +1252,12 @@ def product_references_list():
                     "items_per_page": int(request_content['items_per_page']),
                     "page": page
                 }
-                cache.set('product_references_list:' + 
-                     'product_id:' + str(request_content['product_id']) +
-                     'request_content:' +json.dumps(request_content) +
-                     'user_id:' + str(auth_user.id),
-                      result,
-                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
+                cache.set('product_references_list:' +
+                          'product_id:' + str(request_content['product_id']) +
+                          'request_content:' + json.dumps(request_content) +
+                          'user_id:' + str(auth_user.id),
+                          result,
+                          timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 111
@@ -1419,9 +1421,9 @@ def widget():
                     }
                 },
                 'total': {
-                    'references': counters['references_count'],
-                    'scientists': counters['scientists_count'],
-                    'organizations': counters['organizations_count'],
+                    'references': counters.references_count,
+                    'scientists': counters.scientists_count,
+                    'organizations': counters.organizations_count,
                 }
             }
 
@@ -1433,8 +1435,8 @@ def widget():
                           .filter(MergedData.id == ProductResults.merged_data_id)
                           .filter(ProductResults.products_id == product.id)
                           .filter(ProductResults.enabled == True)
-                          .with_entities(MergedData.id, MergedData.citations, MergedData.publish_date,
-                                         MergedData.title, MergedData.url, MergedData.journal, MergedData.payed,
+                          .with_entities(MergedData.id, MergedData.citations, MergedData.publish_date, MergedData.payed,
+                                         MergedData.title, MergedData.url, MergedData.journal, MergedData.journal,
                                          func.count(MergedData.id).over().label('total')))
             if es_filter:
                 refs_query = refs_query.filter(MergedData.id.in_(es_filter['ids']))
@@ -1453,6 +1455,7 @@ def widget():
                                'citations': val.citations,
                                'date': val.publish_date,
                                'title': val.title,
+                               'journal': val.journal,
                                'url': val.url,
                                'payed': val.payed,
                                'is_new': False,
@@ -1497,7 +1500,7 @@ def widget():
                            'cited_by': val.cited,
                            } for val in sci_data],
                 'has_more': sci_offset + default_limit < sci_data[0].total
-            }
+            } if sci_data else {'items': [], 'has_more': False}
 
         if 'end_users_organization' in request_content:
             org_sort = WidgetSortEndUserOrganization(int(request_content['end_users_organization']
@@ -1533,7 +1536,7 @@ def widget():
                            'scientists_count': val.scientists_count,
                            } for val in org_data],
                 'has_more': org_offset + default_limit < org_data[0].total
-            }
+            } if org_data else {'items': [], 'has_more': False}
 
         error = None
     except KeyError:
