@@ -1345,7 +1345,7 @@ def widget():
                     'sort': int(WidgetSortEndUserOrganization.NUMBER_OF_SCIENTISTS),
                     'offset': 0
                 },
-                **request_content,
+               # **request_content,
             }
             product_settings = ProductsSetting.query.filter_by(products_id=product.id).first()
             if product_settings is None:
