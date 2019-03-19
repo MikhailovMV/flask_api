@@ -893,114 +893,125 @@ def product():
         if auth_user is not None:
             product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
             if product is not None:
+                result = cache.get('product_end_point:' + 
+                     'product_id:' + str(product.id) +
+                     'request_content:' +json.dumps(request_content) +
+                     'user_id:' + str(auth_user.id) 
+                     )
+                if result is None:
+                    product_settings = ProductsSetting.query.filter_by(products_id=product.id,
+                                                                       users_id=auth_user.id).first()
+                    if product_settings is None:
+                        product_settings = ProductsSetting(products_id=product.id,
+                                                           end_users_enabled=True,
+                                                           end_users_scientists=True,
+                                                           end_users_organizations=True,
+                                                           references_enabled=True,
+                                                           references_images=True,
+                                                           users_id=auth_user.id)
+                        db.session.add(product_settings)
+                        db.session.commit()
 
-                product_settings = ProductsSetting.query.filter_by(products_id=product.id,
-                                                                   users_id=auth_user.id).first()
-                if product_settings is None:
-                    product_settings = ProductsSetting(products_id=product.id,
-                                                       end_users_enabled=True,
-                                                       end_users_scientists=True,
-                                                       end_users_organizations=True,
-                                                       references_enabled=True,
-                                                       references_images=True,
-                                                       users_id=auth_user.id)
-                    db.session.add(product_settings)
-                    db.session.commit()
+                    result = {}
 
-                result = {}
+                    countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
+                    result['end_users_countries'] = countries['items']
 
-                countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
-                result['end_users_countries'] = countries['items']
+                    scientists_data = scientists_function(product.id, "cited_by", "DESC", request_content['items_per_page'],
+                                                          request_content['page'], request_content['query'])
+                    scientist_count = 0
+                    if scientists_data:
+                        scientist_count = scientists_data[0].full_count
+                    result['end_users_scientists'] = {"result": {
+                        "items": [{'id': val.id,
+                                   'first_name': val.first_name,
+                                   'last_name': val.last_name,
+                                   'email': val.email,
+                                   'is_new': val.is_new,
+                                   'cited_by': val.cited_by,
+                                   'postal_address': val.postal_address,
+                                   'date': val.date,
+                                   'organization_ids': val.organizations_ids,
+                                   'corr_author': val.corr_author,
+                                   'co_author': val.co_author
+                                   } for val in scientists_data],
+                        "total": scientist_count,
+                        "items_per_page": request_content['items_per_page'],
+                        "page": 1
+                    }}
 
-                scientists_data = scientists_function(product.id, "cited_by", "DESC", request_content['items_per_page'],
-                                                      request_content['page'], request_content['query'])
-                scientist_count = 0
-                if scientists_data:
-                    scientist_count = scientists_data[0].full_count
-                result['end_users_scientists'] = {"result": {
-                    "items": [{'id': val.id,
-                               'first_name': val.first_name,
-                               'last_name': val.last_name,
-                               'email': val.email,
-                               'is_new': val.is_new,
-                               'cited_by': val.cited_by,
-                               'postal_address': val.postal_address,
-                               'date': val.date,
-                               'organization_ids': val.organizations_ids,
-                               'corr_author': val.corr_author,
-                               'co_author': val.co_author
-                               } for val in scientists_data],
-                    "total": scientist_count,
-                    "items_per_page": request_content['items_per_page'],
-                    "page": 1
-                }}
+                    organizations_data = organizations_function(product.id, "scientists_count", "DESC",
+                                                                request_content['items_per_page'], request_content['page'])
+                    organizations_count = 0
+                    if organizations_data:
+                        organizations_count = organizations_data[0].full_count
+                    result['end_users_organizations'] = {"result": {
+                        "items": [{'id': val.id,
+                                   'title': val.title,
+                                   'address': val.address,
+                                   'scientists_count': val.scientists_count
+                                   } for val in organizations_data],
+                        "total": organizations_count,
+                        "items_per_page": request_content['items_per_page'],
+                        "page": 1
+                    }}
 
-                organizations_data = organizations_function(product.id, "scientists_count", "DESC",
-                                                            request_content['items_per_page'], request_content['page'])
-                organizations_count = 0
-                if organizations_data:
-                    organizations_count = organizations_data[0].full_count
-                result['end_users_organizations'] = {"result": {
-                    "items": [{'id': val.id,
-                               'title': val.title,
-                               'address': val.address,
-                               'scientists_count': val.scientists_count
-                               } for val in organizations_data],
-                    "total": organizations_count,
-                    "items_per_page": request_content['items_per_page'],
-                    "page": 1
-                }}
+                    references_data = references_function(product.id, 'date', "DESC", request_content['items_per_page'],
+                                                          request_content['page'], request_content.get('query', None))
 
-                references_data = references_function(product.id, 'date', "DESC", request_content['items_per_page'],
-                                                      request_content['page'], request_content.get('query', None))
+                    references_count = 0
+                    if references_data:
+                        references_count = references_data[0].full_count
+                    result['references'] = {"result": {
+                        "items": [{'id': val.id,
+                                   'citations': val.citations,
+                                   'date': val.date,
+                                   'title': val.title,
+                                   'url': val.url,
+                                   'journal': val.journal,
+                                   'is_new': val.is_new,
+                                   'enabled': val.enabled,
+                                   'if': 12.245
+                                   } for val in references_data],
+                        "total": references_count,
+                        "items_per_page": request_content['items_per_page'],
+                        "page": 1
+                    }}
 
-                references_count = 0
-                if references_data:
-                    references_count = references_data[0].full_count
-                result['references'] = {"result": {
-                    "items": [{'id': val.id,
-                               'citations': val.citations,
-                               'date': val.date,
-                               'title': val.title,
-                               'url': val.url,
-                               'journal': val.journal,
-                               'is_new': val.is_new,
-                               'enabled': val.enabled,
-                               'if': 12.245
-                               } for val in references_data],
-                    "total": references_count,
-                    "items_per_page": request_content['items_per_page'],
-                    "page": 1
-                }}
-
-                result['product'] = {'id': product.id,
-                                     'enabled': product.enabled,
-                                     'title': product.title,
-                                     'aliases': product.aliases,
-                                     'links': product.links,
-                                     "scientists": {
-                                         "total": scientist_count,
-                                         "new": 0
-                                     },
-                                     "organizations": {
-                                         "total": organizations_count,
-                                         "new": 0
-                                     },
-                                     "references": {
-                                         "total": references_count,
-                                         "new": 0
-                                     },
-                                     "content_settings": {
-                                         "end_users_enabled": product_settings.end_users_enabled,
-                                         "end_users_options": {
-                                             "scientists": product_settings.end_users_scientists,
-                                             "organizations": product_settings.end_users_organizations,
+                    result['product'] = {'id': product.id,
+                                         'enabled': product.enabled,
+                                         'title': product.title,
+                                         'aliases': product.aliases,
+                                         'links': product.links,
+                                         "scientists": {
+                                             "total": scientist_count,
+                                             "new": 0
                                          },
-                                         "references_enabled": product_settings.references_enabled,
-                                         "references_options": {
-                                             "images": product_settings.references_images
-                                         }
-                                     }}
+                                         "organizations": {
+                                             "total": organizations_count,
+                                             "new": 0
+                                         },
+                                         "references": {
+                                             "total": references_count,
+                                             "new": 0
+                                         },
+                                         "content_settings": {
+                                             "end_users_enabled": product_settings.end_users_enabled,
+                                             "end_users_options": {
+                                                 "scientists": product_settings.end_users_scientists,
+                                                 "organizations": product_settings.end_users_organizations,
+                                             },
+                                             "references_enabled": product_settings.references_enabled,
+                                             "references_options": {
+                                                 "images": product_settings.references_images
+                                             }
+                                         }}
+                    cache.set('product_end_point:' + 
+                     'product_id:' + str(product.id) +
+                     'request_content:' +json.dumps(request_content) +
+                     'user_id:' + str(auth_user.id), 
+                      result,
+                      timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
                 error = None
             else:
                 error = 114
