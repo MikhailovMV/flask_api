@@ -25,7 +25,7 @@ def confirm(token):
 				db.session.flush()
 				db.session.commit()
 		else:
-				error = 104
+				error = 104 #NO_USER_IN_DATABASE
 		return result_response(result, error)
 
 
@@ -63,13 +63,13 @@ def signin():
 												result['plan'] = None
 										error = None
 								else:
-										error = 105
+										error = 105 #EMAIL_NOT_CONFIRMED
 						else:
-								error = 102
+								error = 102 #SIGNIN_PASWORD_NOT_MATCH
 				else:
-						error = 104
+						error = 104 #NO_USER_IN_DATABASE
 		else:
-				error = 103
+				error = 103 #NO_EMAIL_OR_PASSWORD_IN_REQUEST
 		return result_response(result, error, token)
 
 
@@ -119,13 +119,13 @@ def registration():
 												send_mail(user.email, "Registration confirm!",
 																	"Congratulations!\r\nFor confirm registration please follow " + request.referrer + "confirm/" + token + "")
 								else:
-										error = 203
+										error = 203 #REGISTER_WEAK_PASSWORD
 						else:
-								error = 107
+								error = 107 #EMAIL_NOT_VALID
 				else:
-						error = 201
+						error = 201 #REGISTER_USER_EXISTS
 		else:
-				error = 106
+				error = 106 #NO_COMPANY_OR_EMAIL_OR_PASSWORD_IN_REQUEST
 
 		return result_response(result, error)
 
@@ -150,9 +150,9 @@ def resetpassword():
 
 						error = None
 				else:
-						error = 104
+						error = 104 #NO_USER_IN_DATABASE
 		else:
-				error = 108
+				error = 108 #NO_EMAIL_IN_REQUEST
 		return result_response(result, error)
 
 
@@ -171,12 +171,12 @@ def reset_password_by_hash(hash):
 								db.session.flush()
 								db.session.commit()
 						else:
-								error = 203
+								error = 203 #REGISTER_WEAK_PASSWORD
 				else:
 						return render_template('reset_password.html', hash=hash, http=app.config['HTTP_PROTOCOL'],
 																	 domain=app.config['DOMAIN'])
 		else:
-				error = 104
+				error = 104 #NO_USER_IN_DATABASE
 		return result_response(result, error)
 
 
@@ -243,16 +243,16 @@ def addproduct():
 
 												error = None
 										else:
-												error = 119
+												error = 119 #LIMIT_PRODUCTS_ON_PLAN
 								else:
-										error = 122
+										error = 122 #NO_PLAN_SELECTED
 						else:
-								error = 113
+								error = 113 #ONE_OR_MORE_ALIASES_IS_EMPTY
 
 				else:
-						error = 111
+						error = 111 #NO_AUTH
 		else:
-				error = 110
+				error = 110 #NO_TITLE_OR_LINKS_OR_ALIASES_IN_REQUEST
 
 		return result_response(result, error)
 
@@ -310,14 +310,14 @@ def editproduct():
 															}
 										error = None
 								else:
-										error = 114
+										error = 114 #NO_PRODUCT_IN_DATABASE
 						else:
-								error = 113
+								error = 113 #ONE_OR_MORE_ALIASES_IS_EMPTY
 
 				else:
-						error = 111
+						error = 111 #NO_AUTH
 		else:
-				error = 110
+				error = 110 #NO_TITLE_OR_LINKS_OR_ALIASES_IN_REQUEST
 		return result_response(result, error)
 
 
@@ -337,9 +337,9 @@ def deleteproduct():
 						result = True
 						error = None
 				else:
-						error = 116
+						error = 116 #NO_RECORD_IN_DATABASE
 		else:
-				error = 115
+				error = 115 #NO_ID_IN_REQUEST
 		return result_response(result, error)
 
 
@@ -363,7 +363,7 @@ def plans():
 						error = None
 		else:
 				result = None
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -462,7 +462,7 @@ def content_settings():
 				result = True
 				error = None
 		else:
-				error = 117
+				error = 117 #NO_PRODUCT_SETTINGS_IN_DATABASE
 		return result_response(result, error)
 
 
@@ -480,7 +480,7 @@ def settings():
 									"company": auth_user.company}
 				error = None
 		else:
-				error = 117
+				error = 117 #NO_PRODUCT_SETTINGS_IN_DATABASE
 		return result_response(result, error)
 
 
@@ -501,7 +501,7 @@ def save_settings():
 				error = None
 
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -520,7 +520,7 @@ def change_password():
 				result = True
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -566,7 +566,7 @@ def save_widget_design():
 				del result['content_settings']
 				error = None
 		else:
-				error = 118
+				error = 118 #NO_USER_WIDGET_IN_DATABASE
 		return result_response(result, error)
 
 
@@ -618,7 +618,7 @@ def apply_to_all_widget_design():
 						del result['content_settings']
 						error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -705,7 +705,7 @@ def products_list():
 				result = products
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -728,7 +728,7 @@ def switch_product():
 				result = product.enabled
 				error = None
 		else:
-				error = 114
+				error = 114 #NO_PRODUCT_IN_DATABASE
 		return result_response(result, error)
 
 
@@ -873,9 +873,9 @@ def product():
 													timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
 						error = None
 				else:
-						error = 114
+						error = 114 #NO_PRODUCT_IN_DATABASE
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -891,7 +891,7 @@ def geofilter_entities():
 																								FilterEntityType(int(request_content['entity'])),
 																								request_content['parents'])
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -964,7 +964,7 @@ def product_end_users_scientists_list():
 									timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -1017,7 +1017,7 @@ def product_end_users_organizations_list():
 											timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -1078,7 +1078,7 @@ def product_references_list():
 											timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -1123,7 +1123,7 @@ def organization_scientists_list():
 				}
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error)
 
 
@@ -1148,9 +1148,9 @@ def switch_product_reference():
 						result = product_res.enabled
 						error = None
 				else:
-						error = 116
+						error = 116 #NO_RECORD_IN_DATABASE
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 
 		return result_response(result, error)
 
@@ -1363,7 +1363,7 @@ def fetchuserinfo():
 						result['plan'] = None
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 
 		return result_response(result, error, token)
 
@@ -1379,7 +1379,7 @@ def logout():
 				result = True
 				error = None
 		else:
-				error = 111
+				error = 111 #NO_AUTH
 		return result_response(result, error, token, True)
 
 
