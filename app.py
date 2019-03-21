@@ -3,7 +3,6 @@ from werkzeug.contrib.fixers import ProxyFix
 from flask import request, render_template, make_response
 import logging
 from datetime import datetime
-from traceback import format_exc
 from itertools import groupby
 
 

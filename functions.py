@@ -11,6 +11,7 @@ from enum import Enum
 from flask_caching import Cache
 from sqlalchemy import func, case
 from functools import wraps
+from traceback import format_exc
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
