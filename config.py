@@ -37,7 +37,7 @@ class Config(object):
         "112": "ONE_OR_MORE_LINKS_NOT_VALID",
         "113": "ONE_OR_MORE_ALIASES_IS_EMPTY",
         "114": "NO_PRODUCT_IN_DATABASE",
-        "115": "No_ID_IN_REQUEST",
+        "115": "NO_ID_IN_REQUEST",
         "116": "NO_RECORD_IN_DATABASE",
         "117": "NO_PRODUCT_SETTINGS_IN_DATABASE",
         "118": "NO_USER_WIDGET_IN_DATABASE",
