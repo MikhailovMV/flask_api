@@ -439,13 +439,12 @@ class WidgetSortEndUserOrganization(ExtendedEnum):
 		NUMBER_OF_SCIENTISTS = 2, func.count(MergedDataAuthorOrganizations.author_id).label('scientists_count')
 
 
-def try_catch(function):
+def error_processing(function):
 		@wraps(function)
 		def wrappper(*args, **kwargs):
 				try:
 						return function(*args, **kwargs)
 				except KeyError as e:
-						app.logger.info('%s', e)
 						app.logger.warn('%s', format_exc())
 						return result_response(None, 121) # KEY_ERROR
 						
@@ -454,7 +453,6 @@ def try_catch(function):
 								error = str(e.args[0]) 
 						else:
 								error = 999 # UNKNOWN_ERROR
-						app.logger.info('%s', e)
 						app.logger.warn('%s', format_exc())
 						return result_response(None, error) 
 		return wrappper

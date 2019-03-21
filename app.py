@@ -12,7 +12,7 @@ def welcome():
 
 
 @app.route('/confirm/<token>', methods=['GET'])
-@try_catch
+@error_processing
 def confirm(token):
 		result = None
 
@@ -30,7 +30,7 @@ def confirm(token):
 
 
 @app.route('/signin', methods=['POST'])
-@try_catch
+@error_processing
 def signin():
 		result = None
 		token = None
@@ -74,7 +74,7 @@ def signin():
 
 
 @app.route('/registration', methods=['POST'])
-@try_catch
+@error_processing
 def registration():
 		result = None
 		request_content = request.get_json(silent=True)
@@ -131,7 +131,7 @@ def registration():
 
 
 @app.route('/reset_password', methods=['POST'])
-@try_catch
+@error_processing
 def resetpassword():
 		result = None
 		request_content = request.get_json(silent=True)
@@ -157,7 +157,7 @@ def resetpassword():
 
 
 @app.route('/reset_password_by_hash/<hash>', methods=['GET', 'POST'])
-@try_catch
+@error_processing
 def reset_password_by_hash(hash):
 		result = None
 		user = User.query.filter_by(reset_hash=hash).first()
@@ -181,7 +181,7 @@ def reset_password_by_hash(hash):
 
 
 @app.route('/add_product', methods=['POST'])
-@try_catch
+@error_processing
 def addproduct():
 		auth_user = auth_token()
 		result = None
@@ -258,7 +258,7 @@ def addproduct():
 
 
 @app.route('/edit_product', methods=['POST'])
-@try_catch
+@error_processing
 def editproduct():
 		auth_user = auth_token()
 		result = None
@@ -322,7 +322,7 @@ def editproduct():
 
 
 @app.route('/delete_product', methods=['POST'])
-@try_catch
+@error_processing
 def deleteproduct():
 		auth_user = auth_token()
 		result = None
@@ -344,7 +344,7 @@ def deleteproduct():
 
 
 @app.route('/plans', methods=['GET'])
-@try_catch
+@error_processing
 def plans():
 		auth_user = auth_token()
 		if auth_user is not None:
@@ -368,7 +368,7 @@ def plans():
 
 
 @app.route('/generate_mailing_list', methods=['POST'])
-@try_catch
+@error_processing
 def generate_mailing_list():
 		auth_user = auth_token()
 		result = None
@@ -418,7 +418,7 @@ def generate_mailing_list():
 
 
 @app.route('/content_settings', methods=['POST'])
-@try_catch
+@error_processing
 def content_settings():
 		auth_user = auth_token()
 		result = None
@@ -467,7 +467,7 @@ def content_settings():
 
 
 @app.route('/settings', methods=['GET'])
-@try_catch
+@error_processing
 def settings():
 		auth_user = auth_token()
 		result = None
@@ -485,7 +485,7 @@ def settings():
 
 
 @app.route('/save_settings', methods=['POST'])
-@try_catch
+@error_processing
 def save_settings():
 		auth_user = auth_token()
 		result = None
@@ -506,7 +506,7 @@ def save_settings():
 
 
 @app.route('/change_password', methods=['POST'])
-@try_catch
+@error_processing
 def change_password():
 		auth_user = auth_token()
 		result = None
@@ -525,7 +525,7 @@ def change_password():
 
 
 @app.route('/widget_design', methods=['POST'])
-@try_catch
+@error_processing
 def widget_design():
 		auth_user = auth_token()
 		result = None
@@ -546,7 +546,7 @@ def widget_design():
 
 
 @app.route('/save_widget_design', methods=['POST'])
-@try_catch
+@error_processing
 def save_widget_design():
 		auth_user = auth_token()
 		result = None
@@ -571,7 +571,7 @@ def save_widget_design():
 
 
 @app.route('/apply_to_all_widget_design', methods=['POST'])
-@try_catch
+@error_processing
 def apply_to_all_widget_design():
 		auth_user = auth_token()
 		result = None
@@ -623,7 +623,7 @@ def apply_to_all_widget_design():
 
 
 @app.route('/products_list', methods=['POST'])
-@try_catch
+@error_processing
 def products_list():
 		auth_user = auth_token()
 		result = None
@@ -710,7 +710,7 @@ def products_list():
 
 
 @app.route('/switch_product', methods=['POST'])
-@try_catch
+@error_processing
 def switch_product():
 		auth_user = auth_token()
 		result = None
@@ -733,7 +733,7 @@ def switch_product():
 
 
 @app.route('/product', methods=['POST'])
-@try_catch
+@error_processing
 def product():
 		auth_user = auth_token()
 		result = None
@@ -880,7 +880,7 @@ def product():
 
 
 @app.route('/geofilter_entities', methods=['POST'])
-@try_catch
+@error_processing
 def geofilter_entities():
 		auth_user = auth_token()
 		result = None
@@ -896,7 +896,7 @@ def geofilter_entities():
 
 
 @app.route('/product_end_users_scientists_list', methods=['POST'])
-@try_catch
+@error_processing
 def product_end_users_scientists_list():
 		auth_user = auth_token()
 		result = None
@@ -969,7 +969,7 @@ def product_end_users_scientists_list():
 
 
 @app.route('/product_end_users_organizations_list', methods=['POST'])
-@try_catch
+@error_processing
 def product_end_users_organizations_list():
 		auth_user = auth_token()
 		result = None
@@ -1022,7 +1022,7 @@ def product_end_users_organizations_list():
 
 
 @app.route('/product_references_list', methods=['POST'])
-@try_catch
+@error_processing
 def product_references_list():
 		auth_user = auth_token()
 		result = None
@@ -1083,7 +1083,7 @@ def product_references_list():
 
 
 @app.route('/organization_scientists_list', methods=['POST'])
-@try_catch
+@error_processing
 def organization_scientists_list():
 		auth_user = auth_token()
 		result = None
@@ -1128,7 +1128,7 @@ def organization_scientists_list():
 
 
 @app.route('/switch_product_reference', methods=['POST'])
-@try_catch
+@error_processing
 def switch_product_reference():
 		auth_user = auth_token()
 		result = None
@@ -1156,7 +1156,7 @@ def switch_product_reference():
 
 
 @app.route('/widget', methods=['POST'])
-@try_catch
+@error_processing
 def widget():
 		result = {}
 		request_content = request.get_json(silent=True)
@@ -1335,7 +1335,7 @@ def widget():
 
 
 @app.route('/fetchuserinfo', methods=['GET'])
-@try_catch
+@error_processing
 def fetchuserinfo():
 		result = None
 		token = None
@@ -1369,7 +1369,7 @@ def fetchuserinfo():
 
 
 @app.route('/logout', methods=['GET'])
-@try_catch
+@error_processing
 def logout():
 		result = False
 		auth_user = auth_token()
