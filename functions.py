@@ -457,5 +457,4 @@ def try_catch(function):
 						app.logger.info('%s', e)
 						app.logger.warn('%s', format_exc())
 						return result_response(None, error) 
-				return function(*args, **kwargs)
 		return wrappper

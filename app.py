@@ -36,7 +36,7 @@ def signin():
 		token = None
 		request_content = request.get_json(silent=True)
 		if 'email' in request_content and 'password' in request_content:
-				user = User1.query.filter_by(email=request_content['email']).first()
+				user = User.query.filter_by(email=request_content['email']).first()
 				if user is not None:
 						user = User.query.filter_by(email=request_content['email'],
 																				password=password_encode(request_content['password'])).first()
