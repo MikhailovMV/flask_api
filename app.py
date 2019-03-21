@@ -1163,11 +1163,11 @@ def widget():
 		default_limit = 10
 
 		if not request_content.get('url'):
-				raise Exception('401')
+				raise Exception('401', "PRODUCT_NOT_FOUND")
 		target = [i for i in ['references', 'end_users_scientist', 'end_users_organization'] if i in request_content]
 		product = db.session.query(Product).filter(Product.links.any(request_content['url'].strip('/'))).first()
 		if not product:
-				raise Exception('401')
+				raise Exception('401', "PRODUCT_NOT_FOUND")
 		filter_query = request_content.get('query', None)
 		es_filter = es_query_filter(filter_query) if filter_query else None
 
