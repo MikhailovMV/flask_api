@@ -43,7 +43,7 @@ class Config(object):
         "118": "NO_USER_WIDGET_IN_DATABASE",
         "119": "LIMIT_PRODUCTS_ON_PLAN",
         "120": "EMPTY_STRING_SENDED",
-        "121": "NO_KEY_FOR_ONE_OR_MORE_JSON_VALUE_IN_REQUEST",
+        "121": "KEY_ERROR",
         "122": "NO_PLAN_SELECTED",
         "201": "REGISTER_USER_EXISTS",
         "202": "REGISTER_BAD_EMAIL",
