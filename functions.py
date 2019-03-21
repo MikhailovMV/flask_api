@@ -10,6 +10,7 @@ from elasticsearch import Elasticsearch
 from enum import Enum
 from flask_caching import Cache
 from sqlalchemy import func, case
+from functools import wraps
 
 app = FlaskAPI(__name__)
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
@@ -435,3 +436,23 @@ class WidgetSortEndUserOrganization(ExtendedEnum):
                            else_=MergedOrganization.organization))],
                     else_=MergedOrganization.raw_text).label('title')
     NUMBER_OF_SCIENTISTS = 2, func.count(MergedDataAuthorOrganizations.author_id).label('scientists_count')
+
+
+def try_catch(function):
+    @wraps(function)
+    def wrappper(*args, **kwargs):
+        try:
+            return function(*args, **kwargs)
+        except KeyError as e:
+            print(e)
+            app.logger.info('%s', e)
+            app.logger.warn('%s', format_exc())
+            return result_response(None, 121) # KEY_ERROR
+            
+        except Exception as e:
+            print(e)
+            app.logger.info('%s', e)
+            app.logger.warn('%s', format_exc())
+            return result_response(None, 999) # UNKNOWN_ERROR
+        return function(*args, **kwargs)
+    return wrappper
