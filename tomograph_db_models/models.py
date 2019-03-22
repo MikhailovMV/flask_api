@@ -592,6 +592,8 @@ class Product(db.Model, DictableModel):
     links = db.Column(db.ARRAY(db.Text), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     updated_at = db.Column(db.DateTime, nullable=True, onupdate=datetime.datetime.utcnow)
+    crawl_started_at = db.Column(db.DateTime, nullable=True, index=True)
+    crawl_finished_at = db.Column(db.DateTime, nullable=True, index=True)
     status = db.Column(db.Boolean, nullable=False, index=True)
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
