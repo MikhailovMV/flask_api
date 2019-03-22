@@ -131,6 +131,42 @@
   </pre>
       </p>
    </div>
+   <h3>testing variative JSON-content</h3>
+   <div class="testing">
+      <p>
+         URL:<br/><input type='text' id='input-url' value="/signin"/><br/>
+         Method:<br/><input type='text' id='input-method' value="POST"/><br/>
+         JSON: <textarea id="ta-JSON" style="height:500px;">{
+    "email": "qwe@ewq.qwe",
+    "password": "test123",
+    "remember": false
+}</textarea></><br>
+
+         <button id='button-send'>SEND</button><br/>
+         <br/>
+         Request<br/>
+      <pre  class="request-container"></pre>
+      <br/>
+      Response<br/>
+      <pre  class="response-container"></pre>
+      <br/>
+      <pre>
+         
+    </pre>
+      </p>
+      <script>
+        
+         $( function() {
+           $( "#button-send" ).click(function(){
+               var url = $("#input-url").val();
+               var method = $("#input-method").val();
+               var json_val  = JSON.parse($("#ta-JSON").val());
+               send_request(".testing", url, method, json_val, true)
+         
+            });
+         });
+      </script>
+   </div>
    <h3>/signin</h3>
    <div class="signin">
       <p>
