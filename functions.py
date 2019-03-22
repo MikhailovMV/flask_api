@@ -69,7 +69,7 @@ def auth_token():
 		return user
 
 
-def result_response(result, error, token=None, logout=False):
+def result_response(result, error=None, token=None, logout=False):
 		if error is None:
 				Response = {
 						"success": True,
