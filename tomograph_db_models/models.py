@@ -32,7 +32,7 @@ class CountryInfo(db.Model):
 class Geoname(db.Model):
     __tablename__ = 'geoname'
 
-    geonameid = db.Column(db.Integer, primary_key=True)
+    geonameid = db.Column(db.Integer, primary_key=True, autoincrement=False)
     name = db.Column(db.String(200), nullable=True, index=True)
     asciiname = db.Column(db.String(200), nullable=True, index=True)
     alternatenames = db.Column(db.Text, nullable=True)
@@ -111,7 +111,7 @@ class PmcAuthorNote(db.Model):
 class PmcData(db.Model):
     __tablename__ = 'pmc_data'
 
-    id = db.Column(db.Text, primary_key=True)
+    id = db.Column(db.Text, primary_key=True, autoincrement=False)
     title = db.Column(db.Text, nullable=False)
     journal = db.Column(db.Text, nullable=True)
     abstract = db.Column(db.Text, nullable=True)
@@ -161,7 +161,7 @@ class PubmedAuthorNote(db.Model):
 class PubmedData(db.Model):
     __tablename__ = 'pubmed_data'
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(db.BigInteger, primary_key=True, autoincrement=False)
     journal = db.Column(db.JSON, nullable=False)
     doi = db.Column(db.Text, nullable=True)
     title = db.Column(db.Text, nullable=False)
@@ -281,7 +281,7 @@ class ScienceDirectAffiliation(db.Model):
 class ScienceDirectAuthor(db.Model):
     __tablename__ = 'science_direct_authors'
 
-    scopus_id = db.Column(db.BigInteger, nullable=False, primary_key=True)
+    scopus_id = db.Column(db.BigInteger, nullable=False, primary_key=True, autoincrement=False)
     first_name = db.Column(db.Text, nullable=False)
     last_name = db.Column(db.Text, nullable=False)
     institution = db.Column(db.Text, nullable=True)
@@ -310,7 +310,7 @@ class ScienceDirectAuthorNote(db.Model):
 class ScienceDirectData(db.Model):
     __tablename__ = 'science_direct_data'
 
-    id = db.Column(db.Text, primary_key=True)
+    id = db.Column(db.Text, primary_key=True, autoincrement=False)
     journal = db.Column(db.JSON, nullable=False)
     ids = db.Column(db.JSON, nullable=False)
     title = db.Column(db.Text, nullable=False)
@@ -354,7 +354,7 @@ class ScienceDirectAbbreviation(db.Model):
 class SemanticScholarAuthor(db.Model):
     __tablename__ = 'semantic_scholar_authors'
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(db.BigInteger, primary_key=True, autoincrement=False)
     first_name = db.Column(db.Text, nullable=False)
     last_name = db.Column(db.Text, nullable=False)
     middle_names = db.Column(db.ARRAY(db.Text), nullable=True)
