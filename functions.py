@@ -50,7 +50,7 @@ def password_encode(password):
 
 def get_user_by_token(token):
 		try:
-				jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
+				jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithms='HS256')
 				if 'id' in jwt_auth:
 						user = User.query.get(jwt_auth['id'])
 						return user
@@ -445,7 +445,7 @@ def error_processing(function):
 				try:
 						return function(*args, **kwargs)
 				except KeyError as e:
-						app.logger.warn('%s', format_exc())
+						app.logger.warning('%s', format_exc())
 						return result_response(None, 121) # KEY_ERROR
 						
 				except Exception as e:
@@ -453,6 +453,6 @@ def error_processing(function):
 								error = str(e.args[0]) 
 						else:
 								error = 999 # UNKNOWN_ERROR
-						app.logger.warn('%s', format_exc())
+						app.logger.warning('%s', format_exc())
 						return result_response(None, error) 
 		return wrappper
