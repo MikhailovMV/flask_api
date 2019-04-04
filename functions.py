@@ -177,7 +177,7 @@ def es_query_filter(query, product_id):
 						}
 				})
 				for hit in res['hits']['hits']:
-						if  product_id in hit["_source"]["products_id"]:
+						if  product_id in json.loads(hit["_source"]["products_id"]):
 								result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
 								result['ids'].append(hit["_source"]["id"])
 		return result
