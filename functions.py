@@ -165,26 +165,27 @@ def generate_filter_conditions(filter_conds):
 		return "AND".join(conditions)
 
 
-def es_query_filter(query):
+def es_query_filter(query, product_id):
 		result = {'ids': [], 'authors': []}
 		if query != "":
-				res = es.search(index="first-index", body={
+				res = es.search(index="main-index", body={
 						"from": 0,
 						"size": 10000,
 						"query": {
 								"match_phrase": {"body": query}
+
 						}
 				})
-
 				for hit in res['hits']['hits']:
-						result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
-						result['ids'].append(hit["_source"]["id"])
+						if  product_id in hit["_source"]["products_id"]:
+								result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
+								result['ids'].append(hit["_source"]["id"])
 		return result
 
 
 def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
 		
-		result_authors = es_query_filter(query)['authors']
+		result_authors = es_query_filter(query, product_id)['authors']
 
 		filter_additional = ""
 		if len(result_authors) > 0:
@@ -226,7 +227,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 											"Cited by": "cited_by",
 											"Corr. author": "corr_author"
 											}
-		result_authors = es_query_filter(query)['authors']
+		result_authors = es_query_filter(query, product_id)['authors']
 
 		query_all_condition = "1=1"
 		if len(result_authors) > 0:
@@ -308,7 +309,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 def references_function(product_id, sort_field, sort_order, items_per_page, page, query=""):
 	 
-		result_refs = es_query_filter(query)['ids']
+		result_refs = es_query_filter(query, product_id)['ids']
 
 		query_condition = "1 = 1"
 		if len(result_refs) > 0:

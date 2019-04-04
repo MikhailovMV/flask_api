@@ -925,11 +925,12 @@ def product_end_users_scientists_list():
     else:
         filter = None
     if auth_user is not None:
-        result = cache.get('product_end_users_scientists_list:' +
-                           'product_id:' + str(request_content['product_id']) +
-                           'request_content:' + json.dumps(request_content) +
-                           'user_id:' + str(auth_user.id)
-                           )
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('product_end_users_scientists_list:' +
+                               'product_id:' + str(request_content['product_id']) +
+                               'request_content:' + json.dumps(request_content) +
+                               'user_id:' + str(auth_user.id)
+                               )
 
         if result is None:
             scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
@@ -956,7 +957,8 @@ def product_end_users_scientists_list():
                 "items_per_page": int(request_content['items_per_page']),
                 "page": request_content['page'] + 1
             }
-        cache.set('product_end_users_scientists_list:' +
+        if app.config['IS_CACHE_ENABLED']:    
+            cache.set('product_end_users_scientists_list:' +
                   'product_id:' + str(request_content['product_id']) +
                   'request_content:' + json.dumps(request_content) +
                   'user_id:' + str(auth_user.id),
@@ -982,7 +984,8 @@ def product_end_users_organizations_list():
     query = request_content.get('query', '')
     filter_string = request_content.get("filter", None)
     if auth_user is not None:
-        result = cache.get('product_end_users_organizations_list:' +
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('product_end_users_organizations_list:' +
                            'product_id:' + str(request_content['product_id']) +
                            'request_content:' + json.dumps(request_content) +
                            'user_id:' + str(auth_user.id)
@@ -1009,7 +1012,8 @@ def product_end_users_organizations_list():
                 "items_per_page": int(request_content['items_per_page']),
                 "page": page
             }
-            cache.set('product_end_users_organizations_list:' +
+            if app.config['IS_CACHE_ENABLED']:
+                cache.set('product_end_users_organizations_list:' +
                       'product_id:' + str(request_content['product_id']) +
                       'request_content:' + json.dumps(request_content) +
                       'user_id:' + str(auth_user.id),
@@ -1037,7 +1041,8 @@ def product_references_list():
 
     request_content['query'] = request_content.get('query', "").lower()
     if auth_user is not None:
-        result = cache.get('product_references_list:' +
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('product_references_list:' +
                            'product_id:' + str(request_content['product_id']) +
                            'request_content:' + json.dumps(request_content) +
                            'user_id:' + str(auth_user.id)
@@ -1070,7 +1075,8 @@ def product_references_list():
                 "items_per_page": int(request_content['items_per_page']),
                 "page": page
             }
-            cache.set('product_references_list:' +
+            if app.config['IS_CACHE_ENABLED']:
+                cache.set('product_references_list:' +
                       'product_id:' + str(request_content['product_id']) +
                       'request_content:' + json.dumps(request_content) +
                       'user_id:' + str(auth_user.id),
