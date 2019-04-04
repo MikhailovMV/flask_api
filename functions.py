@@ -1,5 +1,5 @@
 import os
-import hashlib, re, jwt, json
+import hashlib, re, jwt, json, requests
 from flask import request, make_response
 from flask_api import FlaskAPI
 from tomograph_db_models.models import *
@@ -31,17 +31,20 @@ with app.app_context():
 def parseint(string):
 		return int("".join([x for x in string if x.isdigit()]))
 
-
 def send_mail(dest_email, subject, email_text):
-		email = app.config['EMAIL_FROM']
-		password = app.config['PASSWORD_EMAIL_FROM']
-		message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email, dest_email, subject, email_text)
-		server = smtp.SMTP_SSL(app.config['SMTP_SERVER'])
-		server.set_debuglevel(1)
-		server.ehlo(email)
-		server.login(email, password)
-		server.sendmail(email, dest_email, message)
-		server.quit()
+		requests.post('https://api.elasticemail.com/v2/email/send', 
+			data = {'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3',
+					'subject':         subject,
+					'from '  :         'no-reply@labratfinder.com',
+					'fromName':        'Labratfinder',
+					'to' :             dest_email,
+					'bodyHtml' :       email_text,
+					'isTransactional' : False},
+			verify=False)
+		return
+		
+
+		
 
 
 def password_encode(password):
