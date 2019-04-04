@@ -167,19 +167,44 @@ def generate_filter_conditions(filter_conds):
 
 def es_query_filter(query, product_id):
 		result = {'ids': [], 'authors': []}
+		sql_query = ("SELECT id"
+					 " FROM merged_data AS md"
+					 " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
+					 " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
+					).format(
+		product_id=product_id)
+
+		references_ids = db.engine.execute(sql_query)
+		data = references_ids.fetchall()
+		ref_ids = []
+		for val in data:
+			ref_ids.append(val.id)
+
 		if query != "":
 				res = es.search(index="main-index", body={
 						"from": 0,
 						"size": 10000,
-						"query": {
-								"match_phrase": {"body": query}
-
+						 "query": {
+							"bool": {
+							  "must": [
+								{  "terms": {
+								   "_id": ref_ids
+								 }},
+								{ "match_phrase": {"body": query}}
+							  ],
+							 
+							}
+						  }
+						
 						}
-				})
+
+						
+				)
 				for hit in res['hits']['hits']:
 						if  product_id in json.loads(hit["_source"]["products_id"]):
 								result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
 								result['ids'].append(hit["_source"]["id"])
+
 		return result
 
 
