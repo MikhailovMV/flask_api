@@ -116,8 +116,10 @@ def registration():
                         result['plan'] = None
                     error = None
                
-                    send_mail(user.email, "Registration confirm!",
+                    mail = send_mail(user.email, "Registration confirm!",
                               "Congratulations!\r\nFor confirm registration please follow " + request.referrer + "confirm/" + token + "")
+                    print("==========================")
+                    print(mail)
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
