@@ -35,7 +35,7 @@ def send_mail(dest_email, subject, email_text):
 		return requests.post('https://api.elasticemail.com/v2/email/send', 
 			data = {'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3',
 					'subject':         subject,
-					'from '  :         'no-reply@labratfinder.com',
+					'from'  :         'no-reply@labratfinder.com',
 					'fromName':        'Labratfinder',
 					'to' :             dest_email,
 					'bodyHtml' :       email_text,
@@ -43,7 +43,7 @@ def send_mail(dest_email, subject, email_text):
 			verify=False)
 		
 		
-
+requests.post('https://api.elasticemail.com/v2/email/send',data = {'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3','subject':         "subject",'from '  :         'no-reply@labratfinder.com','fromName':        'Labratfinder','to' :            "mikhailoff@inbox.ru",'bodyHtml' :       "email_text",'isTransactional' : False},verify=False)
 		
 
 
