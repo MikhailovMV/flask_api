@@ -647,61 +647,63 @@ def products_list():
             int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
         data = db.engine.execute(query).fetchall()
         products = []
-        counts = get_entities_counts([p.id for p in data])
-        for product in data:
-            product_settings = ProductsSetting.query.filter_by(products_id=product.id, users_id=user.id).first()
-            if product_settings is None:
-                product_settings = ProductsSetting(products_id=product.id,
-                                                   end_users_enabled=True,
-                                                   end_users_scientists=True,
-                                                   end_users_organizations=True,
-                                                   references_enabled=True,
-                                                   references_images=True,
-                                                   users_id=auth_user.id)
-                db.session.add(product_settings)
-                db.session.commit()
+        if len(data) > 0 :
+           
+            counts = get_entities_counts([p.id for p in data])
+            for product in data:
+                product_settings = ProductsSetting.query.filter_by(products_id=product.id, users_id=user.id).first()
+                if product_settings is None:
+                    product_settings = ProductsSetting(products_id=product.id,
+                                                       end_users_enabled=True,
+                                                       end_users_scientists=True,
+                                                       end_users_organizations=True,
+                                                       references_enabled=True,
+                                                       references_images=True,
+                                                       users_id=auth_user.id)
+                    db.session.add(product_settings)
+                    db.session.commit()
 
-            products.append({'id': product.id,
-                             'enabled': product.enabled,
-                             'title': product.title,
-                             'aliases': product.aliases,
-                             'links': product.links,
-                             "scientists": {
-                                 "total": counts[product.id].scientists_count,
-                                 "new": 0
-                             },
-                             "organizations": {
-                                 "total": counts[product.id].organizations_count,
-                                 "new": 0
-                             },
-                             "references": {
-                                 "total": counts[product.id].references_count,
-                                 "new": 0
-                             },
-                             "content_setting": {
-                                 "end_users_enabled": product_settings.end_users_enabled,
-                                 "end_users_options": {
-                                     "scientists": product_settings.end_users_scientists,
-                                     "organizations": product_settings.end_users_organizations,
+                products.append({'id': product.id,
+                                 'enabled': product.enabled,
+                                 'title': product.title,
+                                 'aliases': product.aliases,
+                                 'links': product.links,
+                                 "scientists": {
+                                     "total": counts[product.id].scientists_count,
+                                     "new": 0
                                  },
-                                 "references_enabled": product_settings.references_enabled,
-                                 "references_options": {
-                                     "images": product_settings.references_images,
+                                 "organizations": {
+                                     "total": counts[product.id].organizations_count,
+                                     "new": 0
+                                 },
+                                 "references": {
+                                     "total": counts[product.id].references_count,
+                                     "new": 0
+                                 },
+                                 "content_setting": {
+                                     "end_users_enabled": product_settings.end_users_enabled,
+                                     "end_users_options": {
+                                         "scientists": product_settings.end_users_scientists,
+                                         "organizations": product_settings.end_users_organizations,
+                                     },
+                                     "references_enabled": product_settings.references_enabled,
+                                     "references_options": {
+                                         "images": product_settings.references_images,
+                                     }
                                  }
-                             }
-                             })
-        if request_content['sort']['field'] == 'title':
-            products = sorted(products, key=lambda k: k['title'],
-                              reverse=sort_order[request_content['sort']['order']])
-        if request_content['sort']['field'] == 'enabled':
-            products = sorted(products, key=lambda k: k["enabled"],
-                              reverse=sort_order[request_content['sort']['order']])
-        if request_content['sort']['field'] == 'scientists.total':
-            products = sorted(products, key=lambda k: k["scientists"]["total"],
-                              reverse=sort_order[request_content['sort']['order']])
-        if request_content['sort']['field'] == 'references.total':
-            products = sorted(products, key=lambda k: k["references"]["total"],
-                              reverse=sort_order[request_content['sort']['order']])
+                                 })
+            if request_content['sort']['field'] == 'title':
+                products = sorted(products, key=lambda k: k['title'],
+                                  reverse=sort_order[request_content['sort']['order']])
+            if request_content['sort']['field'] == 'enabled':
+                products = sorted(products, key=lambda k: k["enabled"],
+                                  reverse=sort_order[request_content['sort']['order']])
+            if request_content['sort']['field'] == 'scientists.total':
+                products = sorted(products, key=lambda k: k["scientists"]["total"],
+                                  reverse=sort_order[request_content['sort']['order']])
+            if request_content['sort']['field'] == 'references.total':
+                products = sorted(products, key=lambda k: k["references"]["total"],
+                                  reverse=sort_order[request_content['sort']['order']])
         result = products
         error = None
     else:
