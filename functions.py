@@ -32,7 +32,7 @@ def parseint(string):
 		return int("".join([x for x in string if x.isdigit()]))
 
 def send_mail(dest_email, subject, email_text):
-		requests.post('https://api.elasticemail.com/v2/email/send', 
+		return requests.post('https://api.elasticemail.com/v2/email/send', 
 			data = {'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3',
 					'subject':         subject,
 					'from '  :         'no-reply@labratfinder.com',
@@ -41,7 +41,7 @@ def send_mail(dest_email, subject, email_text):
 					'bodyHtml' :       email_text,
 					'isTransactional' : False},
 			verify=False)
-		return
+		
 		
 
 		

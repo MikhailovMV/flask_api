@@ -115,9 +115,9 @@ def registration():
                     else:
                         result['plan'] = None
                     error = None
-                    if (app.config['IS_SEND_EMAILS']):
-                        send_mail(user.email, "Registration confirm!",
-                                  "Congratulations!\r\nFor confirm registration please follow " + request.referrer + "confirm/" + token + "")
+               
+                    send_mail(user.email, "Registration confirm!",
+                              "Congratulations!\r\nFor confirm registration please follow " + request.referrer + "confirm/" + token + "")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
