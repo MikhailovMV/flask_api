@@ -117,9 +117,7 @@ def registration():
                     error = None
                
                     mail = send_mail(user.email, "Registration confirm!",
-                              "Congratulations!\r\nFor confirm registration please follow " + request.referrer + "confirm/" + token + "")
-                    print("==========================")
-                    print(mail)
+                              "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://" + app.config['DOMAIN'] + "/confirm/" + token + "'>link</a>")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
