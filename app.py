@@ -18,7 +18,7 @@ def confirm(token):
 
     user = get_user_by_token(token)
     if user is not None:
-        user.email_confirmed_at = datetime.datetime.now()
+        user.email_confirmed_at = datetime.now()
         result = user.email_confirmed_at
         error = None
         db.session.merge(user)
@@ -26,7 +26,7 @@ def confirm(token):
         db.session.commit()
     else:
         error = 104  # NO_USER_IN_DATABASE
-    return result_response(result, error)
+    return render_template('confirm.html')
 
 
 @app.route('/signin', methods=['POST'])
