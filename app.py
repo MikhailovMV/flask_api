@@ -1177,7 +1177,7 @@ def widget():
     if not product:
         raise Exception('401', "PRODUCT_NOT_FOUND")
     filter_query = request_content.get('query', None)
-    es_filter = es_query_filter(filter_query) if filter_query else None
+    es_filter = es_query_filter(filter_query, product.id) if filter_query else None
 
     if not target or len(target) == 3:
         request_content = {
