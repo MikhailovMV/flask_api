@@ -165,7 +165,7 @@ class PubmedData(db.Model):
     journal = db.Column(db.JSON, nullable=False)
     doi = db.Column(db.Text, nullable=True)
     title = db.Column(db.Text, nullable=False)
-    abstract = db.Column(db.Text, nullable=False)
+    abstract = db.Column(db.Text, nullable=True)
     links = db.Column(db.ARRAY(db.TEXT()), nullable=False)
     url = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
@@ -482,6 +482,7 @@ class MergedData(db.Model):
     science_direct_id = db.Column(db.ForeignKey('science_direct_data.id'))
     correspondence = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
     payed = db.Column(db.Boolean, nullable=False)
+    files = db.Column(db.JSON, nullable=True)
 
     pmc = db.relationship('PmcData', primaryjoin='MergedData.pmc_id == PmcData.id', backref='merged_data')
     pubmed = db.relationship('PubmedData', primaryjoin='MergedData.pubmed_id == PubmedData.id', backref='merged_data')
