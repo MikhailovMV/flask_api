@@ -15,10 +15,10 @@ class Config(object):
     EMAIL_FROM = os.environ.get('APP_EMAIL_FROM')
     PASSWORD_EMAIL_FROM = os.environ.get('APP_PASSWORD_EMAIL_FROM')
     SMTP_SERVER = os.environ.get('APP_SMTP_SERVER')
-    IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS')
+    IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS', True)
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"
-    DOMAIN = os.environ.get('APP_DOMAIN', 'localhost')
+    DOMAIN = os.environ.get('APP_DOMAIN', 'api.labratfinder.com')
     RUN_IP = os.environ.get('APP_RUN_IP', '0.0.0.0')
     RUN_PORT = os.environ.get('APP_RUN_PORT', 3000)
     ERROR_CODES = {
@@ -75,6 +75,7 @@ class Config(object):
         # 'DB': 0,
         # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
     }
+    IS_CACHE_ENABLED = False
     ELASTIC_SEARCH_HOST = os.environ.get('ELASTIC_SEARCH_HOST', 'es.labratfinder.com:80')
 
 

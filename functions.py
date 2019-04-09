@@ -1,5 +1,5 @@
 import os
-import hashlib, re, jwt, json
+import hashlib, re, jwt, json, requests
 from flask import request, make_response
 from flask_api import FlaskAPI
 from tomograph_db_models.models import *
@@ -31,17 +31,20 @@ with app.app_context():
 def parseint(string):
 		return int("".join([x for x in string if x.isdigit()]))
 
-
 def send_mail(dest_email, subject, email_text):
-		email = app.config['EMAIL_FROM']
-		password = app.config['PASSWORD_EMAIL_FROM']
-		message = 'From: {}\nTo: {}\nSubject: {}\n\n{}'.format(email, dest_email, subject, email_text)
-		server = smtp.SMTP_SSL(app.config['SMTP_SERVER'])
-		server.set_debuglevel(1)
-		server.ehlo(email)
-		server.login(email, password)
-		server.sendmail(email, dest_email, message)
-		server.quit()
+		return requests.post('https://api.elasticemail.com/v2/email/send', 
+			data = {'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3',
+					'subject':         subject,
+					'from'  :         'no-reply@labratfinder.com',
+					'fromName':        'Labratfinder',
+					'to' :             dest_email,
+					'bodyHtml' :       email_text,
+					'isTransactional' : False},
+			verify=False)
+		
+		
+requests.post('https://api.elasticemail.com/v2/email/send',data = {'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3','subject':         "subject",'from '  :         'no-reply@labratfinder.com','fromName':        'Labratfinder','to' :            "mikhailoff@inbox.ru",'bodyHtml' :       "email_text",'isTransactional' : False},verify=False)
+		
 
 
 def password_encode(password):
@@ -165,26 +168,52 @@ def generate_filter_conditions(filter_conds):
 		return "AND".join(conditions)
 
 
-def es_query_filter(query):
+def es_query_filter(query, product_id):
 		result = {'ids': [], 'authors': []}
+		sql_query = ("SELECT id"
+					 " FROM merged_data AS md"
+					 " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
+					 " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
+					).format(
+		product_id=product_id)
+
+		references_ids = db.engine.execute(sql_query)
+		data = references_ids.fetchall()
+		ref_ids = []
+		for val in data:
+			ref_ids.append(val.id)
+
 		if query != "":
-				res = es.search(index="first-index", body={
+				res = es.search(index="main-index", body={
 						"from": 0,
 						"size": 10000,
-						"query": {
-								"match_phrase": {"body": query}
+						 "query": {
+							"bool": {
+							  "must": [
+								{  "terms": {
+								   "_id": ref_ids
+								 }},
+								{ "match_phrase": {"body": query}}
+							  ],
+							 
+							}
+						  }
+						
 						}
-				})
 
+						
+				)
 				for hit in res['hits']['hits']:
-						result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
-						result['ids'].append(hit["_source"]["id"])
+						if  product_id in json.loads(hit["_source"]["products_id"]):
+								result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
+								result['ids'].append(hit["_source"]["id"])
+
 		return result
 
 
 def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
 		
-		result_authors = es_query_filter(query)['authors']
+		result_authors = es_query_filter(query, product_id)['authors']
 
 		filter_additional = ""
 		if len(result_authors) > 0:
@@ -226,7 +255,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 											"Cited by": "cited_by",
 											"Corr. author": "corr_author"
 											}
-		result_authors = es_query_filter(query)['authors']
+		result_authors = es_query_filter(query, product_id)['authors']
 
 		query_all_condition = "1=1"
 		if len(result_authors) > 0:
@@ -308,7 +337,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 def references_function(product_id, sort_field, sort_order, items_per_page, page, query=""):
 	 
-		result_refs = es_query_filter(query)['ids']
+		result_refs = es_query_filter(query, product_id)['ids']
 
 		query_condition = "1 = 1"
 		if len(result_refs) > 0:

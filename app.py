@@ -18,7 +18,7 @@ def confirm(token):
 
     user = get_user_by_token(token)
     if user is not None:
-        user.email_confirmed_at = datetime.datetime.now()
+        user.email_confirmed_at = datetime.now()
         result = user.email_confirmed_at
         error = None
         db.session.merge(user)
@@ -26,7 +26,7 @@ def confirm(token):
         db.session.commit()
     else:
         error = 104  # NO_USER_IN_DATABASE
-    return result_response(result, error)
+    return render_template('confirm.html')
 
 
 @app.route('/signin', methods=['POST'])
@@ -115,9 +115,9 @@ def registration():
                     else:
                         result['plan'] = None
                     error = None
-                    if (app.config['IS_SEND_EMAILS']):
-                        send_mail(user.email, "Registration confirm!",
-                                  "Congratulations!\r\nFor confirm registration please follow " + request.referrer + "confirm/" + token + "")
+               
+                    mail = send_mail(user.email, "Registration confirm!",
+                              "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://" + app.config['DOMAIN'] + "/confirm/" + token + "'>link</a>")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
@@ -647,61 +647,63 @@ def products_list():
             int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
         data = db.engine.execute(query).fetchall()
         products = []
-        counts = get_entities_counts([p.id for p in data])
-        for product in data:
-            product_settings = ProductsSetting.query.filter_by(products_id=product.id, users_id=user.id).first()
-            if product_settings is None:
-                product_settings = ProductsSetting(products_id=product.id,
-                                                   end_users_enabled=True,
-                                                   end_users_scientists=True,
-                                                   end_users_organizations=True,
-                                                   references_enabled=True,
-                                                   references_images=True,
-                                                   users_id=auth_user.id)
-                db.session.add(product_settings)
-                db.session.commit()
+        if len(data) > 0 :
+           
+            counts = get_entities_counts([p.id for p in data])
+            for product in data:
+                product_settings = ProductsSetting.query.filter_by(products_id=product.id, users_id=user.id).first()
+                if product_settings is None:
+                    product_settings = ProductsSetting(products_id=product.id,
+                                                       end_users_enabled=True,
+                                                       end_users_scientists=True,
+                                                       end_users_organizations=True,
+                                                       references_enabled=True,
+                                                       references_images=True,
+                                                       users_id=auth_user.id)
+                    db.session.add(product_settings)
+                    db.session.commit()
 
-            products.append({'id': product.id,
-                             'enabled': product.enabled,
-                             'title': product.title,
-                             'aliases': product.aliases,
-                             'links': product.links,
-                             "scientists": {
-                                 "total": counts[product.id].scientists_count,
-                                 "new": 0
-                             },
-                             "organizations": {
-                                 "total": counts[product.id].organizations_count,
-                                 "new": 0
-                             },
-                             "references": {
-                                 "total": counts[product.id].references_count,
-                                 "new": 0
-                             },
-                             "content_setting": {
-                                 "end_users_enabled": product_settings.end_users_enabled,
-                                 "end_users_options": {
-                                     "scientists": product_settings.end_users_scientists,
-                                     "organizations": product_settings.end_users_organizations,
+                products.append({'id': product.id,
+                                 'enabled': product.enabled,
+                                 'title': product.title,
+                                 'aliases': product.aliases,
+                                 'links': product.links,
+                                 "scientists": {
+                                     "total": counts[product.id].scientists_count,
+                                     "new": 0
                                  },
-                                 "references_enabled": product_settings.references_enabled,
-                                 "references_options": {
-                                     "images": product_settings.references_images,
+                                 "organizations": {
+                                     "total": counts[product.id].organizations_count,
+                                     "new": 0
+                                 },
+                                 "references": {
+                                     "total": counts[product.id].references_count,
+                                     "new": 0
+                                 },
+                                 "content_setting": {
+                                     "end_users_enabled": product_settings.end_users_enabled,
+                                     "end_users_options": {
+                                         "scientists": product_settings.end_users_scientists,
+                                         "organizations": product_settings.end_users_organizations,
+                                     },
+                                     "references_enabled": product_settings.references_enabled,
+                                     "references_options": {
+                                         "images": product_settings.references_images,
+                                     }
                                  }
-                             }
-                             })
-        if request_content['sort']['field'] == 'title':
-            products = sorted(products, key=lambda k: k['title'],
-                              reverse=sort_order[request_content['sort']['order']])
-        if request_content['sort']['field'] == 'enabled':
-            products = sorted(products, key=lambda k: k["enabled"],
-                              reverse=sort_order[request_content['sort']['order']])
-        if request_content['sort']['field'] == 'scientists.total':
-            products = sorted(products, key=lambda k: k["scientists"]["total"],
-                              reverse=sort_order[request_content['sort']['order']])
-        if request_content['sort']['field'] == 'references.total':
-            products = sorted(products, key=lambda k: k["references"]["total"],
-                              reverse=sort_order[request_content['sort']['order']])
+                                 })
+            if request_content['sort']['field'] == 'title':
+                products = sorted(products, key=lambda k: k['title'],
+                                  reverse=sort_order[request_content['sort']['order']])
+            if request_content['sort']['field'] == 'enabled':
+                products = sorted(products, key=lambda k: k["enabled"],
+                                  reverse=sort_order[request_content['sort']['order']])
+            if request_content['sort']['field'] == 'scientists.total':
+                products = sorted(products, key=lambda k: k["scientists"]["total"],
+                                  reverse=sort_order[request_content['sort']['order']])
+            if request_content['sort']['field'] == 'references.total':
+                products = sorted(products, key=lambda k: k["references"]["total"],
+                                  reverse=sort_order[request_content['sort']['order']])
         result = products
         error = None
     else:
@@ -925,11 +927,12 @@ def product_end_users_scientists_list():
     else:
         filter = None
     if auth_user is not None:
-        result = cache.get('product_end_users_scientists_list:' +
-                           'product_id:' + str(request_content['product_id']) +
-                           'request_content:' + json.dumps(request_content) +
-                           'user_id:' + str(auth_user.id)
-                           )
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('product_end_users_scientists_list:' +
+                               'product_id:' + str(request_content['product_id']) +
+                               'request_content:' + json.dumps(request_content) +
+                               'user_id:' + str(auth_user.id)
+                               )
 
         if result is None:
             scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
@@ -956,7 +959,8 @@ def product_end_users_scientists_list():
                 "items_per_page": int(request_content['items_per_page']),
                 "page": request_content['page'] + 1
             }
-        cache.set('product_end_users_scientists_list:' +
+        if app.config['IS_CACHE_ENABLED']:    
+            cache.set('product_end_users_scientists_list:' +
                   'product_id:' + str(request_content['product_id']) +
                   'request_content:' + json.dumps(request_content) +
                   'user_id:' + str(auth_user.id),
@@ -982,7 +986,8 @@ def product_end_users_organizations_list():
     query = request_content.get('query', '')
     filter_string = request_content.get("filter", None)
     if auth_user is not None:
-        result = cache.get('product_end_users_organizations_list:' +
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('product_end_users_organizations_list:' +
                            'product_id:' + str(request_content['product_id']) +
                            'request_content:' + json.dumps(request_content) +
                            'user_id:' + str(auth_user.id)
@@ -1009,7 +1014,8 @@ def product_end_users_organizations_list():
                 "items_per_page": int(request_content['items_per_page']),
                 "page": page
             }
-            cache.set('product_end_users_organizations_list:' +
+            if app.config['IS_CACHE_ENABLED']:
+                cache.set('product_end_users_organizations_list:' +
                       'product_id:' + str(request_content['product_id']) +
                       'request_content:' + json.dumps(request_content) +
                       'user_id:' + str(auth_user.id),
@@ -1037,7 +1043,8 @@ def product_references_list():
 
     request_content['query'] = request_content.get('query', "").lower()
     if auth_user is not None:
-        result = cache.get('product_references_list:' +
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('product_references_list:' +
                            'product_id:' + str(request_content['product_id']) +
                            'request_content:' + json.dumps(request_content) +
                            'user_id:' + str(auth_user.id)
@@ -1070,7 +1077,8 @@ def product_references_list():
                 "items_per_page": int(request_content['items_per_page']),
                 "page": page
             }
-            cache.set('product_references_list:' +
+            if app.config['IS_CACHE_ENABLED']:
+                cache.set('product_references_list:' +
                       'product_id:' + str(request_content['product_id']) +
                       'request_content:' + json.dumps(request_content) +
                       'user_id:' + str(auth_user.id),
@@ -1169,7 +1177,7 @@ def widget():
     if not product:
         raise Exception('401', "PRODUCT_NOT_FOUND")
     filter_query = request_content.get('query', None)
-    es_filter = es_query_filter(filter_query) if filter_query else None
+    es_filter = es_query_filter(filter_query, product.id) if filter_query else None
 
     if not target or len(target) == 3:
         request_content = {
