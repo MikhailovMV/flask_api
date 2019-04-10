@@ -218,7 +218,7 @@ def es_query_filter(query, product_id):
 
 
 def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
-    result_authors = es_query_filter(query)['authors']
+    result_authors = es_query_filter(query, product_id)['authors']
 
     filter_additional = ""
     if len(result_authors) > 0:
