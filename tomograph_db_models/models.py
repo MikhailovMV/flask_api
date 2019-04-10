@@ -483,6 +483,7 @@ class MergedData(db.Model):
     correspondence = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
     payed = db.Column(db.Boolean, nullable=False)
     files = db.Column(db.JSON, nullable=True)
+    indexed = db.Column(db.Boolean, default=False)
 
     pmc = db.relationship('PmcData', primaryjoin='MergedData.pmc_id == PmcData.id', backref='merged_data')
     pubmed = db.relationship('PubmedData', primaryjoin='MergedData.pubmed_id == PubmedData.id', backref='merged_data')
