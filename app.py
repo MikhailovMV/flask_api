@@ -1226,6 +1226,17 @@ def widget():
                 'organizations': counters.organizations_count,
             }
         }
+        wd = WidgetDesign.query.filter_by(users_id=product.users_id).first()
+        if wd is None:
+            wd = WidgetDesign(users_id=product.users_id, color=app.config['DEFAULT_WIDGET_COLOR'],
+                              headline=app.config['DEFAULT_WIDGET_HEADLINE'], text=app.config['DEFAULT_WIDGET_TEXT'],
+                              content_settings=app.config['DEFAULT_WIDGET_CONTENT_SETTINGS'])
+            db.session.add(wd)
+            db.session.commit()
+        w_res = wd.toDict()
+        del w_res['users_id']
+        del w_res['content_settings']
+        result['widget_design'] = w_res
 
     if 'references' in request_content:
         refs_sort = WidgetSortReferences(int(request_content['references']
