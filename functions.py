@@ -494,15 +494,16 @@ def error_processing(function):
 
 def schedule_crawler_job():
     try:
-        scrapyd = ScrapydAPI(app.config['SCRAPYD']['HOST'], auth=(app.config['SCRAPYD']['USERNAME'],
-                                                                  app.config['SCRAPYD']['PASSWORD']))
-        jobs = scrapyd.list_jobs(app.config['SCRAPYD']['PROJECT'])
+        scrapyd = ScrapydAPI(app.config['SCRAPYD_CONFIG']['HOST'], auth=(app.config['SCRAPYD_CONFIG']['USERNAME'],
+                                                                         app.config['SCRAPYD_CONFIG']['PASSWORD']))
+        jobs = scrapyd.list_jobs(app.config['SCRAPYD_CONFIG']['PROJECT'])
         count_pending_jobs = len([j for j in jobs['pending']
-                                  if j.get('spider', None) == app.config['SCRAPYD']['SPIDER']])
+                                  if j.get('spider', None) == app.config['SCRAPYD_CONFIG']['SPIDER']])
         if not count_pending_jobs:
-            schedule_res = scrapyd.schedule(app.config['SCRAPYD']['PROJECT'], app.config['SCRAPYD']['SPIDER'])
+            schedule_res = scrapyd.schedule(app.config['SCRAPYD_CONFIG']['PROJECT'],
+                                            app.config['SCRAPYD_CONFIG']['SPIDER'])
             app.logger.info('schedule crawler job result %s', schedule_res)
-            emailfinder_schedule_res = scrapyd.schedule(app.config['SCRAPYD']['PROJECT'], 'EmailFinderSpider')
+            emailfinder_schedule_res = scrapyd.schedule(app.config['SCRAPYD_CONFIG']['PROJECT'], 'EmailFinderSpider')
             app.logger.info('schedule emailfinder job result %s', emailfinder_schedule_res)
         else:
             app.logger.info('crawler job already pending')
