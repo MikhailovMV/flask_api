@@ -14,6 +14,7 @@ from flask_api import FlaskAPI
 from flask_caching import Cache
 from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
+from scrapyd_api import ScrapydAPI
 from sqlalchemy import case, func
 
 from tomograph_db_models.models import *
@@ -489,3 +490,21 @@ def error_processing(function):
             return result_response(None, error)
 
     return wrappper
+
+
+def schedule_crawler_job():
+    try:
+        scrapyd = ScrapydAPI(app.config['SCRAPYD']['HOST'], auth=(app.config['SCRAPYD']['USERNAME'],
+                                                                  app.config['SCRAPYD']['PASSWORD']))
+        jobs = scrapyd.list_jobs(app.config['SCRAPYD']['PROJECT'])
+        count_pending_jobs = len([j for j in jobs['pending']
+                                  if j.get('spider', None) == app.config['SCRAPYD']['SPIDER']])
+        if not count_pending_jobs:
+            schedule_res = scrapyd.schedule(app.config['SCRAPYD']['PROJECT'], app.config['SCRAPYD']['SPIDER'])
+            app.logger.info('schedule crawler job result %s', schedule_res)
+            emailfinder_schedule_res = scrapyd.schedule(app.config['SCRAPYD']['PROJECT'], 'EmailFinderSpider')
+            app.logger.info('schedule emailfinder job result %s', emailfinder_schedule_res)
+        else:
+            app.logger.info('crawler job already pending')
+    except Exception:
+        app.logger.warning('schedule_crawler_job Exception:\n%s', format_exc())
