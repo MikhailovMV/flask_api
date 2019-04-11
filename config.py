@@ -78,7 +78,7 @@ class Config(object):
     IS_CACHE_ENABLED = False
     ELASTIC_SEARCH_HOST = os.environ.get('ELASTIC_SEARCH_HOST', 'es.labratfinder.com:80')
     SCRAPYD_CONFIG = {
-        'HOST': os.environ.get('SCRAPYD_HOST', 'sd.labratfinder.com'),
+        'HOST': os.environ.get('SCRAPYD_HOST', 'http://sd.labratfinder.com'),
         'USERNAME': os.environ.get('SCRAPYD_USERNAME', 'labratfinder'),
         'PASSWORD': os.environ.get('SCRAPYD_PASSWORD', '5hareThe!rick'),
         'PROJECT': os.environ.get('SCRAPYD_PROJECT', 'labratfinder'),
