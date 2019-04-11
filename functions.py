@@ -503,6 +503,10 @@ def schedule_crawler_job():
             schedule_res = scrapyd.schedule(app.config['SCRAPYD_CONFIG']['PROJECT'],
                                             app.config['SCRAPYD_CONFIG']['SPIDER'])
             app.logger.info('schedule crawler job result %s', schedule_res)
+            email_jobs_ids = [j['id'] for j in jobs['pending'] if j.get('spider', None) == 'EmailFinderSpider']
+            if email_jobs_ids:
+                for id in email_jobs_ids:
+                    scrapyd.cancel(app.config['SCRAPYD_CONFIG']['PROJECT'], id)
             emailfinder_schedule_res = scrapyd.schedule(app.config['SCRAPYD_CONFIG']['PROJECT'], 'EmailFinderSpider')
             app.logger.info('schedule emailfinder job result %s', emailfinder_schedule_res)
         else:
