@@ -597,6 +597,7 @@ class Product(db.Model, DictableModel):
     crawl_started_at = db.Column(db.DateTime, nullable=True, index=True)
     crawl_finished_at = db.Column(db.DateTime, nullable=True, index=True)
     status = db.Column(db.Boolean, nullable=False, index=True)
+    estimated_references_count = db.Column(db.Integer, nullable=True)
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
 
