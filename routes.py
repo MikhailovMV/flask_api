@@ -407,14 +407,7 @@ def generate_mailing_list():
             csv += str(val.postal_address) + ";"
         csv += "\r\n"
     result = csv
-    if (error is not None):
-        Response = make_response(error)
-    else:
-        Response = make_response(csv)
-    Response.headers['Content-Type'] = 'text/csv; charset=utf-8'
-    Response.headers['Content-Disposition:'] = 'attachment; filename=mailing_list.csv'
-    Response.headers['Pragma'] = 'no-cache'
-    return Response
+    return result_response(result, error)
 
 
 @app.route('/content_settings', methods=['POST'])
