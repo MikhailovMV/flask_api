@@ -824,7 +824,7 @@ def product():
                                'journal': val.journal,
                                'is_new': val.is_new,
                                'enabled': val.enabled,
-                               'if': 12.245
+                               'if': val.if_value
                                } for val in references_data],
                     "total": references_count,
                     "items_per_page": request_content['items_per_page'],
@@ -1066,7 +1066,7 @@ def product_references_list():
                                        'is_new': val.is_new,
                                        'enabled': val.enabled,
                                        'journal': val.journal,
-                                       'if': 12.245
+                                       'if': val.if_value
                                        })
             page = request_content['page'] + 1
             result = {

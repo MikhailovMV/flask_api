@@ -28,9 +28,9 @@ cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
-with app.app_context():
-    migrate = Migrate(app, db)
-    upgrade(directory=os.path.join('.', 'migrations'))
+#with app.app_context():
+#    migrate = Migrate(app, db)
+#    upgrade(directory=os.path.join('.', 'migrations'))
 
 
 def parseint(string):
@@ -340,11 +340,12 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     elif query:
         query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
 
-    sql_query = ("SELECT count(*) OVER() AS full_count, id, citations, publish_date as date, title, url, journal,"
-                 "  false as is_new, pr.enabled as enabled"
+    sql_query = ("SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
+                 "  false as is_new, pr.enabled as enabled, CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
                  " FROM merged_data AS md"
                  " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
-                 " WHERE pr.products_id = {product_id}"
+                 " LEFT JOIN journals AS jr ON jr.title = md.journal"
+                 " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
                  "  AND {query_condition}"
                  " ORDER BY {sort_field} {sort_order}"
                  " LIMIT {items_per_page}"

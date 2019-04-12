@@ -668,3 +668,21 @@ class WidgetDesign(db.Model, DictableModel):
 
     def toDict(self):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
+
+class Journals(db.Model, DictableModel):
+    __tablename__ = 'journals'
+    
+    id = db.Column(db.Integer,  primary_key=True, autoincrement=True)
+    sourceid = db.Column(db.BigInteger, nullable=False)
+    title = db.Column(db.Text, nullable=False)
+    journal_type = db.Column(db.Text, nullable=False)
+    issn = db.Column(db.Text, nullable=False)
+    if_sjr = db.Column(db.Text, nullable=False)
+    sjr_bq = db.Column(db.Text, nullable=False)
+    country = db.Column(db.Text, nullable=False)
+    publisher = db.Column(db.Text, nullable=False)
+    categories = db.Column(db.Text, nullable=False)
+
+    def toDict(self):
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
+
