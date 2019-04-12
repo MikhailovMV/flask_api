@@ -344,7 +344,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
                  "  false as is_new, pr.enabled as enabled"
                  " FROM merged_data AS md"
                  " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
-                 " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
+                 " WHERE pr.products_id = {product_id}"
                  "  AND {query_condition}"
                  " ORDER BY {sort_field} {sort_order}"
                  " LIMIT {items_per_page}"
