@@ -627,13 +627,7 @@ def products_list():
         request_content = request.get_json(silent=True)
         request_content['items_per_page'] = 100
         request_content['page'] = 0
-        if 'query' in request_content:
-            if request_content['query'] is not None:
-                request_content['query'] = request_content['query'].lower()
-            else:
-                request_content['query'] = ""
-        else:
-            request_content['query'] = ""
+        request_content['query'] = request_content.get('query', '').lower()
         query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%" + str(
             request_content['query']) + "%%' AND users_id = " + str(
             user.id) + " AND status = True  " + " LIMIT " + str(
@@ -644,8 +638,12 @@ def products_list():
         if len(data) > 0:
 
             counts = get_entities_counts([p.id for p in data])
+            products_settings = {ps.products_id: ps
+                                 for ps in (db.session.query(ProductsSetting)
+                                            .filter(ProductsSetting.products_id.in_([p.id for p in data]),
+                                                    ProductsSetting.users_id == user.id).all())}
             for product in data:
-                product_settings = ProductsSetting.query.filter_by(products_id=product.id, users_id=user.id).first()
+                product_settings = products_settings.get(product.id, None)
                 if product_settings is None:
                     product_settings = ProductsSetting(products_id=product.id,
                                                        end_users_enabled=True,
@@ -684,6 +682,11 @@ def products_list():
                                      "references_options": {
                                          "images": product_settings.references_images,
                                      }
+                                 },
+                                 "status": {
+                                     "crawl_started_at": product.crawl_started_at,
+                                     "crawl_finished_at": product.crawl_finished_at,
+                                     "error": product.error
                                  }
                                  })
             if request_content['sort']['field'] == 'title':
@@ -736,21 +739,16 @@ def product():
     request_content = request.get_json(silent=True)
     request_content['items_per_page'] = 10
     request_content['page'] = 0
-    if 'query' in request_content:
-        if request_content['query'] is not None:
-            request_content['query'] = request_content['query'].lower()
-        else:
-            request_content['query'] = ""
-    else:
-        request_content['query'] = ""
+    request_content['query'] = request_content.get('query', '').lower()
     if auth_user is not None:
         product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
         if product is not None:
-            result = cache.get('product_end_point:' +
-                               'product_id:' + str(product.id) +
-                               'request_content:' + json.dumps(request_content) +
-                               'user_id:' + str(auth_user.id)
-                               )
+            if app.config['IS_CACHE_ENABLED']:
+                result = cache.get('product_end_point:' +
+                                   'product_id:' + str(product.id) +
+                                   'request_content:' + json.dumps(request_content) +
+                                   'user_id:' + str(auth_user.id)
+                                   )
             if result is None:
                 product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                    users_id=auth_user.id).first()
@@ -860,7 +858,13 @@ def product():
                                          "references_options": {
                                              "images": product_settings.references_images
                                          }
-                                     }}
+                                     },
+                                     "status": {
+                                         "crawl_started_at": product.crawl_started_at,
+                                         "crawl_finished_at": product.crawl_finished_at,
+                                         "error": product.error
+                                     }
+                                     }
                 cache.set('product_end_point:' +
                           'product_id:' + str(product.id) +
                           'request_content:' + json.dumps(request_content) +
