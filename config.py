@@ -78,6 +78,7 @@ class Config(object):
     IS_CACHE_ENABLED = False
     ELASTIC_SEARCH_HOST = os.environ.get('ELASTIC_SEARCH_HOST', 'es.labratfinder.com:80')
     SCRAPYD_CONFIG = {
+        'ENABLED': os.environ.get('SCRAPYD_ENABLED', True),
         'HOST': os.environ.get('SCRAPYD_HOST', 'http://sd.labratfinder.com'),
         'USERNAME': os.environ.get('SCRAPYD_USERNAME', 'labratfinder'),
         'PASSWORD': os.environ.get('SCRAPYD_PASSWORD', '5hareThe!rick'),
@@ -98,6 +99,14 @@ class StagingConfig(Config):
 class DevelopmentConfig(Config):
     DEVELOPMENT = True
     DEBUG = True
+    SCRAPYD_CONFIG = {
+        'ENABLED': False,
+        'HOST': os.environ.get('SCRAPYD_HOST', 'http://sd.labratfinder.com'),
+        'USERNAME': os.environ.get('SCRAPYD_USERNAME', 'labratfinder'),
+        'PASSWORD': os.environ.get('SCRAPYD_PASSWORD', '5hareThe!rick'),
+        'PROJECT': os.environ.get('SCRAPYD_PROJECT', 'labratfinder'),
+        'SPIDER': os.environ.get('SCRAPYD_SPIDER', 'CommonSpider')
+    }
 
 
 class TestingConfig(Config):

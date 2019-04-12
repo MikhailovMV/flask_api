@@ -494,6 +494,8 @@ def error_processing(function):
 
 def schedule_crawler_job():
     try:
+        if not app.config['SCRAPYD_CONFIG']['HOST']:
+            return app.logger.info('scrapyd disabled')
         scrapyd = ScrapydAPI(app.config['SCRAPYD_CONFIG']['HOST'], auth=(app.config['SCRAPYD_CONFIG']['USERNAME'],
                                                                          app.config['SCRAPYD_CONFIG']['PASSWORD']))
         jobs = scrapyd.list_jobs(app.config['SCRAPYD_CONFIG']['PROJECT'])
