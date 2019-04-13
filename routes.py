@@ -636,8 +636,11 @@ def products_list():
         data = db.engine.execute(query).fetchall()
         products = []
         if len(data) > 0:
+            if user.id == 1:
+                counts = get_entities_counts_temprory([p.id for p in data])
+            else:
+                counts = get_entities_counts([p.id for p in data])
 
-            counts = get_entities_counts([p.id for p in data])
             products_settings = {ps.products_id: ps
                                  for ps in (db.session.query(ProductsSetting)
                                             .filter(ProductsSetting.products_id.in_([p.id for p in data]),
