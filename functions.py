@@ -28,9 +28,9 @@ cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
-#with app.app_context():
-#    migrate = Migrate(app, db)
-#    upgrade(directory=os.path.join('.', 'migrations'))
+with app.app_context():
+    migrate = Migrate(app, db)
+    upgrade(directory=os.path.join('.', 'migrations'))
 
 
 def parseint(string):
@@ -198,10 +198,8 @@ def es_query_filter(query, product_id):
 
                 }
             }
+        })
 
-        }
-
-                        )
         for hit in res['hits']['hits']:
             result['authors'] = list(set(result['authors']) | set(hit["_source"]["authors"]))
             result['ids'].append(hit["_source"]["id"])
@@ -398,6 +396,7 @@ def get_entities_counts_temprory(products_ids, es_filter=None):
     d = dict([(v.products_id, v) for v in data])
     return {id: d.get(id, ObjectView({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
             for id in products_ids}
+
 
 def merged_data_with_pmc():
     query = ("SELECT ma.id, ma.authors, ma.title, ma.abstract, ma.keywords, ma.journal, pd.body"
