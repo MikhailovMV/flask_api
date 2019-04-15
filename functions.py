@@ -371,13 +371,13 @@ class ObjectView(object):
 
 def get_entities_counts(products_ids, es_filter=None):
     sql_query = ("SELECT products_id, count(DISTINCT merged_data_id) as references_count,"
-                 "  count(DISTINCT ma.id) as scientists_count,"
+                 "  count(DISTINCT md.aid) as scientists_count,"
                  "  count(DISTINCT dao.organization_id) as organizations_count"
                  " FROM product_results as pr"
-                 " LEFT JOIN merged_data as md ON md.id = pr.merged_data_id"
-                 " LEFT JOIN merged_authors as ma ON array[ma.id] <@ md.authors"
-                 " LEFT JOIN merged_data_author_organizations AS dao ON ma.id = dao.author_id AND md.id = dao.data_id"
-                 " WHERE products_id IN ({products_ids}) AND {filter_conditions}"
+                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data) as md ON md.id = pr.merged_data_id"
+                 "  AND products_id IN ({products_ids})"
+                 " LEFT JOIN merged_data_author_organizations AS dao ON md.aid = dao.author_id AND md.id = dao.data_id"
+                 " WHERE {filter_conditions}"
                  " GROUP BY products_id").format(
         products_ids=','.join(str(id) for id in products_ids),
         filter_conditions=('md.id IN ({ids})'.format(ids=','.join(str(id) for id in [0, *es_filter['ids']]))
