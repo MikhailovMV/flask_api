@@ -636,8 +636,11 @@ def products_list():
         data = db.engine.execute(query).fetchall()
         products = []
         if len(data) > 0:
+            if user.id == 1:
+                counts = get_entities_counts_temprory([p.id for p in data])
+            else:
+                counts = get_entities_counts([p.id for p in data])
 
-            counts = get_entities_counts([p.id for p in data])
             products_settings = {ps.products_id: ps
                                  for ps in (db.session.query(ProductsSetting)
                                             .filter(ProductsSetting.products_id.in_([p.id for p in data]),
@@ -824,7 +827,7 @@ def product():
                                'journal': val.journal,
                                'is_new': val.is_new,
                                'enabled': val.enabled,
-                               'if': 12.245
+                               'if': val.if_value
                                } for val in references_data],
                     "total": references_count,
                     "items_per_page": request_content['items_per_page'],
@@ -1066,7 +1069,7 @@ def product_references_list():
                                        'is_new': val.is_new,
                                        'enabled': val.enabled,
                                        'journal': val.journal,
-                                       'if': 12.245
+                                       'if': val.if_value
                                        })
             page = request_content['page'] + 1
             result = {
