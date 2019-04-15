@@ -464,10 +464,10 @@ class MergedData(db.Model):
     __tablename__ = 'merged_data'
 
     id = db.Column(db.ForeignKey('scholar_data.id'), primary_key=True)
-    title = db.Column(db.Text, nullable=False)
+    title = db.Column(db.Text, nullable=False, index=True)
     abstract = db.Column(db.Text, nullable=True)
-    doi = db.Column(db.Text)
-    url = db.Column(db.Text, nullable=False)
+    doi = db.Column(db.Text, index=True)
+    url = db.Column(db.Text, nullable=False, index=True)
     pdf_url = db.Column(db.Text, nullable=False)
     publish_date = db.Column(db.DateTime, nullable=True, index=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
@@ -483,7 +483,9 @@ class MergedData(db.Model):
     correspondence = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
     payed = db.Column(db.Boolean, nullable=False)
     files = db.Column(db.JSON, nullable=True)
-    indexed = db.Column(db.Boolean, default=False)
+    indexed = db.Column(db.Boolean, default=False, index=True)
+
+    table_args__ = (db.Index('ix_merged_data_authors', authors, postgresql_using='gin'),)
 
     pmc = db.relationship('PmcData', primaryjoin='MergedData.pmc_id == PmcData.id', backref='merged_data')
     pubmed = db.relationship('PubmedData', primaryjoin='MergedData.pubmed_id == PubmedData.id', backref='merged_data')
@@ -606,7 +608,7 @@ class Product(db.Model, DictableModel):
 class ProductResults(db.Model):
     __tablename__ = 'product_results'
 
-    products_id = db.Column(db.ForeignKey('products.id'), nullable=False, primary_key=True)
+    products_id = db.Column(db.ForeignKey('products.id'), nullable=False, primary_key=True, index=True)
     merged_data_id = db.Column(db.ForeignKey('merged_data.id'), nullable=False, primary_key=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     enabled = db.Column(db.Boolean, nullable=False, index=True)
