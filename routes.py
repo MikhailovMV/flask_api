@@ -377,10 +377,16 @@ def generate_mailing_list():
     mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
     csv = ""
     error = None
-    query = "SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email, ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date FROM merged_authors AS ma LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id LEFT JOIN merged_data as md ON md.id =  mdao.data_id LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id  WHERE ma.id IN (" + ",".join(
-        str(x) for x in request_content[
-            'ids']) + ")  GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address ORDER BY " + \
-            mailingListSortOrder[str(request_content['sort'])] + " ASC"
+    query = ("SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email,"
+             " ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date"
+             " FROM merged_authors AS ma"
+             " LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id"
+             " LEFT JOIN merged_data as md ON md.id =  mdao.data_id"
+             " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
+             " WHERE ma.id IN ({ids})"
+             " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address"
+             " ORDER BY {sort} ASC").format(ids=",".join(str(x) for x in request_content['ids']),
+                                            sort=mailingListSortOrder[str(request_content['sort'])])
     authors = db.engine.execute(query)
     data = authors.fetchall()
     if (request_content['fields']['date'] == True):
