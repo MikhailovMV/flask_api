@@ -671,6 +671,7 @@ class WidgetDesign(db.Model, DictableModel):
     def toDict(self):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
+
 class Journals(db.Model, DictableModel):
     __tablename__ = 'journals'
     
