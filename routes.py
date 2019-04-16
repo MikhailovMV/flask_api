@@ -743,7 +743,6 @@ def product():
     auth_user = auth_token()
     result = None
     request_content = request.get_json(silent=True)
-    request_content['items_per_page'] = 10
     request_content['page'] = 0
     request_content['query'] = request_content.get('query', '').lower()
     if auth_user is not None:
@@ -774,8 +773,11 @@ def product():
                 countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
                 result['end_users_countries'] = countries['items']
 
+                scientists_per_page = int(request.cookies.get('end_users_scientists_rows_per_page',
+                                                              request_content.get('items_per_page', {})
+                                                              .get('scientists', 10)))
                 scientists_data = scientists_function(product.id, "cited_by", "DESC",
-                                                      request_content['items_per_page'],
+                                                      scientists_per_page,
                                                       request_content['page'], request_content['query'])
                 scientist_count = 0
                 if scientists_data:
@@ -794,13 +796,15 @@ def product():
                                'co_author': val.co_author
                                } for val in scientists_data],
                     "total": scientist_count,
-                    "items_per_page": request_content['items_per_page'],
+                    "items_per_page": scientists_per_page,
                     "page": 1
                 }}
 
+                organizations_per_page = int(request.cookies.get('end_users_organizations_rows_per_page',
+                                                              request_content.get('items_per_page', {})
+                                                              .get('organizations', 10)))
                 organizations_data = organizations_function(product.id, "scientists_count", "DESC",
-                                                            request_content['items_per_page'],
-                                                            request_content['page'])
+                                                            organizations_per_page, request_content['page'])
                 organizations_count = 0
                 if organizations_data:
                     organizations_count = organizations_data[0].full_count
@@ -811,11 +815,14 @@ def product():
                                'scientists_count': val.scientists_count
                                } for val in organizations_data],
                     "total": organizations_count,
-                    "items_per_page": request_content['items_per_page'],
+                    "items_per_page": organizations_per_page,
                     "page": 1
                 }}
 
-                references_data = references_function(product.id, 'date', "DESC", request_content['items_per_page'],
+                references_per_page = int(request.cookies.get('references_rows_per_page',
+                                                              request_content.get('items_per_page', {})
+                                                              .get('references', 10)))
+                references_data = references_function(product.id, 'date', "DESC", references_per_page,
                                                       request_content['page'], request_content.get('query', None))
 
                 references_count = 0
@@ -833,7 +840,7 @@ def product():
                                'if': val.if_value
                                } for val in references_data],
                     "total": references_count,
-                    "items_per_page": request_content['items_per_page'],
+                    "items_per_page": references_per_page,
                     "page": 1
                 }}
 
