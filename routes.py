@@ -348,7 +348,7 @@ def deleteproduct():
 @error_processing
 def plans():
     auth_user = auth_token()
-    if auth_user is not None:
+    if auth_user:
         plans = Plan.query.all()
         plans_array = []
         for plan in plans:
@@ -373,47 +373,66 @@ def plans():
 def generate_mailing_list():
     auth_user = auth_token()
     result = None
-    request_content = request.get_json(silent=True)
-    mailingListSortOrder = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
-    csv = ""
     error = None
-    query = ("SELECT ma.id, ma.first_name as first_name, ma.last_name as last_name, ma.email as email,"
-             " ma.cited as cited_by, MIN(mo.formatted_address) as postal_address, MIN(md.created_at) as date"
-             " FROM merged_authors AS ma"
-             " LEFT JOIN merged_data_author_organizations as mdao ON ma.id = mdao.author_id"
-             " LEFT JOIN merged_data as md ON md.id =  mdao.data_id"
-             " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
-             " WHERE ma.id IN ({ids})"
-             " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, mo.formatted_address"
-             " ORDER BY {sort} ASC").format(ids=",".join(str(x) for x in request_content['ids']),
-                                            sort=mailingListSortOrder[str(request_content['sort'])])
-    authors = db.engine.execute(query)
-    data = authors.fetchall()
-    if (request_content['fields']['date'] == True):
-        csv = csv + "DATE;"
-    if (request_content['fields']['name'] == True):
-        csv += "NAME;"
-    if (request_content['fields']['email'] == True):
-        csv += "EMAIL;"
-    if (request_content['fields']['citations'] == True):
-        csv += "CITED;"
-    if (request_content['fields']['mailing_address'] == True):
-        csv += "MAILING_ADDRESS;"
-    csv += "\r\n"
-    for val in data:
-        if (request_content['fields']['date'] == True):
-            csv += str(val.date) + ";"
-        if (request_content['fields']['name'] == True):
-            name = "\"" + val.first_name + " " + val.last_name + "\"" + ";"
-            csv = csv + name
-        if (request_content['fields']['email'] == True):
-            csv += str(val.email) + ";"
-        if (request_content['fields']['citations'] == True):
-            csv += str(val.cited_by) + ";"
-        if (request_content['fields']['mailing_address'] == True):
-            csv += str(val.postal_address) + ";"
-        csv += "\r\n"
-    result = csv
+    if auth_user:
+        request_content = request.get_json(silent=True)
+        mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
+        csv = ""
+        product = Product.query.filter_by(id=request_content.get('product_id', None),
+                                          users_id=auth_user.id, status=True).first()
+        if product:
+            query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
+                     " MAX(md.publish_date::DATE) as date, "
+                     " MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
+                     "  CASE WHEN length(mo.organization)::boolean THEN "
+                     "   concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
+                     "   ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address"
+                     " FROM (SELECT DISTINCT md.id, unnest(md.authors) as aid "
+                     "        FROM merged_data AS md"
+                     "        LEFT JOIN product_results AS pr ON merged_data_id = id"
+                     "        WHERE pr.products_id = {product_id}) as da"
+                     " LEFT JOIN merged_data as md ON md.id = da.id "
+                     " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
+                     " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id AND da.aid = mdao.author_id"
+                     " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
+                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" + 
+                     (" WHERE da.aid IN ({ids})" if request_content['ids'] else '') +
+                     " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
+                     " ORDER BY {sort} ASC").format(product_id=product.id,
+                                                    ids=",".join(str(x) for x in request_content['ids']),
+                                                    sort=mailing_list_sort_order[str(request_content['sort'])])
+            authors = db.engine.execute(query)
+            data = authors.fetchall()
+
+            if (request_content['fields']['date'] == True):
+                csv = csv + "DATE;"
+            if (request_content['fields']['name'] == True):
+                csv += "NAME;"
+            if (request_content['fields']['email'] == True):
+                csv += "EMAIL;"
+            if (request_content['fields']['citations'] == True):
+                csv += "CITED;"
+            if (request_content['fields']['mailing_address'] == True):
+                csv += "MAILING_ADDRESS;"
+            csv += "\r\n"
+            for val in data:
+                if (request_content['fields']['date'] == True):
+                    csv += str(val.date) + ";"
+                if (request_content['fields']['name'] == True):
+                    name = "\"" + val.first_name + " " + val.last_name + "\"" + ";"
+                    csv = csv + name
+                if (request_content['fields']['email'] == True):
+                    csv += str(val.email) + ";"
+                if (request_content['fields']['citations'] == True):
+                    csv += str(val.cited_by) + ";"
+                if (request_content['fields']['mailing_address'] == True):
+                    csv += '"' + str(val.postal_address) + '";'
+                csv += "\r\n"
+            result = csv
+        else:
+            error = 114  # NO_PRODUCT_IN_DATABASE
+    else:
+        error = 111  # NO_AUTH
     return result_response(result, error)
 
 
@@ -801,8 +820,8 @@ def product():
                 }}
 
                 organizations_per_page = int(request.cookies.get('end_users_organizations_rows_per_page',
-                                                              request_content.get('items_per_page', {})
-                                                              .get('organizations', 10)))
+                                                                 request_content.get('items_per_page', {})
+                                                                 .get('organizations', 10)))
                 organizations_data = organizations_function(product.id, "scientists_count", "DESC",
                                                             organizations_per_page, request_content['page'])
                 organizations_count = 0

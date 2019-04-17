@@ -389,14 +389,6 @@ def get_entities_counts(products_ids, es_filter=None):
     return {id: d.get(id, ObjectView({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
             for id in products_ids}
 
-def get_entities_counts_temprory(products_ids, es_filter=None):
-    sql_query = ("SELECT * FROM product_lists_aggregates")
-    query = db.engine.execute(sql_query)
-    data = query.fetchall()
-    d = dict([(v.products_id, v) for v in data])
-    return {id: d.get(id, ObjectView({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
-            for id in products_ids}
-
 
 def merged_data_with_pmc():
     query = ("SELECT ma.id, ma.authors, ma.title, ma.abstract, ma.keywords, ma.journal, pd.body"
