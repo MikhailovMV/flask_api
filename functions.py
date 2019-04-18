@@ -69,7 +69,7 @@ def get_user_by_token(token):
         return None
 
 
-def auth_token():
+def get_auth_user() -> User:
     user = None
     if request.headers.get('token') is not None:
         user = get_user_by_token(request.headers.get('token'))

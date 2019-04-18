@@ -652,6 +652,7 @@ class User(db.Model, DictableModel):
     plans_id = db.Column(db.ForeignKey('plans.id'))
     user_discount = db.Column(db.Integer)
     notifications = db.Column(db.Integer, nullable=False)
+    items_per_page = db.Column(db.JSON, nullable=False, server_default='{}', default='{}')
 
     def toDict(self):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}

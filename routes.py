@@ -184,11 +184,11 @@ def reset_password_by_hash(hash):
 @app.route('/add_product', methods=['POST'])
 @error_processing
 def addproduct():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     if 'title' in request_content and 'links' in request_content and 'aliases' in request_content:
-        if auth_user is not None:
+        if auth_user:
             if validate_aliases_array(request_content['aliases']):
                 if auth_user.plans_id is not None:
                     plan = Plan.query.get(auth_user.plans_id)
@@ -261,11 +261,11 @@ def addproduct():
 @app.route('/edit_product', methods=['POST'])
 @error_processing
 def editproduct():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     if 'id' in request_content and 'title' in request_content and 'links' in request_content and 'aliases' in request_content:
-        if auth_user is not None:
+        if auth_user:
             if validate_aliases_array(request_content['aliases']):
                 product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id,
                                                   status=True).first()
@@ -325,7 +325,7 @@ def editproduct():
 @app.route('/delete_product', methods=['POST'])
 @error_processing
 def deleteproduct():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     if 'id' in request_content:
@@ -347,7 +347,7 @@ def deleteproduct():
 @app.route('/plans', methods=['GET'])
 @error_processing
 def plans():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     if auth_user:
         plans = Plan.query.all()
         plans_array = []
@@ -371,7 +371,7 @@ def plans():
 @app.route('/generate_mailing_list', methods=['POST'])
 @error_processing
 def generate_mailing_list():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     error = None
     if auth_user:
@@ -395,7 +395,7 @@ def generate_mailing_list():
                      " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
                      " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id AND da.aid = mdao.author_id"
                      " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
-                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" + 
+                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
                      (" WHERE da.aid IN ({ids})" if request_content['ids'] else '') +
                      " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
                      " ORDER BY {sort} ASC").format(product_id=product.id,
@@ -439,7 +439,7 @@ def generate_mailing_list():
 @app.route('/content_settings', methods=['POST'])
 @error_processing
 def content_settings():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     PS = ProductsSetting.query.filter_by(products_id=int(request_content['product_id']),
@@ -488,11 +488,9 @@ def content_settings():
 @app.route('/settings', methods=['GET'])
 @error_processing
 def settings():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
-    request_content = request.get_json(silent=True)
-    if auth_user is not None:
-
+    if auth_user:
         result = {"plans_id": auth_user.plans_id,
                   "user_discount": auth_user.user_discount,
                   "notification_frequency": auth_user.notifications,
@@ -506,19 +504,33 @@ def settings():
 @app.route('/save_settings', methods=['POST'])
 @error_processing
 def save_settings():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    user = auth_user
-    if auth_user is not None:
-        user.company = request_content['company']
-        user.notifications = request_content['notification_frequency']
-        db.session.merge(user)
-        db.session.flush()
+    if auth_user:
+        auth_user.company = request_content['company']
+        auth_user.notifications = request_content['notification_frequency']
         db.session.commit()
-        result = {"company": user.company, "notification_frequency": user.notifications}
+        result = {"company": auth_user.company, "notification_frequency": auth_user.notifications}
         error = None
 
+    else:
+        error = 111  # NO_AUTH
+    return result_response(result, error)
+
+
+@app.route('/save_items_per_page', methods=['POST'])
+@error_processing
+def save_items_per_page():
+    auth_user = get_auth_user()
+    result = None
+    request_content = request.get_json(silent=True)
+    if auth_user:
+        auth_user.items_per_page = {**(auth_user.items_per_page or {}),
+                                    request_content['table']: request_content['value']}
+        db.session.commit()
+        error = None
+        result = True
     else:
         error = 111  # NO_AUTH
     return result_response(result, error)
@@ -527,7 +539,7 @@ def save_settings():
 @app.route('/change_password', methods=['POST'])
 @error_processing
 def change_password():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     user = auth_user
@@ -546,7 +558,7 @@ def change_password():
 @app.route('/widget_design', methods=['POST'])
 @error_processing
 def widget_design():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     wd = WidgetDesign.query.filter_by(users_id=auth_user.id).first()
@@ -567,7 +579,7 @@ def widget_design():
 @app.route('/save_widget_design', methods=['POST'])
 @error_processing
 def save_widget_design():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     wd = WidgetDesign.query.filter_by(users_id=auth_user.id).first()
@@ -592,7 +604,7 @@ def save_widget_design():
 @app.route('/apply_to_all_widget_design', methods=['POST'])
 @error_processing
 def apply_to_all_widget_design():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     user = auth_user
@@ -644,7 +656,7 @@ def apply_to_all_widget_design():
 @app.route('/products_list', methods=['POST'])
 @error_processing
 def products_list():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     user = auth_user
     if user is not None:
@@ -736,7 +748,7 @@ def products_list():
 @app.route('/switch_product', methods=['POST'])
 @error_processing
 def switch_product():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     product = Product.query.filter_by(users_id=auth_user.id,
@@ -759,12 +771,12 @@ def switch_product():
 @app.route('/product', methods=['POST'])
 @error_processing
 def product():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = 0
     request_content['query'] = request_content.get('query', '').lower()
-    if auth_user is not None:
+    if auth_user:
         product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
         if product is not None:
             if app.config['IS_CACHE_ENABLED']:
@@ -792,9 +804,11 @@ def product():
                 countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
                 result['end_users_countries'] = countries['items']
 
-                scientists_per_page = int(request.cookies.get('end_users_scientists_rows_per_page',
-                                                              request_content.get('items_per_page', {})
-                                                              .get('scientists', 10)))
+                scientists_per_page = int(getattr(auth_user, 'items_per_page', {})
+                                          .get('end_users_scientists',
+                                               request.cookies.get('end_users_scientists_rows_per_page',
+                                                                   request_content.get('items_per_page', {})
+                                                                   .get('scientists', 10))))
                 scientists_data = scientists_function(product.id, "cited_by", "DESC",
                                                       scientists_per_page,
                                                       request_content['page'], request_content['query'])
@@ -819,9 +833,11 @@ def product():
                     "page": 1
                 }}
 
-                organizations_per_page = int(request.cookies.get('end_users_organizations_rows_per_page',
-                                                                 request_content.get('items_per_page', {})
-                                                                 .get('organizations', 10)))
+                organizations_per_page = int(getattr(auth_user, 'items_per_page', {})
+                                             .get('end_users_organizations',
+                                                  request.cookies.get('end_users_organizations_rows_per_page',
+                                                                      request_content.get('items_per_page', {})
+                                                                      .get('organizations', 10))))
                 organizations_data = organizations_function(product.id, "scientists_count", "DESC",
                                                             organizations_per_page, request_content['page'])
                 organizations_count = 0
@@ -838,9 +854,11 @@ def product():
                     "page": 1
                 }}
 
-                references_per_page = int(request.cookies.get('references_rows_per_page',
-                                                              request_content.get('items_per_page', {})
-                                                              .get('references', 10)))
+                references_per_page = int(getattr(auth_user, 'items_per_page', {})
+                                          .get('references',
+                                               request.cookies.get('references_rows_per_page',
+                                                                   request_content.get('items_per_page', {})
+                                                                   .get('references', 10))))
                 references_data = references_function(product.id, 'date', "DESC", references_per_page,
                                                       request_content['page'], request_content.get('query', None))
 
@@ -914,11 +932,11 @@ def product():
 @app.route('/geofilter_entities', methods=['POST'])
 @error_processing
 def geofilter_entities():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     error = None
-    if auth_user is not None:
+    if auth_user:
         result = get_product_geofilter_entities(request_content['product_id'],
                                                 FilterEntityType(int(request_content['entity'])),
                                                 request_content['parents'])
@@ -930,7 +948,7 @@ def geofilter_entities():
 @app.route('/product_end_users_scientists_list', methods=['POST'])
 @error_processing
 def product_end_users_scientists_list():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
 
@@ -956,7 +974,7 @@ def product_end_users_scientists_list():
         filter = request_content['filter']
     else:
         filter = None
-    if auth_user is not None:
+    if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_end_users_scientists_list:' +
                                'product_id:' + str(request_content['product_id']) +
@@ -1005,7 +1023,7 @@ def product_end_users_scientists_list():
 @app.route('/product_end_users_organizations_list', methods=['POST'])
 @error_processing
 def product_end_users_organizations_list():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
@@ -1015,7 +1033,7 @@ def product_end_users_organizations_list():
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
     query = request_content.get('query', '')
     filter_string = request_content.get("filter", None)
-    if auth_user is not None:
+    if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_end_users_organizations_list:' +
                                'product_id:' + str(request_content['product_id']) +
@@ -1060,7 +1078,7 @@ def product_end_users_organizations_list():
 @app.route('/product_references_list', methods=['POST'])
 @error_processing
 def product_references_list():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
@@ -1072,7 +1090,7 @@ def product_references_list():
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
 
     request_content['query'] = request_content.get('query', "").lower()
-    if auth_user is not None:
+    if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_references_list:' +
                                'product_id:' + str(request_content['product_id']) +
@@ -1123,7 +1141,7 @@ def product_references_list():
 @app.route('/organization_scientists_list', methods=['POST'])
 @error_processing
 def organization_scientists_list():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
     request_content['page'] = int(request_content.get('page', 1)) - 1
@@ -1131,7 +1149,7 @@ def organization_scientists_list():
     sort_field = sort.get('field', 'cited_by')
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(sort.get('order', 2))]
-    if auth_user is not None:
+    if auth_user:
 
         data = scientists_function(verify_on_valid(request_content['product_id'], 1),
                                    sort_field, sort_order,
@@ -1168,10 +1186,10 @@ def organization_scientists_list():
 @app.route('/switch_product_reference', methods=['POST'])
 @error_processing
 def switch_product_reference():
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    if auth_user is not None:
+    if auth_user:
         product_res = ProductResults.query.filter_by(products_id=verify_on_valid(request_content['product_id'], 1),
                                                      merged_data_id=verify_on_valid(request_content['reference_id'],
                                                                                     1)).first()
@@ -1388,7 +1406,7 @@ def widget():
 def fetchuserinfo():
     result = None
     token = None
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     user = auth_user
     if user is not None:
         token = get_token_from_data(user.id, user.email)
@@ -1421,7 +1439,7 @@ def fetchuserinfo():
 @error_processing
 def logout():
     result = False
-    auth_user = auth_token()
+    auth_user = get_auth_user()
     user = auth_user
     if user is not None:
         token = get_token_from_data(user.id, user.email)
