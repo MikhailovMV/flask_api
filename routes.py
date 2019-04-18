@@ -18,7 +18,7 @@ def confirm(token):
     result = None
 
     user = get_user_by_token(token)
-    if user is not None:
+    if user:
         user.email_confirmed_at = datetime.now()
         result = user.email_confirmed_at
         error = None
@@ -38,30 +38,12 @@ def signin():
     request_content = request.get_json(silent=True)
     if 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email']).first()
-        if user is not None:
+        if user:
             user = User.query.filter_by(email=request_content['email'],
                                         password=password_encode(request_content['password'])).first()
-            if user is not None:
+            if user:
                 if user.email_confirmed_at != None:
-                    token = get_token_from_data(user.id, user.email)
-                    result = {}
-                    result['id'] = user.id
-                    result['token'] = token
-                    result['email'] = user.email
-                    if user.plans_id is not None:
-                        plan = Plan.query.get(user.plans_id)
-                        if plan is not None:
-                            result['plan'] = {
-                                "id": plan.id,
-                                "products": plan.products,
-                                "title": plan.title,
-                                "price": plan.price,
-                                "discount": plan.discount
-                            }
-                        else:
-                            result['plan'] = None
-                    else:
-                        result['plan'] = None
+                    result = format_user_info(user)
                     error = None
                 else:
                     error = 105  # EMAIL_NOT_CONFIRMED
@@ -88,37 +70,18 @@ def registration():
                                 email=verify_on_valid(request_content['email']),
                                 password=password_encode(request_content['password']), notifications=1, plans_id=1)
                     db.session.add(user)
-                    db.session.commit()
-                    token = get_token_from_data(user.id, user.email)
                     wd = WidgetDesign(users_id=user.id, color=app.config['DEFAULT_WIDGET_COLOR'],
                                       headline=app.config['DEFAULT_WIDGET_HEADLINE'],
                                       text=app.config['DEFAULT_WIDGET_TEXT'],
                                       content_settings=app.config['DEFAULT_WIDGET_CONTENT_SETTINGS'])
                     db.session.add(wd)
                     db.session.commit()
-                    result = {}
-                    result['id'] = user.id
-                    result['token'] = token
-                    result['email'] = user.email
-                    if user.plans_id is not None:
-                        plan = Plan.query.get(user.plans_id)
-                        if plan is not None:
-                            result['plan'] = {
-                                "id": plan.id,
-                                "products": plan.products,
-                                "title": plan.title,
-                                "price": plan.price,
-                                "discount": plan.discount
-                            }
-                        else:
-                            result['plan'] = None
-                    else:
-                        result['plan'] = None
+                    result = format_user_info(user)
                     error = None
 
                     mail = send_mail(user.email, "Registration confirm!",
                                      "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://" +
-                                     app.config['DOMAIN'] + "/confirm/" + token + "'>link</a>")
+                                     app.config['DOMAIN'] + "/confirm/" + user['token'] + "'>link</a>")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
@@ -138,7 +101,7 @@ def resetpassword():
     request_content = request.get_json(silent=True)
     if 'email' in request_content:
         user = User.query.filter_by(email=request_content['email']).first()
-        if user is not None:
+        if user:
             user.reset_hash = password_encode(user.password + str(user.id))
             db.session.merge(user)
             db.session.flush()
@@ -162,7 +125,7 @@ def resetpassword():
 def reset_password_by_hash(hash):
     result = None
     user = User.query.filter_by(reset_hash=hash).first()
-    if user is not None:
+    if user:
         if request.method == 'POST':
             if len(request.data['password']) >= 6:
                 user.password = password_encode(request.data['password'])
@@ -190,7 +153,7 @@ def addproduct():
     if 'title' in request_content and 'links' in request_content and 'aliases' in request_content:
         if auth_user:
             if validate_aliases_array(request_content['aliases']):
-                if auth_user.plans_id is not None:
+                if auth_user.plans_id:
                     plan = Plan.query.get(auth_user.plans_id)
                     count_products = Product.query.filter_by(users_id=auth_user.id, status=True).count()
                     if plan.products > count_products:
@@ -269,7 +232,7 @@ def editproduct():
             if validate_aliases_array(request_content['aliases']):
                 product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id,
                                                   status=True).first()
-                if product is not None:
+                if product:
                     product.title = verify_on_valid(request_content['title'])
                     product.links = request_content['links']
                     product.aliases = request_content['aliases']
@@ -330,7 +293,7 @@ def deleteproduct():
     request_content = request.get_json(silent=True)
     if 'id' in request_content:
         product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
-        if product is not None:
+        if product:
             product.status = False
             db.session.merge(product)
             db.session.flush()
@@ -454,7 +417,7 @@ def content_settings():
                              users_id=auth_user.id)
         db.session.add(PS)
         db.session.commit()
-    if PS is not None:
+    if PS:
         if request_content['end_users_enabled'] == True:
             PS.end_users_enabled = True
         else:
@@ -542,11 +505,8 @@ def change_password():
     auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    user = auth_user
-    if user.password == password_encode(request_content['old_password']):
-        user.password = password_encode(request_content['new_password'])
-        db.session.merge(user)
-        db.session.flush()
+    if auth_user.password == password_encode(request_content['old_password']):
+        auth_user.password = password_encode(request_content['new_password'])
         db.session.commit()
         result = True
         error = None
@@ -583,7 +543,7 @@ def save_widget_design():
     result = None
     request_content = request.get_json(silent=True)
     wd = WidgetDesign.query.filter_by(users_id=auth_user.id).first()
-    if wd is not None:
+    if wd:
         wd.color = request_content['color']
         wd.headline = request_content['headline']
         wd.text = request_content['text']
@@ -607,9 +567,8 @@ def apply_to_all_widget_design():
     auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    user = auth_user
-    if user is not None:
-        PS_array = ProductsSetting.query.filter_by(users_id=user.id)
+    if auth_user:
+        PS_array = ProductsSetting.query.filter_by(users_id=auth_user.id)
         for val in PS_array:
             if request_content['content']['end_users_enabled'] == True:
                 val.end_users_enabled = True
@@ -631,17 +590,13 @@ def apply_to_all_widget_design():
                 val.references_images = True
             else:
                 val.references_images = False
-            db.session.merge(val)
-            db.session.flush()
             db.session.commit()
         wd = WidgetDesign.query.filter_by(users_id=auth_user.id).first()
-        if wd is not None:
+        if wd:
             wd.color = request_content['color']
             wd.headline = request_content['headline']
             wd.text = request_content['text']
             wd.content_settings = request_content['content']
-            db.session.merge(wd)
-            db.session.flush()
             db.session.commit()
             result = wd.toDict()
             del result['users_id']
@@ -658,8 +613,7 @@ def apply_to_all_widget_design():
 def products_list():
     auth_user = get_auth_user()
     result = None
-    user = auth_user
-    if user is not None:
+    if auth_user:
         sort_order = {1: True, 2: False}
         request_content = request.get_json(silent=True)
         request_content['items_per_page'] = 100
@@ -667,7 +621,7 @@ def products_list():
         request_content['query'] = request_content.get('query', '').lower()
         query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%" + str(
             request_content['query']) + "%%' AND users_id = " + str(
-            user.id) + " AND status = True  " + " LIMIT " + str(
+            auth_user.id) + " AND status = True  " + " LIMIT " + str(
             str(verify_on_valid(request_content['items_per_page'], 1))) + " OFFSET " + str(
             int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
         data = db.engine.execute(query).fetchall()
@@ -678,7 +632,7 @@ def products_list():
             products_settings = {ps.products_id: ps
                                  for ps in (db.session.query(ProductsSetting)
                                             .filter(ProductsSetting.products_id.in_([p.id for p in data]),
-                                                    ProductsSetting.users_id == user.id).all())}
+                                                    ProductsSetting.users_id == auth_user.id).all())}
             for product in data:
                 product_settings = products_settings.get(product.id, None)
                 if product_settings is None:
@@ -753,7 +707,7 @@ def switch_product():
     request_content = request.get_json(silent=True)
     product = Product.query.filter_by(users_id=auth_user.id,
                                       id=int(verify_on_valid(request_content['product_id'], ))).first()
-    if product is not None:
+    if product:
         if product.enabled == True:
             product.enabled = False
         else:
@@ -778,7 +732,7 @@ def product():
     request_content['query'] = request_content.get('query', '').lower()
     if auth_user:
         product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
-        if product is not None:
+        if product:
             if app.config['IS_CACHE_ENABLED']:
                 result = cache.get('product_end_point:' +
                                    'product_id:' + str(product.id) +
@@ -1193,7 +1147,7 @@ def switch_product_reference():
         product_res = ProductResults.query.filter_by(products_id=verify_on_valid(request_content['product_id'], 1),
                                                      merged_data_id=verify_on_valid(request_content['reference_id'],
                                                                                     1)).first()
-        if product_res is not None:
+        if product_res:
             if product_res.enabled == True:
                 product_res.enabled = False
             else:
@@ -1407,27 +1361,8 @@ def fetchuserinfo():
     result = None
     token = None
     auth_user = get_auth_user()
-    user = auth_user
-    if user is not None:
-        token = get_token_from_data(user.id, user.email)
-        result = {}
-        result['id'] = user.id
-        result['token'] = token
-        result['email'] = user.email
-        if user.plans_id is not None:
-            plan = Plan.query.get(user.plans_id)
-            if plan is not None:
-                result['plan'] = {
-                    "id": plan.id,
-                    "products": plan.products,
-                    "title": plan.title,
-                    "price": plan.price,
-                    "discount": plan.discount
-                }
-            else:
-                result['plan'] = None
-        else:
-            result['plan'] = None
+    if auth_user:
+        result = format_user_info(auth_user)
         error = None
     else:
         error = 111  # NO_AUTH
@@ -1440,9 +1375,9 @@ def fetchuserinfo():
 def logout():
     result = False
     auth_user = get_auth_user()
-    user = auth_user
-    if user is not None:
-        token = get_token_from_data(user.id, user.email)
+    token = None
+    if auth_user:
+        token = get_token_from_data(auth_user.id, auth_user.email)
         result = True
         error = None
     else:

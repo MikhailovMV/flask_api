@@ -505,3 +505,26 @@ def schedule_crawler_job():
             app.logger.info('crawler job already pending')
     except Exception:
         app.logger.warning('schedule_crawler_job Exception:\n%s', format_exc())
+
+
+def format_user_info(auth_user: User) -> dict:
+    token = get_token_from_data(auth_user.id, auth_user.email)
+    result = {'id': auth_user.id,
+              'token': token,
+              'email': auth_user.email,
+              'company': auth_user.company}
+    if auth_user.plans_id:
+        plan = Plan.query.get(auth_user.plans_id)
+        if plan:
+            result['plan'] = {
+                "id": plan.id,
+                "products": plan.products,
+                "title": plan.title,
+                "price": plan.price,
+                "discount": plan.discount
+            }
+        else:
+            result['plan'] = None
+    else:
+        result['plan'] = None
+    return result
