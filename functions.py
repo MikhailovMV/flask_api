@@ -7,6 +7,7 @@ from traceback import format_exc
 
 import jwt
 import requests
+# import uwsgidecorators
 from elasticsearch import Elasticsearch
 from flask import request, make_response
 from flask_api import FlaskAPI
@@ -28,7 +29,11 @@ cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
+first_thread_inited = False
+
+
 with app.app_context():
+    app.logger.debug('start migrations')
     migrate = Migrate(app, db)
     upgrade(directory=os.path.join('.', 'migrations'))
 
@@ -49,10 +54,10 @@ def send_mail(dest_email, subject, email_text):
                          verify=False)
 
 
-requests.post('https://api.elasticemail.com/v2/email/send',
-              data={'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3', 'subject': "subject",
-                    'from ': 'no-reply@labratfinder.com', 'fromName': 'Labratfinder', 'to': "mikhailoff@inbox.ru",
-                    'bodyHtml': "email_text", 'isTransactional': False}, verify=False)
+# requests.post('https://api.elasticemail.com/v2/email/send',
+#               data={'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3', 'subject': "subject",
+#                     'from ': 'no-reply@labratfinder.com', 'fromName': 'Labratfinder', 'to': "mikhailoff@inbox.ru",
+#                     'bodyHtml': "email_text", 'isTransactional': False}, verify=False)
 
 
 def password_encode(password):
@@ -338,16 +343,17 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     elif query:
         query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
 
-    sql_query = ("SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
-                 "  false as is_new, pr.enabled as enabled, CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
-                 " FROM merged_data AS md"
-                 " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
-                 " LEFT JOIN journals AS jr ON jr.title = md.journal"
-                 " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
-                 "  AND {query_condition}"
-                 " ORDER BY {sort_field} {sort_order}"
-                 " LIMIT {items_per_page}"
-                 " OFFSET {offset}").format(
+    sql_query = (
+        "SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
+        "  false as is_new, pr.enabled as enabled, CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
+        " FROM merged_data AS md"
+        " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
+        " LEFT JOIN journals AS jr ON jr.title = md.journal"
+        " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
+        "  AND {query_condition}"
+        " ORDER BY {sort_field} {sort_order}"
+        " LIMIT {items_per_page}"
+        " OFFSET {offset}").format(
         product_id=product_id,
         query_condition=query_condition,
         sort_field=sort_field,
