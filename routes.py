@@ -349,7 +349,8 @@ def generate_mailing_list():
                      " MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
                      "  CASE WHEN length(mo.organization)::boolean THEN "
                      "   concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
-                     "   ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address"
+                     "   ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
+                     " MIN(mo.raw_text) as alternative_address"
                      " FROM (SELECT DISTINCT md.id, unnest(md.authors) as aid "
                      "        FROM merged_data AS md"
                      "        LEFT JOIN product_results AS pr ON merged_data_id = id"
@@ -367,29 +368,32 @@ def generate_mailing_list():
             authors = db.engine.execute(query)
             data = authors.fetchall()
 
-            if (request_content['fields']['date'] == True):
+            if request_content['fields']['date']:
                 csv = csv + "DATE;"
-            if (request_content['fields']['name'] == True):
+            if request_content['fields']['name']:
                 csv += "NAME;"
-            if (request_content['fields']['email'] == True):
+            if request_content['fields']['email']:
                 csv += "EMAIL;"
-            if (request_content['fields']['citations'] == True):
+            if request_content['fields']['citations']:
                 csv += "CITED;"
-            if (request_content['fields']['mailing_address'] == True):
-                csv += "MAILING_ADDRESS;"
+            if request_content['fields']['mailing_address']:
+                csv += '"MAILING ADDRESS";"ALTERNATIVE ADDRESS"'
             csv += "\r\n"
             for val in data:
-                if (request_content['fields']['date'] == True):
+                if request_content['fields']['date']:
                     csv += str(val.date) + ";"
-                if (request_content['fields']['name'] == True):
+                if request_content['fields']['name']:
                     name = "\"" + val.first_name + " " + val.last_name + "\"" + ";"
                     csv = csv + name
-                if (request_content['fields']['email'] == True):
+                if request_content['fields']['email']:
                     csv += str(val.email) + ";"
-                if (request_content['fields']['citations'] == True):
+                if request_content['fields']['citations']:
                     csv += str(val.cited_by) + ";"
-                if (request_content['fields']['mailing_address'] == True):
+                if request_content['fields']['mailing_address']:
                     csv += '"' + str(val.postal_address) + '";'
+                if request_content['fields']['mailing_address']:
+                    csv += '"' + str(val.alternative_address if val.postal_address != val.alternative_address
+                                     else '') + '";'
                 csv += "\r\n"
             result = csv
         else:
