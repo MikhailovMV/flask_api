@@ -377,7 +377,7 @@ def generate_mailing_list():
             if request_content['fields']['citations']:
                 csv += "CITED;"
             if request_content['fields']['mailing_address']:
-                csv += '"MAILING ADDRESS";"ALTERNATIVE ADDRESS"'
+                csv += '"MAILING ADDRESS";"ALTERNATIVE ADDRESS";'
             csv += "\r\n"
             for val in data:
                 if request_content['fields']['date']:
