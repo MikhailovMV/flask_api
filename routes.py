@@ -70,6 +70,8 @@ def registration():
                                 email=verify_on_valid(request_content['email']),
                                 password=password_encode(request_content['password']), notifications=1, plans_id=1)
                     db.session.add(user)
+                    db.session.flush()
+                    db.session.commit()
                     wd = WidgetDesign(users_id=user.id, color=app.config['DEFAULT_WIDGET_COLOR'],
                                       headline=app.config['DEFAULT_WIDGET_HEADLINE'],
                                       text=app.config['DEFAULT_WIDGET_TEXT'],
