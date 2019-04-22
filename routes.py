@@ -70,7 +70,6 @@ def registration():
                                 email=verify_on_valid(request_content['email']),
                                 password=password_encode(request_content['password']), notifications=1, plans_id=1)
                     db.session.add(user)
-                    db.session.flush()
                     db.session.commit()
                     wd = WidgetDesign(users_id=user.id, color=app.config['DEFAULT_WIDGET_COLOR'],
                                       headline=app.config['DEFAULT_WIDGET_HEADLINE'],
@@ -81,9 +80,9 @@ def registration():
                     result = format_user_info(user)
                     error = None
 
-                    mail = send_mail(user.email, "Registration confirm!",
-                                     "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://" +
-                                     app.config['DOMAIN'] + "/confirm/" + user['token'] + "'>link</a>")
+                    send_mail(user.email, "Registration confirm!",
+                              "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://" +
+                              app.config['DOMAIN'] + "/confirm/" + result['token'] + "'>link</a>")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:

@@ -468,7 +468,7 @@ def error_processing(function):
         try:
             return function(*args, **kwargs)
         except KeyError as e:
-            app.logger.warning('%s', format_exc())
+            app.logger.warn('%s', format_exc())
             return result_response(None, 121)  # KEY_ERROR
 
         except Exception as e:
@@ -476,7 +476,7 @@ def error_processing(function):
                 error = str(e.args[0])
             else:
                 error = 999  # UNKNOWN_ERROR
-            app.logger.warning('%s', format_exc())
+            app.logger.warn('%s', format_exc())
             return result_response(None, error)
 
     return wrappper
