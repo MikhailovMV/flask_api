@@ -44,7 +44,7 @@ def parseint(string):
 
 def send_mail(dest_email, subject, email_text):
     return requests.post('https://api.elasticemail.com/v2/email/send',
-                         data={'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3',
+                         data={'apikey': app.config['ELASTIC_EMAIL_API_KEY'],
                                'subject': subject,
                                'from': 'no-reply@labratfinder.com',
                                'fromName': 'Labratfinder',
@@ -52,12 +52,6 @@ def send_mail(dest_email, subject, email_text):
                                'bodyHtml': email_text,
                                'isTransactional': False},
                          verify=False)
-
-
-# requests.post('https://api.elasticemail.com/v2/email/send',
-#               data={'apikey': '42e93ee6-0287-4f6d-b312-1c70e90c7cf3', 'subject': "subject",
-#                     'from ': 'no-reply@labratfinder.com', 'fromName': 'Labratfinder', 'to': "mikhailoff@inbox.ru",
-#                     'bodyHtml': "email_text", 'isTransactional': False}, verify=False)
 
 
 def password_encode(password):

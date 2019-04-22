@@ -85,6 +85,7 @@ class Config(object):
         'PROJECT': os.environ.get('SCRAPYD_PROJECT', 'labratfinder'),
         'SPIDER': os.environ.get('SCRAPYD_SPIDER', 'CommonSpider')
     }
+    ELASTIC_EMAIL_API_KEY = os.environ.get('ELASTIC_EMAIL_API_KEY', '42e93ee6-0287-4f6d-b312-1c70e90c7cf3')
 
 
 class ProductionConfig(Config):
