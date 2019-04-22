@@ -68,7 +68,8 @@ def registration():
                 if len(request_content['password']) >= 6:
                     user = User(company=verify_on_valid(request_content['company']),
                                 email=verify_on_valid(request_content['email']),
-                                password=password_encode(request_content['password']), notifications=1, plans_id=1)
+                                password=password_encode(request_content['password']),
+                                notifications=1)
                     db.session.add(user)
                     db.session.commit()
                     wd = WidgetDesign(users_id=user.id, color=app.config['DEFAULT_WIDGET_COLOR'],
