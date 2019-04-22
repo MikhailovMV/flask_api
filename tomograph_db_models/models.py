@@ -649,7 +649,7 @@ class User(db.Model, DictableModel):
     reset_hash = db.Column(db.Text, index=True)
     email_confirmed_at = db.Column(db.DateTime)
     registered_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    plans_id = db.Column(db.ForeignKey('plans.id'))
+    plans_id = db.Column(db.ForeignKey('plans.id'), nullable=True)
     user_discount = db.Column(db.Integer)
     notifications = db.Column(db.Integer, nullable=False)
     items_per_page = db.Column(db.JSON, nullable=False, server_default='{}', default='{}')
