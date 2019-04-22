@@ -1387,3 +1387,9 @@ def logout():
     else:
         error = 111  # NO_AUTH
     return result_response(result, error, token, True)
+
+
+@app.route('/contact_us', methods=['POST'])
+@error_processing
+def contact_us():
+    send_mail('an@labratfinder.com', 'New message from labratfinder.com', json.dumps(request.get_json(silent=True)))
