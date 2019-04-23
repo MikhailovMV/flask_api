@@ -342,7 +342,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
         "  false as is_new, pr.enabled as enabled, CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
         " FROM merged_data AS md"
         " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
-        " LEFT JOIN journals AS jr ON jr.title = md.journal"
+        " LEFT JOIN journals AS jr ON LOWER(jr.title) = LOWER(md.journal)"
         " WHERE md.id IN (SELECT merged_data_id FROM product_results WHERE products_id = {product_id})"
         "  AND {query_condition}"
         " ORDER BY {sort_field} {sort_order}"
