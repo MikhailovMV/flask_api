@@ -4,8 +4,8 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 
 
 class Config(object):
-    DEBUG = os.environ.get('APP_DEBUG')
-    TESTING = os.environ.get('APP_TESTING')
+    DEBUG = os.environ.get('APP_DEBUG', False)
+    TESTING = os.environ.get('APP_TESTING', False)
     CSRF_ENABLED = os.environ.get('APP_CSRF_ENABLED', False)
     SECRET_KEY = os.environ.get('APP_SECRET_KEY', 'aadfcvetrythad')
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL')
@@ -86,15 +86,18 @@ class Config(object):
         'SPIDER': os.environ.get('SCRAPYD_SPIDER', 'CommonSpider')
     }
     ELASTIC_EMAIL_API_KEY = os.environ.get('ELASTIC_EMAIL_API_KEY', '42e93ee6-0287-4f6d-b312-1c70e90c7cf3')
+    UWSGI_IMPORT = False
 
 
 class ProductionConfig(Config):
     DEBUG = False
+    DEVELOPMENT = False
 
 
 class StagingConfig(Config):
     DEVELOPMENT = True
     DEBUG = True
+    UWSGI_IMPORT = True
 
 
 class DevelopmentConfig(Config):
@@ -108,6 +111,7 @@ class DevelopmentConfig(Config):
         'PROJECT': os.environ.get('SCRAPYD_PROJECT', 'labratfinder'),
         'SPIDER': os.environ.get('SCRAPYD_SPIDER', 'CommonSpider')
     }
+    UWSGI_IMPORT = False
 
 
 class TestingConfig(Config):
