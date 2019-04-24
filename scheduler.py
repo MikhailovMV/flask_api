@@ -31,4 +31,4 @@ def test_job():
     app.logger.warn('Test job working')
 
 
-scheduler.add_job(test_job(), 'interval', seconds=1)
+scheduler.add_job(test_job, 'interval', seconds=1)
