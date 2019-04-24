@@ -601,6 +601,7 @@ class Product(db.Model, DictableModel):
     status = db.Column(db.Boolean, nullable=False, index=True)
     estimated_references_count = db.Column(db.Integer, nullable=True)
     error = db.Column(db.Text, nullable=True)
+    is_send_email = db.Column(db.Boolean, nullable=False, server_default='false')
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
 
