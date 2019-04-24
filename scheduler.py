@@ -1,11 +1,14 @@
 import datetime
 
-from apscheduler.schedulers.background import BackgroundScheduler
+from flask_apscheduler import APScheduler
 
 from functions import app, db, send_mail
 from tomograph_db_models.models import Product, User
 
-scheduler = BackgroundScheduler()
+
+scheduler = APScheduler()
+scheduler.init_app(app)
+scheduler.start()
 
 
 def send_mail_after_adding_product():
@@ -24,11 +27,12 @@ def send_mail_after_adding_product():
             send_mail(user.email, "Labratfinder: add product.", 'Product "' + product.title + '" is added!')
 
 
-scheduler.add_job(send_mail_after_adding_product, 'interval', minutes=5)
+scheduler.add_job(id='send_mail', func=send_mail_after_adding_product, trigger='interval', minutes=5)
 
 
 def test_job():
-    app.logger.warn('Test job working')
+    with app.app_context():
+        app.logger.debug('Test job working')
 
 
-scheduler.add_job(test_job, 'interval', seconds=1)
+scheduler.add_job(id='test_job', func=test_job, trigger='interval', seconds=5)
