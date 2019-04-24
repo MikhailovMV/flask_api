@@ -13,4 +13,4 @@ if __name__ == '__main__':
     file_handler.setLevel(logging.WARNING)
     app.logger.setLevel(logging.INFO)
     app.logger.addHandler(file_handler)
-    app.run(app.config['RUN_IP'], int(app.config['RUN_PORT']))
+    app.run(app.config['RUN_IP'], int(app.config['RUN_PORT']), use_reloader=False)
