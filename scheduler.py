@@ -33,7 +33,7 @@ need_init = True
 if app.config['UWSGI_IMPORT']:
     import uwsgi
 
-    if uwsgi.worker_id() != uwsgi.workers[0]['id']:
+    if uwsgi.worker_id() != uwsgi.workers()[0]['id']:
         need_init = False
     print('uwsgi imported\nfirst worker: {}'.format('true' if uwsgi.worker_id() == uwsgi.workers[0]['id']
                                                     else 'false'))
