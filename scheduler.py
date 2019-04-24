@@ -33,6 +33,7 @@ scheduler.add_job(id='send_mail', func=send_mail_after_adding_product, trigger='
 def test_job():
     with app.app_context():
         app.logger.debug('Test job working')
+    print('test job prints')
 
 
 scheduler.add_job(id='test_job', func=test_job, trigger='interval', seconds=5)
