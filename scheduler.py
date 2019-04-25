@@ -46,4 +46,3 @@ if need_init:
     scheduler.start()
 
     scheduler.add_job(id='send_mail', func=send_mail_after_adding_product, trigger='interval', minutes=5)
-    scheduler.add_job(id='test_job', func=test_job, trigger='interval', seconds=5)
