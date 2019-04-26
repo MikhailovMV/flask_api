@@ -49,7 +49,10 @@ class Config(object):
         "202": "REGISTER_BAD_EMAIL",
         "203": "REGISTER_WEAK_PASSWORD",
         "301": "RESET_PASSWORD_EMAIL_NOT_FOUND",
-        "401": "PRODUCT_NOT_FOUND"
+        "401": "PRODUCT_NOT_FOUND",
+        "501": "NO_STRIPE_TOKEN",
+        "502": "NO_PLAN_ID",
+        "503": "BAD_PLAN_ID",
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"
     DEFAULT_WIDGET_HEADLINE = {"font": "Abel", "size": 14, "weight": 3}
@@ -77,7 +80,7 @@ class Config(object):
     }
     IS_CACHE_ENABLED = False
     ELASTIC_SEARCH_HOST = os.environ.get('ELASTIC_SEARCH_HOST', 'es.labratfinder.com:80')
-    SCRAPYD_CONFIG = {
+    SCRAPYD = {
         'ENABLED': os.environ.get('SCRAPYD_ENABLED', True),
         'HOST': os.environ.get('SCRAPYD_HOST', 'http://sd.labratfinder.com'),
         'USERNAME': os.environ.get('SCRAPYD_USERNAME', 'labratfinder'),
@@ -87,6 +90,11 @@ class Config(object):
     }
     ELASTIC_EMAIL_API_KEY = os.environ.get('ELASTIC_EMAIL_API_KEY', '42e93ee6-0287-4f6d-b312-1c70e90c7cf3')
     UWSGI_IMPORT = False
+    STRIPE = {
+        'API_KEY': os.environ.get('STRIPE_API_KEY', 'pk_test_VH7bpiMlBd9pW1gcTfQqdUdq00XJyFPEn0'),
+        'API_SECRET': os.environ.get('STRIPE_API_SECRET', 'sk_test_MeVhFVleoiPVz3C8wtoRGIgQ00vmpOU0UL')
+    }
+
 
 
 class ProductionConfig(Config):
@@ -103,7 +111,7 @@ class StagingConfig(Config):
 class DevelopmentConfig(Config):
     DEVELOPMENT = True
     DEBUG = True
-    SCRAPYD_CONFIG = {
+    SCRAPYD = {
         'ENABLED': False,
         'HOST': os.environ.get('SCRAPYD_HOST', 'http://sd.labratfinder.com'),
         'USERNAME': os.environ.get('SCRAPYD_USERNAME', 'labratfinder'),

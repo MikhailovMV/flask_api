@@ -69,6 +69,8 @@ def get_user_by_token(token):
 
 
 def get_auth_user() -> User:
+    # https://pythonhosted.org/Flask-JWT/
+    # https://flask-jwt-extended.readthedocs.io/en/latest/index.html
     user = None
     if request.headers.get('token') is not None:
         user = get_user_by_token(request.headers.get('token'))
@@ -76,6 +78,8 @@ def get_auth_user() -> User:
         user = get_user_by_token(request.cookies['token'])
     elif 'token' in request.data:
         user = get_user_by_token(request.data['token'])
+    if not user:
+        raise Exception('111', 'NO_AUTH')
     return user
 
 
@@ -484,22 +488,22 @@ def error_processing(function):
 
 def schedule_crawler_job():
     try:
-        if not app.config['SCRAPYD_CONFIG']['HOST']:
+        if not app.config['SCRAPYD']['HOST']:
             return app.logger.info('scrapyd disabled')
-        scrapyd = ScrapydAPI(app.config['SCRAPYD_CONFIG']['HOST'], auth=(app.config['SCRAPYD_CONFIG']['USERNAME'],
-                                                                         app.config['SCRAPYD_CONFIG']['PASSWORD']))
-        jobs = scrapyd.list_jobs(app.config['SCRAPYD_CONFIG']['PROJECT'])
+        scrapyd = ScrapydAPI(app.config['SCRAPYD']['HOST'], auth=(app.config['SCRAPYD']['USERNAME'],
+                                                                         app.config['SCRAPYD']['PASSWORD']))
+        jobs = scrapyd.list_jobs(app.config['SCRAPYD']['PROJECT'])
         count_pending_jobs = len([j for j in jobs['pending']
-                                  if j.get('spider', None) == app.config['SCRAPYD_CONFIG']['SPIDER']])
+                                  if j.get('spider', None) == app.config['SCRAPYD']['SPIDER']])
         if not count_pending_jobs:
-            schedule_res = scrapyd.schedule(app.config['SCRAPYD_CONFIG']['PROJECT'],
-                                            app.config['SCRAPYD_CONFIG']['SPIDER'])
+            schedule_res = scrapyd.schedule(app.config['SCRAPYD']['PROJECT'],
+                                            app.config['SCRAPYD']['SPIDER'])
             app.logger.info('schedule crawler job result %s', schedule_res)
             email_jobs_ids = [j['id'] for j in jobs['pending'] if j.get('spider', None) == 'EmailFinderSpider']
             if email_jobs_ids:
                 for id in email_jobs_ids:
-                    scrapyd.cancel(app.config['SCRAPYD_CONFIG']['PROJECT'], id)
-            emailfinder_schedule_res = scrapyd.schedule(app.config['SCRAPYD_CONFIG']['PROJECT'], 'EmailFinderSpider')
+                    scrapyd.cancel(app.config['SCRAPYD']['PROJECT'], id)
+            emailfinder_schedule_res = scrapyd.schedule(app.config['SCRAPYD']['PROJECT'], 'EmailFinderSpider')
             app.logger.info('schedule emailfinder job result %s', emailfinder_schedule_res)
         else:
             app.logger.info('crawler job already pending')
@@ -528,3 +532,13 @@ def format_user_info(auth_user: User) -> dict:
     else:
         result['plan'] = None
     return result
+
+
+class StripeSubscriptionStatus(ExtendedEnum):
+    INCOMPLETE = 1, 'incomplete'
+    INCOMPLETE_EXPIRED = 2, 'incomplete_expired'
+    TRIALING = 3, 'trialing'
+    ACTIVE = 4, 'active'
+    PAST_DUE = 5, 'past_due'
+    CANCELED = 6, 'canceled'
+    UNPAID = 7, 'unpaid'

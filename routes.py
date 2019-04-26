@@ -2,9 +2,12 @@ import json
 from datetime import datetime
 from itertools import groupby
 
+import stripe
 from flask import render_template
 
 from functions import *
+
+stripe.api_key = app.config['STRIPE']['API_SECRET']
 
 
 @app.route('/')
@@ -314,7 +317,8 @@ def deleteproduct():
 def plans():
     auth_user = get_auth_user()
     if auth_user:
-        plans = Plan.query.all()
+        plans = db.session.query(Plan).filter(Plan.active == True,
+                                              Plan.is_dev == app.config['DEVELOPMENT']).all()
         plans_array = []
         for plan in plans:
             plans_array.append({
@@ -1395,3 +1399,62 @@ def logout():
 @error_processing
 def contact_us():
     send_mail('an@labratfinder.com', 'New message from labratfinder.com', json.dumps(request.get_json(silent=True)))
+
+
+@app.route('/subscribe', methods=['POST'])
+@error_processing
+def subscribe():
+    result = False
+    error = None
+    request_content = request.get_json(silent=True)
+    auth_user = get_auth_user()
+    customer = None
+    stripe_token = request_content.get('stripe_token', None)
+    plan_id = request_content.get('plan_id', None)
+    if not stripe_token:
+        raise Exception('501', "NO_STRIPE_TOKEN")
+    if not plan_id:
+        raise Exception('502', "NO_PLAN_ID")
+    if auth_user.stripe_customer_id:
+        customer = stripe.Customer.retrieve(auth_user.stripe_customer_id)
+    else:
+        customer = stripe.Customer.create(email=auth_user.email)
+        auth_user.stripe_customer_id = customer.id
+    stripe.Customer.modify(customer.id, source=stripe_token)
+    plan = Plan.query.get(plan_id)
+    if not plan:
+        raise Exception('503', "BAD_PLAN_ID")
+
+    subscription = stripe.Subscription.create(
+        customer=customer.id,
+        items=[{'plan': plan.stripe_plan_id}]
+    )
+    if subscription:
+        if auth_user.stripe_subscription_id:
+            old_subscription = StripeSubscription.query.get(auth_user.stripe_subscription_id)
+            if old_subscription.status != StripeSubscriptionStatus.CANCELED.field:
+                stripe.Subscription.delete(auth_user.stripe_subscription_id)
+        subscription_obj = StripeSubscription(
+            id=subscription.id,
+            users_id=auth_user.id,
+            customer=subscription.customer,
+            created=datetime.datetime.fromtimestamp(subscription.created),
+            start=datetime.datetime.fromtimestamp(subscription.start),
+            current_period_start=datetime.datetime.fromtimestamp(subscription.current_period_start),
+            current_period_end=datetime.datetime.fromtimestamp(subscription.current_period_end),
+            status=subscription.status,
+        )
+        db.session.add(subscription_obj)
+        db.session.commit()
+        auth_user.stripe_subscription_id = subscription.id
+        auth_user.plans_id = plan.id
+        db.session.commit()
+        result = {
+            "id": plan.id,
+            "products": plan.products,
+            "title": plan.title,
+            "price": plan.price,
+            "discount": plan.discount
+        }
+
+    return result_response(result, error)
