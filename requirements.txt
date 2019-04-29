@@ -39,3 +39,4 @@ urllib3==1.21.1
 uWSGI==2.0.18
 uwsgidecorators==1.1.0
 Werkzeug==0.14.1
+Flask-BasicAuth==0.2.0

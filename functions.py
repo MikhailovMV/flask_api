@@ -19,12 +19,14 @@ from sqlalchemy import case, func, event
 from sqlalchemy.engine import Engine
 import time
 import logging
+from flask_basicauth import BasicAuth
 
 from tomograph_db_models.models import *
 
 app = FlaskAPI('labratfinder')
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 CORS(app)
+basic_auth = BasicAuth(app)
 db.init_app(app)
 
 app.config['NEED_INIT'] = True
