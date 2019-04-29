@@ -628,7 +628,7 @@ def products_list():
         request_content = request.get_json(silent=True)
         request_content['items_per_page'] = 100
         request_content['page'] = 0
-        request_content['query'] = request_content.get('query', '').lower()
+        request_content['query'] = (request_content.get('query', '') or '').lower()
         query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%" + str(
             request_content['query']) + "%%' AND users_id = " + str(
             auth_user.id) + " AND status = True  " + " LIMIT " + str(
@@ -1383,16 +1383,7 @@ def fetchuserinfo():
 @app.route('/logout', methods=['GET'])
 @error_processing
 def logout():
-    result = False
-    auth_user = get_auth_user()
-    token = None
-    if auth_user:
-        token = get_token_from_data(auth_user.id, auth_user.email)
-        result = True
-        error = None
-    else:
-        error = 111  # NO_AUTH
-    return result_response(result, error, token, True)
+    return result_response(True, None, None, True)
 
 
 @app.route('/contact_us', methods=['POST'])
