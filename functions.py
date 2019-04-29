@@ -15,27 +15,60 @@ from flask_caching import Cache
 from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
 from scrapyd_api import ScrapydAPI
-from sqlalchemy import case, func
+from sqlalchemy import case, func, event
+from sqlalchemy.engine import Engine
+import time
+import logging
 
 from tomograph_db_models.models import *
 
-app = FlaskAPI(__name__)
+app = FlaskAPI('labratfinder')
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 CORS(app)
 db.init_app(app)
+
+app.config['NEED_INIT'] = True
+if app.config['UWSGI_IMPORT']:
+    import uwsgi
+
+    if uwsgi.worker_id() != uwsgi.workers()[0]['id']:
+        app.config['NEED_INIT'] = False
+    print('uwsgi imported\nfirst worker: {}'.format('true' if uwsgi.worker_id() == uwsgi.workers()[0]['id']
+                                                    else 'false'))
+else:
+    print('uwsgi not imported')
 
 cache = Cache(config=app.config['CACHE_CONFIG'])
 cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
-first_thread_inited = False
-
 
 with app.app_context():
-    app.logger.debug('start migrations')
-    migrate = Migrate(app, db)
-    upgrade(directory=os.path.join('.', 'migrations'))
+    if app.config['NEED_INIT']:
+        app.logger.debug('start migrations')
+        migrate = Migrate(app, db)
+        upgrade(directory=os.path.join('.', 'migrations'))
+
+    if os.environ.get('FLASK_DEBUG', False):
+        logging.basicConfig()
+        logger = logging.getLogger('labratfinder.sqltime')
+        logger.setLevel(logging.DEBUG)
+
+
+        @event.listens_for(Engine, "before_cursor_execute")
+        def before_cursor_execute(conn, cursor, statement,
+                                  parameters, context, executemany):
+            conn.info.setdefault('query_start_time', []).append(time.time())
+            app.logger.debug("Start Query:", statement)
+
+
+        @event.listens_for(Engine, "after_cursor_execute")
+        def after_cursor_execute(conn, cursor, statement,
+                                 parameters, context, executemany):
+            total = time.time() - conn.info['query_start_time'].pop(-1)
+            app.logger.debug("Query Complete!")
+            app.logger.debug("Total Time:", total)
 
 
 def parseint(string):
@@ -263,7 +296,8 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name,"
                  "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.publish_date) as date"
                  " FROM merged_authors AS ma"
-                 " LEFT JOIN merged_data AS md ON array[ma.id] <@ md.authors"
+                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data) as mda ON mda.aid = ma.id"
+                 " LEFT JOIN merged_data AS md ON mda.id = md.id"
                  " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
                  " WHERE pr.products_id = {product_id} AND {query_condition}"
                  " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ").format(
@@ -343,7 +377,9 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
 
     sql_query = (
         "SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
-        "  false as is_new, pr.enabled as enabled, CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
+        "  false as is_new, pr.enabled as enabled"
+        # ", 0 AS if_value "
+        ", CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
         " FROM merged_data AS md"
         " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
         " LEFT JOIN journals AS jr ON jr.title_lower = md.journal_lower"

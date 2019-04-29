@@ -29,18 +29,7 @@ def test_job():
     print('test job prints')
 
 
-need_init = True
-if app.config['UWSGI_IMPORT']:
-    import uwsgi
-
-    if uwsgi.worker_id() != uwsgi.workers()[0]['id']:
-        need_init = False
-    print('uwsgi imported\nfirst worker: {}'.format('true' if uwsgi.worker_id() == uwsgi.workers()[0]['id']
-                                                    else 'false'))
-else:
-    print('uwsgi not imported')
-
-if need_init:
+if app.config['NEED_INIT']:
     scheduler = APScheduler()
     scheduler.init_app(app)
     scheduler.start()
