@@ -703,7 +703,7 @@ class Journals(db.Model, DictableModel):
     id = db.Column(db.Integer,  primary_key=True, autoincrement=True)
     sourceid = db.Column(db.BigInteger, nullable=False)
     title = db.Column(db.Text, nullable=False, index=True)
-    title_lower = db.Column(db.Text, nullable=False, index=True)
+    title_lower = db.Column(db.Text, nullable=True, index=True)
     journal_type = db.Column(db.Text, nullable=False)
     issn = db.Column(db.Text, nullable=False)
     if_sjr = db.Column(db.Text, nullable=False)
