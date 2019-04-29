@@ -59,17 +59,13 @@ with app.app_context():
         @event.listens_for(Engine, "before_cursor_execute")
         def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             conn.info.setdefault('query_start_time', []).append(time.time())
-            app.logger.debug("app Start Query: {}".format(statement))
-            logger.debug("logger Start Query: {}".format(statement))
-            print("print Start Query:", statement)
+            logger.debug("Start Query: {}".format(statement))
 
 
         @event.listens_for(Engine, "after_cursor_execute")
         def after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             total = time.time() - conn.info['query_start_time'].pop(-1)
-            app.logger.debug("app Query Complete! Total Time: {}".format(total))
-            logger.debug("logger Query Complete! Total Time: {}".format(total))
-            print("print Query Complete! Total Time:", total)
+            logger.debug("Query Complete! Total Time: {}".format(total))
 
 
 def parseint(string):
