@@ -1474,7 +1474,7 @@ def subscribe():
 def stripe_webhook():
     webhook_secret = app.config.get("WEBHOOK_SECRET", None)
 
-    payload = request.data.decode("utf-8")
+    payload = request.get_json(silent=True)
     received_sig = request.headers.get("Stripe-Signature", None)
 
     try:
