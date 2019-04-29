@@ -120,6 +120,7 @@ class DevelopmentConfig(Config):
         'SPIDER': os.environ.get('SCRAPYD_SPIDER', 'CommonSpider')
     }
     UWSGI_IMPORT = False
+    FLASK_DEBUG = True
 
 
 class TestingConfig(Config):

@@ -475,7 +475,7 @@ class MergedData(db.Model):
     citations = db.Column(db.Integer, nullable=False)
     authors = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
     keywords = db.Column(db.ARRAY(db.Text), nullable=False)
-    journal = db.Column(db.Text, nullable=True)
+    journal = db.Column(db.Text, nullable=True, index=True)
     semantic_scholar_id = db.Column(db.ForeignKey('semantic_scholar_data.id'))
     pubmed_id = db.Column(db.ForeignKey('pubmed_data.id'))
     pmc_id = db.Column(db.ForeignKey('pmc_data.id'))
@@ -701,7 +701,7 @@ class Journals(db.Model, DictableModel):
     
     id = db.Column(db.Integer,  primary_key=True, autoincrement=True)
     sourceid = db.Column(db.BigInteger, nullable=False)
-    title = db.Column(db.Text, nullable=False)
+    title = db.Column(db.Text, nullable=False, index=True)
     journal_type = db.Column(db.Text, nullable=False)
     issn = db.Column(db.Text, nullable=False)
     if_sjr = db.Column(db.Text, nullable=False)
