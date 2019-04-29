@@ -5,7 +5,6 @@ from itertools import groupby
 import stripe
 from flask import render_template
 
-
 from functions import *
 
 stripe.api_key = app.config['STRIPE']['API_SECRET']
@@ -22,7 +21,7 @@ def welcome():
 def confirm_email():
     result = None
     request_content = request.get_json(silent=True)
-    user = User.query.filter_by(id = request_content['id']).first()
+    user = User.query.filter_by(id=request_content['id']).first()
     if user:
         user.email_confirmed_at = datetime.datetime.now()
         result = user.email_confirmed_at
@@ -1468,3 +1467,31 @@ def subscribe():
         }
 
     return result_response(result, error)
+
+
+@app.route('/stripe_webhook', methods=['POST'])
+@error_processing
+def stripe_webhook():
+    webhook_secret = app.config.get("WEBHOOK_SECRET", None)
+
+    payload = request.data.decode("utf-8")
+    received_sig = request.headers.get("Stripe-Signature", None)
+
+    try:
+        event = stripe.Webhook.construct_event(
+            payload, received_sig, webhook_secret
+        )
+    except ValueError:
+        print("Error while decoding event!")
+        return "Bad payload", 400
+    except stripe.error.SignatureVerificationError:
+        print("Invalid signature!")
+        return "Bad signature", 400
+
+    print(
+        "Received event: id={id}, type={type}\n{event}".format(
+            id=event.id, type=event.type, event=event
+        )
+    )
+
+    return "", 200
