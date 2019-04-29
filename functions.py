@@ -261,7 +261,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
         " LEFT JOIN merged_data AS md ON mdao.data_id = md.id "
         " LEFT JOIN product_results AS pr ON pr.merged_data_id = md.id "
         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id "
-        " WHERE pr.products_id = {product_id} {filter_additional} AND {conditions}"
+        " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL {filter_additional} AND {conditions}"
         " GROUP BY mo.id, gr.formatted_address "
         " ORDER BY {sort_field} {sort_order}"
         " LIMIT {items_per_page}"
@@ -298,7 +298,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                  " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data) as mda ON mda.aid = ma.id"
                  " LEFT JOIN merged_data AS md ON mda.id = md.id"
                  " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
-                 " WHERE pr.products_id = {product_id} AND {query_condition}"
+                 " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL AND {query_condition}"
                  " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ").format(
         product_id=product_id, query_condition=query_all_condition)
 
@@ -308,18 +308,19 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                        " WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence) AS corr"
                        "                      FROM product_results AS pr "
                        "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                       "                      WHERE pr.products_id = {product_id})"
+                       "                      WHERE pr.products_id = {product_id}) AND md.publish_date IS NOT NULL"
                        " AND ma.id IN (SELECT UNNEST(md.authors) AS author"
                        "                FROM product_results AS pr"
                        "                LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                       "                WHERE pr.products_id = {product_id})"
+                       "                WHERE pr.products_id = {product_id}) AND md.publish_date IS NOT NULL"
+                       " AND md.publish_date IS NOT NULL"
                        " GROUP BY maid").format(product_id=product_id)
 
     query_corresp = ("SELECT corrs.corr as corr, corrs.count as count_corr"
                      " FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count"
                      "        FROM product_results AS pr"
                      "        LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                     "        WHERE pr.products_id = {product_id}"
+                     "        WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL"
                      "        GROUP BY corr) AS corrs"
                      " GROUP BY corrs.corr, corrs.count").format(product_id=product_id)
 
@@ -382,7 +383,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
         " FROM merged_data AS md"
         " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
         " LEFT JOIN journals AS jr ON jr.title_lower = md.journal_lower"
-        " WHERE pr.products_id = {product_id}"
+        " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL"
         "  AND {query_condition}"
         " ORDER BY {sort_field} {sort_order}"
         " LIMIT {items_per_page}"
@@ -413,8 +414,8 @@ def get_entities_counts(products_ids, es_filter=None):
                  "  count(DISTINCT md.aid) as scientists_count,"
                  "  count(DISTINCT dao.organization_id) as organizations_count"
                  " FROM product_results as pr"
-                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data) as md ON md.id = pr.merged_data_id"
-                 "  AND products_id IN ({products_ids})"
+                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data WHERE publish_date IS NOT NULL) as md" 
+                 "  ON md.id = pr.merged_data_id AND products_id IN ({products_ids})"
                  " LEFT JOIN merged_data_author_organizations AS dao ON md.aid = dao.author_id AND md.id = dao.data_id"
                  " WHERE {filter_conditions}"
                  " GROUP BY products_id").format(
