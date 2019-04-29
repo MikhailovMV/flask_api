@@ -94,6 +94,8 @@ class Config(object):
         'API_KEY': os.environ.get('STRIPE_API_KEY', 'pk_test_VH7bpiMlBd9pW1gcTfQqdUdq00XJyFPEn0'),
         'API_SECRET': os.environ.get('STRIPE_API_SECRET', 'sk_test_MeVhFVleoiPVz3C8wtoRGIgQ00vmpOU0UL')
     }
+    BASIC_AUTH_USERNAME = 'api'
+    BASIC_AUTH_PASSWORD = 'secret'
 
 
 
