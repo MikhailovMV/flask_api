@@ -25,7 +25,7 @@ def confirm_email():
     user = User.query.filter_by(id=request_content['id']).first()
     if user:
         user.email_confirmed_at = datetime.datetime.now()
-        result = user.email_confirmed_at
+        result = True
         error = None
         db.session.merge(user)
         db.session.flush()
@@ -104,8 +104,9 @@ def registration():
                     result = format_user_info(user)
                     error = None
 
-                    send_mail(user.email, "Registration confirm!",
-                              "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://layout.labratfinder.com/confirm/" + user.email + "/" + user.id + "'>link</a>")
+                    send_mail(user.email, 
+                              "Registration confirm!", 
+                              "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/confirm/" + user.email + "/" + str(user.id) + "'>link</a>")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
