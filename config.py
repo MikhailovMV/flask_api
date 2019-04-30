@@ -18,7 +18,7 @@ class Config(object):
     IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS', True)
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"
-    DOMAIN = os.environ.get('APP_DOMAIN', 'api.labratfinder.com')
+    DOMAIN = os.environ.get('APP_DOMAIN', 'labratfinder.com')
     RUN_IP = os.environ.get('APP_RUN_IP', '0.0.0.0')
     RUN_PORT = os.environ.get('APP_RUN_PORT', 3000)
     ERROR_CODES = {

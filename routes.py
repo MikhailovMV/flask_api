@@ -133,7 +133,7 @@ def resetpassword():
             if (app.config['IS_SEND_EMAILS']):
                 send_mail(user.email, "Reset Password!",
                           "Oops!\r\nFor set password please follow " + app.config['HTTP_PROTOCOL'] + "://" +
-                          app.config['DOMAIN'] + "/reset_password_by_hash/" + user.reset_hash + "")
+                          app.config['DOMAIN'] + "/auth/restore_by/" + user.reset_hash + "")
 
             error = None
         else:
@@ -166,6 +166,26 @@ def reset_password_by_hash(hash):
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
 
+@app.route('/restore_password_by_hash', methods=['POST'])
+@error_processing
+def restore_password_by_hash():
+    result = None
+    request_content = request.get_json(silent=True)
+    user = User.query.filter_by(reset_hash=request_content['hash']).first()
+    if user:
+        if len(request_content['password']) >= 6:
+            user.password = password_encode(request_content['password'])
+            user.reset_hash = None
+            result = format_user_info(user)
+            error = None
+            db.session.merge(user)
+            db.session.flush()
+            db.session.commit()
+        else:
+            error = 203  # REGISTER_WEAK_PASSWORD
+    else:
+        error = 104  # NO_USER_IN_DATABASE
+    return result_response(result, error)
 
 @app.route('/add_product', methods=['POST'])
 @error_processing
