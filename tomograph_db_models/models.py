@@ -584,8 +584,8 @@ class Plan(db.Model):
     products = db.Column(db.Integer, nullable=False)
     price = db.Column(db.Integer, nullable=False)
     discount = db.Column(db.Integer, nullable=False)
-    stripe_product_id = db.Column(db.Text, nullable=True)
-    stripe_plan_id = db.Column(db.Text, nullable=True)
+    stripe_product_id = db.Column(db.Text, nullable=True, unique=True)
+    stripe_plan_id = db.Column(db.Text, nullable=True, unique=True)
     active = db.Column(db.Boolean, nullable=False, server_default='true')
     is_dev = db.Column(db.Boolean, nullable=False, server_default='false')
 
@@ -658,17 +658,14 @@ class User(db.Model, DictableModel):
     reset_hash = db.Column(db.Text, index=True)
     email_confirmed_at = db.Column(db.DateTime)
     registered_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
-    plans_id = db.Column(db.ForeignKey('plans.id'), nullable=True)
     user_discount = db.Column(db.Integer)
     notifications = db.Column(db.Integer, nullable=False)
     items_per_page = db.Column(db.JSON, nullable=False, server_default='{}', default='{}')
-    stripe_customer_id = db.Column(db.Text, nullable=True)
-    stripe_subscription_id = db.Column(db.ForeignKey('stripe_subscriptions.id'), nullable=True)
+    stripe_customer_id = db.Column(db.Text, nullable=True, unique=True)
+    stripe_subscription_id = db.Column(db.ForeignKey('stripe_subscriptions.id'), nullable=True, unique=True)
 
     def toDict(self):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
-
-    plans = db.relationship('Plan', primaryjoin='User.plans_id == Plan.id', backref='users')
 
 
 class StripeSubscription(db.Model):
@@ -676,12 +673,15 @@ class StripeSubscription(db.Model):
 
     id = db.Column(db.Text, primary_key=True)
     users_id = db.Column(db.ForeignKey('users.id'))
-    customer = db.Column(db.Text)
+    customer = db.Column(db.ForeignKey('users.stripe_customer_id'))
     created = db.Column(db.DateTime)
     start = db.Column(db.DateTime)
     current_period_start = db.Column(db.DateTime)
     current_period_end = db.Column(db.DateTime)
     status = db.Column(db.Text)
+    canceled_at = db.Column(db.DateTime)
+    ended_at = db.Column(db.DateTime)
+    plan_id = db.Column(db.ForeignKey('plans.stripe_plan_id'))
 
 
 class WidgetDesign(db.Model, DictableModel):

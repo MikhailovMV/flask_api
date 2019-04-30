@@ -4,6 +4,7 @@ from itertools import groupby
 
 import stripe
 from flask import render_template
+import sqlalchemy as sql
 
 from functions import *
 
@@ -176,8 +177,8 @@ def addproduct():
     if 'title' in request_content and 'links' in request_content and 'aliases' in request_content:
         if auth_user:
             if validate_aliases_array(request_content['aliases']):
-                if auth_user.plans_id:
-                    plan = Plan.query.get(auth_user.plans_id)
+                if auth_user.stripe_subscription_id:
+                    plan = get_user_plan(auth_user)
                     count_products = Product.query.filter_by(users_id=auth_user.id, status=True).count()
                     if plan.products > count_products:
                         product = Product(users_id=auth_user.id,
@@ -482,7 +483,8 @@ def settings():
     auth_user = get_auth_user()
     result = None
     if auth_user:
-        result = {"plans_id": auth_user.plans_id,
+        plan = get_user_plan(auth_user)
+        result = {"plans_id": plan.id if plan else None,
                   "user_discount": auth_user.user_discount,
                   "notification_frequency": auth_user.notifications,
                   "company": auth_user.company}
@@ -1391,6 +1393,7 @@ def fetchuserinfo():
     auth_user = get_auth_user()
     if auth_user:
         result = format_user_info(auth_user)
+        token = result['token']
         error = None
     else:
         error = 111  # NO_AUTH
@@ -1417,18 +1420,19 @@ def subscribe():
     error = None
     request_content = request.get_json(silent=True)
     auth_user = get_auth_user()
-    customer = None
     stripe_token = request_content.get('stripe_token', None)
     plan_id = request_content.get('plan_id', None)
+    customer = None
     if not stripe_token:
         raise Exception('501', "NO_STRIPE_TOKEN")
     if not plan_id:
         raise Exception('502', "NO_PLAN_ID")
     if auth_user.stripe_customer_id:
         customer = stripe.Customer.retrieve(auth_user.stripe_customer_id)
-    else:
+    if not customer:
         customer = stripe.Customer.create(email=auth_user.email)
         auth_user.stripe_customer_id = customer.id
+        db.session.commit()
     stripe.Customer.modify(customer.id, source=stripe_token)
     plan = Plan.query.get(plan_id)
     if not plan:
@@ -1443,21 +1447,6 @@ def subscribe():
             old_subscription = StripeSubscription.query.get(auth_user.stripe_subscription_id)
             if old_subscription.status != StripeSubscriptionStatus.CANCELED.field:
                 stripe.Subscription.delete(auth_user.stripe_subscription_id)
-        subscription_obj = StripeSubscription(
-            id=subscription.id,
-            users_id=auth_user.id,
-            customer=subscription.customer,
-            created=datetime.datetime.fromtimestamp(subscription.created),
-            start=datetime.datetime.fromtimestamp(subscription.start),
-            current_period_start=datetime.datetime.fromtimestamp(subscription.current_period_start),
-            current_period_end=datetime.datetime.fromtimestamp(subscription.current_period_end),
-            status=subscription.status,
-        )
-        db.session.add(subscription_obj)
-        db.session.commit()
-        auth_user.stripe_subscription_id = subscription.id
-        auth_user.plans_id = plan.id
-        db.session.commit()
         result = {
             "id": plan.id,
             "products": plan.products,
@@ -1472,26 +1461,67 @@ def subscribe():
 @app.route('/stripe_webhook', methods=['POST'])
 @error_processing
 def stripe_webhook():
-    webhook_secret = app.config.get("WEBHOOK_SECRET", None)
+    webhook_secret = app.config['STRIPE'].get("WEBHOOK_SECRET", None)
 
-    payload = request.get_json(silent=True)
+    payload = request.get_data()
     received_sig = request.headers.get("Stripe-Signature", None)
 
     try:
         event = stripe.Webhook.construct_event(
             payload, received_sig, webhook_secret
         )
+        print(
+            "Received event: id={id}, type={type}\n{event}".format(
+                id=event.id, type=event.type, event=event
+            ))
+        if 'customer.subscription' in event.type:
+            subscription = event.data.object
+            user = db.session.query(User).filter(User.stripe_customer_id == subscription.customer).all()
+            if not user:
+                print("Bad customer id")
+                return "Bad customer id", 400
+            user = user[0]
+            subscription_obj = StripeSubscription(
+                id=subscription.id,
+                users_id=user.id,
+                customer=subscription.customer,
+                created=datetime.datetime.fromtimestamp(subscription.created),
+                start=datetime.datetime.fromtimestamp(subscription.start),
+                current_period_start=datetime.datetime.fromtimestamp(subscription.current_period_start),
+                current_period_end=datetime.datetime.fromtimestamp(subscription.current_period_end),
+                status=subscription.status,
+                plan_id=subscription.plan.id,
+                ended_at=(datetime.datetime.fromtimestamp(subscription.ended_at)
+                          if subscription.ended_at else None),
+                canceled_at=(datetime.datetime.fromtimestamp(subscription.canceled_at)
+                             if subscription.canceled_at else None)
+            )
+            if event.type == 'customer.subscription.created':
+                db.session.add(subscription_obj)
+                db.session.commit()
+                if user.stripe_subscription_id != subscription.id:
+                    user.stripe_subscription_id = subscription.id
+            elif event.type == 'customer.subscription.updated' or event.type == 'customer.subscription.deleted':
+                db.session.merge(subscription_obj)
+                db.session.commit()
+                if event.type == 'customer.subscription.deleted':
+                    if user.stripe_subscription_id == subscription.id:
+                        user.stripe_subscription_id = None
+        elif event.type == 'customer.deleted':
+            user = (db.session.query(User)
+                    .filter(sql.or_(User.stripe_customer_id == event.data.object.id,
+                                    User.email == event.data.object.email))
+                    .all())
+            if user:
+                user[0].stripe_customer_id = None
+        db.session.commit()
     except ValueError:
         print("Error while decoding event!")
+        db.session.rollback()
         return "Bad payload", 400
     except stripe.error.SignatureVerificationError:
         print("Invalid signature!")
+        db.session.rollback()
         return "Bad signature", 400
-
-    print(
-        "Received event: id={id}, type={type}\n{event}".format(
-            id=event.id, type=event.type, event=event
-        )
-    )
 
     return "", 200

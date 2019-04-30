@@ -1,6 +1,8 @@
 import hashlib
+import logging
 import os
 import re
+import time
 from enum import Enum
 from functools import wraps
 from traceback import format_exc
@@ -11,15 +13,13 @@ import requests
 from elasticsearch import Elasticsearch
 from flask import request, make_response
 from flask_api import FlaskAPI
+from flask_basicauth import BasicAuth
 from flask_caching import Cache
 from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
 from scrapyd_api import ScrapydAPI
 from sqlalchemy import case, func, event
 from sqlalchemy.engine import Engine
-import time
-import logging
-from flask_basicauth import BasicAuth
 
 from tomograph_db_models.models import *
 
@@ -44,7 +44,6 @@ cache = Cache(config=app.config['CACHE_CONFIG'])
 cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
-
 
 with app.app_context():
     if app.config['NEED_INIT']:
@@ -414,7 +413,7 @@ def get_entities_counts(products_ids, es_filter=None):
                  "  count(DISTINCT md.aid) as scientists_count,"
                  "  count(DISTINCT dao.organization_id) as organizations_count"
                  " FROM product_results as pr"
-                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data WHERE publish_date IS NOT NULL) as md" 
+                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data WHERE publish_date IS NOT NULL) as md"
                  "  ON md.id = pr.merged_data_id AND products_id IN ({products_ids})"
                  " LEFT JOIN merged_data_author_organizations AS dao ON md.aid = dao.author_id AND md.id = dao.data_id"
                  " WHERE {filter_conditions}"
@@ -509,6 +508,7 @@ def error_processing(function):
             return function(*args, **kwargs)
         except KeyError as e:
             app.logger.warn('%s', format_exc())
+            print(format_exc())
             return result_response(None, 121)  # KEY_ERROR
 
         except Exception as e:
@@ -516,6 +516,7 @@ def error_processing(function):
                 error = str(e.args[0])
             else:
                 error = 999  # UNKNOWN_ERROR
+            print(format_exc())
             app.logger.warn('%s', format_exc())
             return result_response(None, error)
 
@@ -527,7 +528,7 @@ def schedule_crawler_job():
         if not app.config['SCRAPYD']['HOST']:
             return app.logger.info('scrapyd disabled')
         scrapyd = ScrapydAPI(app.config['SCRAPYD']['HOST'], auth=(app.config['SCRAPYD']['USERNAME'],
-                                                                         app.config['SCRAPYD']['PASSWORD']))
+                                                                  app.config['SCRAPYD']['PASSWORD']))
         jobs = scrapyd.list_jobs(app.config['SCRAPYD']['PROJECT'])
         count_pending_jobs = len([j for j in jobs['pending']
                                   if j.get('spider', None) == app.config['SCRAPYD']['SPIDER']])
@@ -547,26 +548,36 @@ def schedule_crawler_job():
         app.logger.warning('schedule_crawler_job Exception:\n%s', format_exc())
 
 
+def get_user_plan(user: User) -> Plan or None:
+    if user.stripe_subscription_id:
+        plan = (db.session.query(Plan, StripeSubscription)
+                .filter(Plan.stripe_plan_id == StripeSubscription.plan_id)
+                .filter(StripeSubscription.id == user.stripe_subscription_id)
+                .filter(StripeSubscription.status == StripeSubscriptionStatus.ACTIVE.field)
+                .with_entities(Plan.id, Plan.products, Plan.title, Plan.price, Plan.discount)
+                .all())
+        if plan:
+            return plan[0]
+    return None
+
+
 def format_user_info(auth_user: User) -> dict:
     token = get_token_from_data(auth_user.id, auth_user.email)
     result = {'id': auth_user.id,
               'token': token,
               'email': auth_user.email,
-              'company': auth_user.company}
-    if auth_user.plans_id:
-        plan = Plan.query.get(auth_user.plans_id)
-        if plan:
-            result['plan'] = {
-                "id": plan.id,
-                "products": plan.products,
-                "title": plan.title,
-                "price": plan.price,
-                "discount": plan.discount
-            }
-        else:
-            result['plan'] = None
-    else:
-        result['plan'] = None
+              'company': auth_user.company,
+              'plan': None
+              }
+    plan = get_user_plan(auth_user)
+    if plan:
+        result['plan'] = {
+            "id": plan.id,
+            "products": plan.products,
+            "title": plan.title,
+            "price": plan.price,
+            "discount": plan.discount
+        }
     return result
 
 
