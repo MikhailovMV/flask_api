@@ -378,7 +378,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
         "SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
         "  false as is_new, pr.enabled as enabled"
         # ", 0 AS if_value "
-        ", CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE jr.if_sjr END as if_value"
+        ", CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE REPLACE(jr.if_sjr, ',', '.') END as if_value"
         " FROM merged_data AS md"
         " LEFT JOIN product_results AS pr ON md.id = pr.merged_data_id"
         " LEFT JOIN journals AS jr ON jr.title_lower = md.journal_lower"

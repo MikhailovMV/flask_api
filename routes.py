@@ -25,7 +25,7 @@ def confirm_email():
     user = User.query.filter_by(id=request_content['id']).first()
     if user:
         user.email_confirmed_at = datetime.datetime.now()
-        result = user.email_confirmed_at
+        result = True
         error = None
         db.session.merge(user)
         db.session.flush()
@@ -60,9 +60,9 @@ def signin():
     token = None
     request_content = request.get_json(silent=True)
     if 'email' in request_content and 'password' in request_content:
-        user = User.query.filter_by(email=request_content['email']).first()
+        user = User.query.filter_by(email=request_content['email'].lower()).first()
         if user:
-            user = User.query.filter_by(email=request_content['email'],
+            user = User.query.filter_by(email=request_content['email'].lower(),
                                         password=password_encode(request_content['password'])).first()
             if user:
                 if user.email_confirmed_at != None:
@@ -85,12 +85,12 @@ def registration():
     result = None
     request_content = request.get_json(silent=True)
     if 'company' in request_content and 'email' in request_content and 'password' in request_content:
-        user = User.query.filter_by(email=request_content['email']).first()
+        user = User.query.filter_by(email=request_content['email'].lower()).first()
         if user is None:
-            if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email']):
+            if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email'].lower()):
                 if len(request_content['password']) >= 6:
                     user = User(company=verify_on_valid(request_content['company']),
-                                email=verify_on_valid(request_content['email']),
+                                email=verify_on_valid(request_content['email'].lower()),
                                 password=password_encode(request_content['password']),
                                 notifications=1)
                     db.session.add(user)
@@ -104,8 +104,9 @@ def registration():
                     result = format_user_info(user)
                     error = None
 
-                    send_mail(user.email, "Registration confirm!",
-                              "<h1>Congratulations!</h1> For confirm registration at labratfinder.com please follow <a href ='http://layout.labratfinder.com/confirm/" + user.email + "/" + user.id + "'>link</a>")
+                    send_mail(user.email, 
+                              "Registration confirmation", 
+                              "Congratulations, you are now registered at Labratfinder.com. To confirm the registration please follow the link:  <a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/confirm/" + user.email + "/" + str(user.id) + "'>link</a>")
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
@@ -124,7 +125,7 @@ def resetpassword():
     result = None
     request_content = request.get_json(silent=True)
     if 'email' in request_content:
-        user = User.query.filter_by(email=request_content['email']).first()
+        user = User.query.filter_by(email=request_content['email'].lower()).first()
         if user:
             user.reset_hash = password_encode(user.password + str(user.id))
             db.session.merge(user)
