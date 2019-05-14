@@ -809,7 +809,11 @@ def product():
                 countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
                 result['end_users_countries'] = countries['items']
 
-                scientists_per_page = int(getattr(auth_user, 'items_per_page', {})
+                items_per_page = getattr(auth_user, 'items_per_page', {})
+                if isinstance(items_per_page, str):
+                    items_per_page = json.loads(items_per_page)
+
+                scientists_per_page = int(items_per_page
                                           .get('end_users_scientists',
                                                request.cookies.get('end_users_scientists_rows_per_page',
                                                                    request_content.get('items_per_page', {})
@@ -838,7 +842,7 @@ def product():
                     "page": 1
                 }}
 
-                organizations_per_page = int(getattr(auth_user, 'items_per_page', {})
+                organizations_per_page = int(items_per_page
                                              .get('end_users_organizations',
                                                   request.cookies.get('end_users_organizations_rows_per_page',
                                                                       request_content.get('items_per_page', {})
@@ -859,7 +863,7 @@ def product():
                     "page": 1
                 }}
 
-                references_per_page = int(getattr(auth_user, 'items_per_page', {})
+                references_per_page = int(items_per_page
                                           .get('references',
                                                request.cookies.get('references_rows_per_page',
                                                                    request_content.get('items_per_page', {})
