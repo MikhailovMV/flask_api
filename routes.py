@@ -391,10 +391,9 @@ def generate_mailing_list():
         if product:
             query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
                      " MAX(md.publish_date::DATE) as date, "
-                     " MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
-                     "  CASE WHEN length(mo.organization)::boolean THEN "
-                     "   concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
-                     "   ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
+                     " MIN(gr.formatted_address) as postal_address, "
+                     " MIN(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
+                     "   ELSE mo.organization END) as addressee,"
                      " MIN(mo.raw_text) as alternative_address"
                      " FROM (SELECT DISTINCT md.id, unnest(md.authors) as aid "
                      "        FROM merged_data AS md"
@@ -422,7 +421,7 @@ def generate_mailing_list():
             if request_content['fields']['citations']:
                 csv += "CITED;"
             if request_content['fields']['mailing_address']:
-                csv += '"MAILING ADDRESS";"ALTERNATIVE ADDRESS";'
+                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
             for val in data:
                 if request_content['fields']['date']:
@@ -435,10 +434,11 @@ def generate_mailing_list():
                 if request_content['fields']['citations']:
                     csv += str(val.cited_by) + ";"
                 if request_content['fields']['mailing_address']:
+                    csv += '"' + str(val.addressee) + '";'
+                if request_content['fields']['mailing_address']:
                     csv += '"' + str(val.postal_address) + '";'
                 if request_content['fields']['mailing_address']:
-                    csv += '"' + str(val.alternative_address if val.postal_address != val.alternative_address
-                                     else '') + '";'
+                    csv += '"' + str(val.alternative_address) + '";'
                 csv += "\r\n"
             result = csv
         else:
