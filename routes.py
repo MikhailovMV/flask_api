@@ -106,7 +106,7 @@ def registration():
 
                     send_mail(user.email, 
                               "Please confirm registration at Labratfinder.com", 
-                              "Congratulation, you are now registered at Labratfonder.com and ready to bring your marketing and sales to the new level! Please confirm your email by clicking the following " + "<a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/confirm/" + user.email + "/" + str(user.id) + "'>link</a>"
+                              "Congratulation, you are now registered at Labratfinder.com and ready to bring your marketing and sales to the new level! Please confirm your email by clicking the following " + "<a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/confirm/" + user.email + "/" + str(user.id) + "'>link</a>"
 
                               "<br/><br/>Should you have any questions, please contact us using the contact form on our website." 
 
