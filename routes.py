@@ -1184,12 +1184,13 @@ def widget():
         refs_sort = WidgetSortReferences(int(request_content['references']
                                              .get('sort', WidgetSortReferences.DATE)))
         refs_offset = int(request_content['references'].get('offset', 0))
-        refs_query = (db.session.query(MergedData, ProductResults)
+        refs_query = (db.session.query(MergedData, ProductResults, Journals)
                       .filter(MergedData.id == ProductResults.merged_data_id)
+                      .filter(MergedData.journal_lower == Journals.title_lower)
                       .filter(ProductResults.products_id == product.id)
                       .filter(ProductResults.enabled == True)
                       .with_entities(MergedData.id, MergedData.citations, MergedData.publish_date, MergedData.payed,
-                                     MergedData.title, MergedData.url, MergedData.journal, MergedData.journal,
+                                     MergedData.title, MergedData.url, MergedData.journal, MergedData.journal, Journals.if_sjr,
                                      func.count(MergedData.id).over().label('total')))
         if es_filter:
             refs_query = refs_query.filter(MergedData.id.in_(es_filter['ids']))
@@ -1212,6 +1213,7 @@ def widget():
                            'url': val.url,
                            'payed': val.payed,
                            'is_new': False,
+                           'if': val.if_sjr,
                            'images': [{
                                'id': img.id,
                                'thumbnail': img.thumbnail,
