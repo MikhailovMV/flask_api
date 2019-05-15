@@ -1174,33 +1174,48 @@ def organization_scientists_list():
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(sort.get('order', 2))]
     if auth_user:
-
-        data = scientists_function(verify_on_valid(request_content['product_id'], 1),
-                                   sort_field, sort_order,
-                                   request_content.get('items_per_page', 10),
-                                   request_content['page'],
-                                   filter={
-                                       'organization_id': verify_on_valid(request_content['organization_id'], 1)})
-        scientist_count = 0
-        if data:
-            scientist_count = data[0].full_count
-        result = {
-            "items": [{'id': val.id,
-                       'first_name': val.first_name,
-                       'last_name': val.last_name,
-                       'email': val.email,
-                       'is_new': val.is_new,
-                       'cited_by': val.cited_by,
-                       'postal_address': val.postal_address,
-                       'date': val.date,
-                       'organizations_ids': val.organizations_ids,
-                       'corr_author': val.corr_author,
-                       'co_author': val.co_author
-                       } for val in data],
-            "total": scientist_count,
-            "items_per_page": int(request_content.get('items_per_page', '10')),
-            "page": request_content['page'] + 1
-        }
+        if app.config['IS_CACHE_ENABLED']:
+            result = cache.get('organization_scientists_list:' +
+                               'product_id:' + str(request_content['product_id']) +
+                               'organization_id:' + str(request_content['organization_id']) +
+                               'request_content:' + json.dumps(request_content) +
+                               'user_id:' + str(auth_user.id)
+                               )
+            if result is None:
+            data = scientists_function(verify_on_valid(request_content['product_id'], 1),
+                                       sort_field, sort_order,
+                                       request_content.get('items_per_page', 10),
+                                       request_content['page'],
+                                       filter={
+                                           'organization_id': verify_on_valid(request_content['organization_id'], 1)})
+            scientist_count = 0
+            if data:
+                scientist_count = data[0].full_count
+            result = {
+                "items": [{'id': val.id,
+                           'first_name': val.first_name,
+                           'last_name': val.last_name,
+                           'email': val.email,
+                           'is_new': val.is_new,
+                           'cited_by': val.cited_by,
+                           'postal_address': val.postal_address,
+                           'date': val.date,
+                           'organizations_ids': val.organizations_ids,
+                           'corr_author': val.corr_author,
+                           'co_author': val.co_author
+                           } for val in data],
+                "total": scientist_count,
+                "items_per_page": int(request_content.get('items_per_page', '10')),
+                "page": request_content['page'] + 1
+            }
+            if app.config['IS_CACHE_ENABLED']:
+                cache.set('organization_scientists_list:' +
+                          'product_id:' + str(request_content['product_id']) +
+                          'organization_id:' + str(request_content['organization_id']) +
+                          'request_content:' + json.dumps(request_content) +
+                          'user_id:' + str(auth_user.id),
+                          result,
+                          timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
         error = None
     else:
         error = 111  # NO_AUTH
