@@ -17,6 +17,8 @@ from flask_basicauth import BasicAuth
 from flask_caching import Cache
 from flask_cors import CORS
 from flask_migrate import Migrate, upgrade
+from hashids import Hashids
+from redis import Redis
 from scrapyd_api import ScrapydAPI
 from sqlalchemy import case, func, event
 from sqlalchemy.engine import Engine
@@ -28,6 +30,11 @@ app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'
 CORS(app)
 basic_auth = BasicAuth(app)
 db.init_app(app)
+
+hashids = Hashids(app.config['HASHIDS_SALT'], min_length=5)
+redis_client = Redis(host=app.config['CACHE_CONFIG']['CACHE_REDIS_HOST'],
+                     port=app.config['CACHE_CONFIG']['CACHE_REDIS_PORT'],
+                     password=app.config['CACHE_CONFIG']['CACHE_REDIS_PASSWORD'])
 
 app.config['NEED_INIT'] = True
 if app.config['UWSGI_IMPORT']:
@@ -589,3 +596,45 @@ class StripeSubscriptionStatus(ExtendedEnum):
     PAST_DUE = 5, 'past_due'
     CANCELED = 6, 'canceled'
     UNPAID = 7, 'unpaid'
+
+
+def prepare_product_info(product, product_settings, counts):
+    return {"id": hashids.encode(product.id),
+            "enabled": product.enabled,
+            "title": product.title,
+            "aliases": product.aliases,
+            "links": product.links,
+            "scientists": {
+                "total": counts.scientists_count,
+                "new": 0
+            },
+            "organizations": {
+                "total": counts.organizations_count,
+                "new": 0
+            },
+            "references": {
+                "total": counts.references_count,
+                "new": 0
+            },
+            "content_settings": {
+                "end_users_enabled": product_settings.end_users_enabled,
+                "end_users_options": {
+                    "scientists": product_settings.end_users_scientists,
+                    "organizations": product_settings.end_users_organizations,
+                },
+                "references_enabled": product_settings.references_enabled,
+                "references_options": {
+                    "images": product_settings.references_images,
+                }
+            },
+            "status": {
+                "crawl_started_at": product.crawl_started_at,
+                "crawl_finished_at": product.crawl_finished_at,
+                "error": product.error
+            }
+            }
+
+
+def clear_cache(pattern):
+    redis_client.eval('''return redis.call('del', unpack(redis.call('keys', ARGV[1])))''', 0,
+                      '{}{}'.format(app.config['CACHE_CONFIG']['CACHE_KEY_PREFIX'], pattern))

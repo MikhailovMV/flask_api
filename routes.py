@@ -2,9 +2,9 @@ import json
 from datetime import datetime
 from itertools import groupby
 
+import sqlalchemy as sql
 import stripe
 from flask import render_template
-import sqlalchemy as sql
 
 from functions import *
 
@@ -183,6 +183,7 @@ def reset_password_by_hash(hash):
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
 
+
 @app.route('/restore_password_by_hash', methods=['POST'])
 @error_processing
 def restore_password_by_hash():
@@ -203,6 +204,7 @@ def restore_password_by_hash():
     else:
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
+
 
 @app.route('/add_product', methods=['POST'])
 @error_processing
@@ -235,35 +237,10 @@ def addproduct():
                         db.session.add(product_settings)
                         db.session.commit()
                         product = Product.query.get(product.id)
-                        result = {"id": product.id,
-                                  "enabled": product.enabled,
-                                  "title": product.title,
-                                  "aliases": product.aliases,
-                                  "links": product.links,
-                                  "scientists": {
-                                      "total": 0,
-                                      "new": 0
-                                  },
-                                  "organizations": {
-                                      "total": 0,
-                                      "new": 0
-                                  },
-                                  "references": {
-                                      "total": 0,
-                                      "new": 0
-                                  },
-                                  "content_setting": {
-                                      "end_users_enabled": product_settings.end_users_enabled,
-                                      "end_users_options": {
-                                          "scientists": product_settings.end_users_scientists,
-                                          "organizations": product_settings.end_users_organizations,
-                                      },
-                                      "references_enabled": product_settings.references_enabled,
-                                      "references_options": {
-                                          "images": product_settings.references_images,
-                                      }
-                                  }
-                                  }
+                        result = prepare_product_info(product, product_settings,
+                                                      ObjectView({'references_count': 0,
+                                                                  'scientists_count': 0,
+                                                                  'organizations_count': 0}))
                         schedule_crawler_job()
                         error = None
                     else:
@@ -287,10 +264,11 @@ def editproduct():
     auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    if 'id' in request_content and 'title' in request_content and 'links' in request_content and 'aliases' in request_content:
+    if 'id' in request_content and 'title' in request_content and 'links' in request_content \
+            and 'aliases' in request_content:
         if auth_user:
             if validate_aliases_array(request_content['aliases']):
-                product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id,
+                product = Product.query.filter_by(id=hashids.decode(request_content['id']), users_id=auth_user.id,
                                                   status=True).first()
                 if product:
                     product.title = verify_on_valid(request_content['title'])
@@ -303,35 +281,7 @@ def editproduct():
                     product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                        users_id=auth_user.id).first()
                     counts = get_entities_counts([product.id])
-                    result = {"id": product.id,
-                              "enabled": product.enabled,
-                              "title": product.title,
-                              "aliases": product.aliases,
-                              "links": product.links,
-                              "scientists": {
-                                  "total": counts[product.id].scientists_count,
-                                  "new": 0
-                              },
-                              "organizations": {
-                                  "total": counts[product.id].organizations_count,
-                                  "new": 0
-                              },
-                              "references": {
-                                  "total": counts[product.id].references_count,
-                                  "new": 0
-                              },
-                              "content_setting": {
-                                  "end_users_enabled": product_settings.end_users_enabled,
-                                  "end_users_options": {
-                                      "scientists": product_settings.end_users_scientists,
-                                      "organizations": product_settings.end_users_organizations,
-                                  },
-                                  "references_enabled": product_settings.references_enabled,
-                                  "references_options": {
-                                      "images": product_settings.references_images,
-                                  }
-                              }
-                              }
+                    result = prepare_product_info(product, product_settings, counts[product.id])
                     error = None
                 else:
                     error = 114  # NO_PRODUCT_IN_DATABASE
@@ -352,7 +302,7 @@ def deleteproduct():
     result = None
     request_content = request.get_json(silent=True)
     if 'id' in request_content:
-        product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
+        product = Product.query.filter_by(id=hashids.decode(request_content['id']), users_id=auth_user.id).first()
         if product:
             product.status = False
             db.session.merge(product)
@@ -400,10 +350,10 @@ def generate_mailing_list():
     error = None
     if auth_user:
         request_content = request.get_json(silent=True)
+        product_id = hashids.decode(request_content.get('product_id', ''))[0]
         mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
         csv = ""
-        product = Product.query.filter_by(id=request_content.get('product_id', None),
-                                          users_id=auth_user.id, status=True).first()
+        product = Product.query.filter_by(id=product_id, users_id=auth_user.id, status=True).first()
         if product:
             query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
                      " MAX(md.publish_date::DATE) as date, "
@@ -470,44 +420,29 @@ def content_settings():
     auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    PS = ProductsSetting.query.filter_by(products_id=int(request_content['product_id']),
-                                         users_id=auth_user.id).first()
-    if PS is None:
-        PS = ProductsSetting(products_id=int(request_content['product_id']),
-                             end_users_enabled=True,
-                             end_users_scientists=True,
-                             end_users_organizations=True,
-                             references_enabled=True,
-                             references_images=True,
-                             users_id=auth_user.id)
-        db.session.add(PS)
-        db.session.commit()
-    if PS:
-        if request_content['end_users_enabled'] == True:
-            PS.end_users_enabled = True
-        else:
-            PS.end_users_enabled = False
-        if request_content['end_users_options']['scientists'] == True:
-            PS.end_users_scientists = True
-        else:
-            PS.end_users_scientists = False
-        if request_content['end_users_options']['organizations'] == True:
-            PS.end_users_organizations = True
-        else:
-            PS.end_users_organizations = False
-        if request_content['references_enabled'] == True:
-            PS.references_enabled = True
-        else:
-            PS.references_enabled = False
-        if request_content['references_options']['images'] == True:
-            PS.references_images = True
-        else:
-            PS.references_images = False
-        db.session.merge(PS)
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
+    product_settings = ProductsSetting.query.filter_by(products_id=product_id, users_id=auth_user.id).first()
+    if product_settings is None:
+        product_settings = ProductsSetting(products_id=product_id,
+                                           end_users_enabled=True,
+                                           end_users_scientists=True,
+                                           end_users_organizations=True,
+                                           references_enabled=True,
+                                           references_images=True,
+                                           users_id=auth_user.id)
+        db.session.add(product_settings)
+    if product_settings:
+        product_settings.end_users_enabled = bool(request_content['end_users_enabled'])
+        product_settings.end_users_scientists = bool(request_content['end_users_options']['scientists'])
+        product_settings.end_users_organizations = bool(request_content['end_users_options']['organizations'])
+        product_settings.references_enabled = bool(request_content['references_enabled'])
+        product_settings.references_images = bool(request_content['references_options']['images'])
+        db.session.merge(product_settings)
         db.session.flush()
         db.session.commit()
         result = True
         error = None
+        clear_cache('product_end_point:product_id:{}*'.format(str(product_id)))
     else:
         error = 117  # NO_PRODUCT_SETTINGS_IN_DATABASE
     return result_response(result, error)
@@ -632,43 +567,28 @@ def save_widget_design():
 def apply_to_all_widget_design():
     auth_user = get_auth_user()
     result = None
+    error = None
     request_content = request.get_json(silent=True)
     if auth_user:
         PS_array = ProductsSetting.query.filter_by(users_id=auth_user.id)
         for val in PS_array:
-            if request_content['content']['end_users_enabled'] == True:
-                val.end_users_enabled = True
-            else:
-                val.end_users_enabled = False
-            if request_content['content']['end_users_options']['scientists'] == True:
-                val.end_users_scientists = True
-            else:
-                val.end_users_scientists = False
-            if request_content['content']['end_users_options']['organizations'] == True:
-                val.end_users_organizations = True
-            else:
-                val.end_users_organizations = False
-            if request_content['content']['references_enabled'] == True:
-                val.references_enabled = True
-            else:
-                val.references_enabled = False
-            if request_content['content']['references_options']['images'] == True:
-                val.references_images = True
-            else:
-                val.references_images = False
-            db.session.commit()
+            val.end_users_enabled = bool(request_content['content']['end_users_enabled'])
+            val.end_users_scientists = bool(request_content['content']['end_users_options']['scientists'])
+            val.end_users_organizations = bool(request_content['content']['end_users_options']['organizations'])
+            val.references_enabled = bool(request_content['content']['references_enabled'])
+            val.references_images = bool(request_content['content']['references_options']['images'])
         wd = WidgetDesign.query.filter_by(users_id=auth_user.id).first()
         if wd:
             wd.color = request_content['color']
             wd.headline = request_content['headline']
             wd.text = request_content['text']
             wd.content_settings = request_content['content']
-            db.session.commit()
             result = wd.toDict()
             del result['users_id']
             result['content'] = result['content_settings']
             del result['content_settings']
             error = None
+        db.session.commit()
     else:
         error = 111  # NO_AUTH
     return result_response(result, error)
@@ -711,52 +631,14 @@ def products_list():
                                                        users_id=auth_user.id)
                     db.session.add(product_settings)
                     db.session.commit()
+                products.append(prepare_product_info(product, product_settings, counts[product.id]))
 
-                products.append({'id': product.id,
-                                 'enabled': product.enabled,
-                                 'title': product.title,
-                                 'aliases': product.aliases,
-                                 'links': product.links,
-                                 "scientists": {
-                                     "total": counts[product.id].scientists_count,
-                                     "new": 0
-                                 },
-                                 "organizations": {
-                                     "total": counts[product.id].organizations_count,
-                                     "new": 0
-                                 },
-                                 "references": {
-                                     "total": counts[product.id].references_count,
-                                     "new": 0
-                                 },
-                                 "content_setting": {
-                                     "end_users_enabled": product_settings.end_users_enabled,
-                                     "end_users_options": {
-                                         "scientists": product_settings.end_users_scientists,
-                                         "organizations": product_settings.end_users_organizations,
-                                     },
-                                     "references_enabled": product_settings.references_enabled,
-                                     "references_options": {
-                                         "images": product_settings.references_images,
-                                     }
-                                 },
-                                 "status": {
-                                     "crawl_started_at": product.crawl_started_at,
-                                     "crawl_finished_at": product.crawl_finished_at,
-                                     "error": product.error
-                                 }
-                                 })
-            if request_content['sort']['field'] == 'title':
-                products = sorted(products, key=lambda k: k['title'],
-                                  reverse=sort_order[request_content['sort']['order']])
-            if request_content['sort']['field'] == 'enabled':
-                products = sorted(products, key=lambda k: k["enabled"],
-                                  reverse=sort_order[request_content['sort']['order']])
-            if request_content['sort']['field'] == 'scientists.total':
-                products = sorted(products, key=lambda k: k["scientists"]["total"],
-                                  reverse=sort_order[request_content['sort']['order']])
-            if request_content['sort']['field'] == 'references.total':
-                products = sorted(products, key=lambda k: k["references"]["total"],
+            sort_fns = {'title': lambda k: k['title'],
+                        'enabled': lambda k: k["enabled"],
+                        'scientists.total': lambda k: k["scientists"]["total"],
+                        'references.total': lambda k: k["references"]["total"]}
+            if request_content['sort']['field'] in sort_fns.keys():
+                products = sorted(products, key=sort_fns.get(request_content['sort']['field']),
                                   reverse=sort_order[request_content['sort']['order']])
         result = products
         error = None
@@ -771,13 +653,10 @@ def switch_product():
     auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
-    product = Product.query.filter_by(users_id=auth_user.id,
-                                      id=int(verify_on_valid(request_content['product_id'], ))).first()
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
+    product = Product.query.filter_by(users_id=auth_user.id, id=product_id).first()
     if product:
-        if product.enabled == True:
-            product.enabled = False
-        else:
-            product.enabled = True
+        product.enabled = not product.enabled
         db.session.merge(product)
         db.session.flush()
         db.session.commit()
@@ -797,7 +676,8 @@ def product():
     request_content['page'] = 0
     request_content['query'] = request_content.get('query', '').lower()
     if auth_user:
-        product = Product.query.filter_by(id=request_content['id'], users_id=auth_user.id).first()
+        product_id = hashids.decode(request_content['id'])[0]
+        product = Product.query.filter_by(id=product_id, users_id=auth_user.id).first()
         if product:
             if app.config['IS_CACHE_ENABLED']:
                 result = cache.get('product_end_point:' +
@@ -905,40 +785,10 @@ def product():
                     "page": 1
                 }}
 
-                result['product'] = {'id': product.id,
-                                     'enabled': product.enabled,
-                                     'title': product.title,
-                                     'aliases': product.aliases,
-                                     'links': product.links,
-                                     "scientists": {
-                                         "total": scientist_count,
-                                         "new": 0
-                                     },
-                                     "organizations": {
-                                         "total": organizations_count,
-                                         "new": 0
-                                     },
-                                     "references": {
-                                         "total": references_count,
-                                         "new": 0
-                                     },
-                                     "content_settings": {
-                                         "end_users_enabled": product_settings.end_users_enabled,
-                                         "end_users_options": {
-                                             "scientists": product_settings.end_users_scientists,
-                                             "organizations": product_settings.end_users_organizations,
-                                         },
-                                         "references_enabled": product_settings.references_enabled,
-                                         "references_options": {
-                                             "images": product_settings.references_images
-                                         }
-                                     },
-                                     "status": {
-                                         "crawl_started_at": product.crawl_started_at,
-                                         "crawl_finished_at": product.crawl_finished_at,
-                                         "error": product.error
-                                     }
-                                     }
+                result['product'] = prepare_product_info(product, product_settings, ObjectView({
+                    'references_count': references_count,
+                    'scientists_count': scientist_count,
+                    'organizations_count': organizations_count}))
                 cache.set('product_end_point:' +
                           'product_id:' + str(product.id) +
                           'request_content:' + json.dumps(request_content) +
@@ -978,6 +828,7 @@ def product_end_users_scientists_list():
 
     request_content['page'] = int(request_content.get('page', 1)) - 1
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
 
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     if "sort" in request_content:
@@ -1001,15 +852,14 @@ def product_end_users_scientists_list():
     if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_end_users_scientists_list:' +
-                               'product_id:' + str(request_content['product_id']) +
+                               'product_id:' + str(product_id) +
                                'request_content:' + json.dumps(request_content) +
                                'user_id:' + str(auth_user.id)
                                )
 
         if result is None:
-            scientists_data = scientists_function(request_content['product_id'], sort_field, sort_order,
-                                                  request_content['items_per_page'], request_content['page'],
-                                                  request_content['query'], filter)
+            scientists_data = scientists_function(product_id, sort_field, sort_order, request_content['items_per_page'],
+                                                  request_content['page'], request_content['query'], filter)
             scientist_count = 0
             if scientists_data:
                 scientist_count = scientists_data[0].full_count
@@ -1033,7 +883,7 @@ def product_end_users_scientists_list():
             }
         if app.config['IS_CACHE_ENABLED']:
             cache.set('product_end_users_scientists_list:' +
-                      'product_id:' + str(request_content['product_id']) +
+                      'product_id:' + str(product_id) +
                       'request_content:' + json.dumps(request_content) +
                       'user_id:' + str(auth_user.id),
                       result,
@@ -1057,17 +907,18 @@ def product_end_users_organizations_list():
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
     query = request_content.get('query', '')
     filter_string = request_content.get("filter", None)
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
+
     if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_end_users_organizations_list:' +
-                               'product_id:' + str(request_content['product_id']) +
+                               'product_id:' + str(product_id) +
                                'request_content:' + json.dumps(request_content) +
                                'user_id:' + str(auth_user.id)
                                )
         if result is None:
-            data = organizations_function(request_content['product_id'], sort_field, sort_order,
-                                          request_content['items_per_page'], request_content['page'], query,
-                                          filter_string)
+            data = organizations_function(product_id, sort_field, sort_order, request_content['items_per_page'],
+                                          request_content['page'], query, filter_string)
 
             organizations_count = 0
             if data:
@@ -1088,7 +939,7 @@ def product_end_users_organizations_list():
             }
             if app.config['IS_CACHE_ENABLED']:
                 cache.set('product_end_users_organizations_list:' +
-                          'product_id:' + str(request_content['product_id']) +
+                          'product_id:' + str(product_id) +
                           'request_content:' + json.dumps(request_content) +
                           'user_id:' + str(auth_user.id),
                           result,
@@ -1112,19 +963,19 @@ def product_references_list():
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(request_content["sort"]["order"])]
     request_content['items_per_page'] = request_content.get('items_per_page', 10)
-
     request_content['query'] = request_content.get('query', "").lower()
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
+
     if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_references_list:' +
-                               'product_id:' + str(request_content['product_id']) +
+                               'product_id:' + str(product_id) +
                                'request_content:' + json.dumps(request_content) +
                                'user_id:' + str(auth_user.id)
                                )
         if result is None:
 
-            references_data = references_function(verify_on_valid(request_content['product_id'], 1), sort_field,
-                                                  sort_order, request_content['items_per_page'],
+            references_data = references_function(product_id, sort_field, sort_order, request_content['items_per_page'],
                                                   request_content['page'], request_content['query'])
             references_count = 0
             if references_data:
@@ -1151,7 +1002,7 @@ def product_references_list():
             }
             if app.config['IS_CACHE_ENABLED']:
                 cache.set('product_references_list:' +
-                          'product_id:' + str(request_content['product_id']) +
+                          'product_id:' + str(product_id) +
                           'request_content:' + json.dumps(request_content) +
                           'user_id:' + str(auth_user.id),
                           result,
@@ -1173,14 +1024,12 @@ def organization_scientists_list():
     sort_field = sort.get('field', 'cited_by')
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(sort.get('order', 2))]
-    if auth_user:
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
 
-        data = scientists_function(verify_on_valid(request_content['product_id'], 1),
-                                   sort_field, sort_order,
-                                   request_content.get('items_per_page', 10),
+    if auth_user:
+        data = scientists_function(product_id, sort_field, sort_order, request_content.get('items_per_page', 10),
                                    request_content['page'],
-                                   filter={
-                                       'organization_id': verify_on_valid(request_content['organization_id'], 1)})
+                                   filter={'organization_id': verify_on_valid(request_content['organization_id'], 1)})
         scientist_count = 0
         if data:
             scientist_count = data[0].full_count
@@ -1213,10 +1062,11 @@ def switch_product_reference():
     auth_user = get_auth_user()
     result = None
     request_content = request.get_json(silent=True)
+    product_id = hashids.decode(request_content.get('product_id', ''))[0]
+
     if auth_user:
-        product_res = ProductResults.query.filter_by(products_id=verify_on_valid(request_content['product_id'], 1),
-                                                     merged_data_id=verify_on_valid(request_content['reference_id'],
-                                                                                    1)).first()
+        product_res = ProductResults.query.filter_by(products_id=product_id,
+                                                     merged_data_id=request_content['reference_id']).first()
         if product_res:
             if product_res.enabled == True:
                 product_res.enabled = False

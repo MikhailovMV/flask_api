@@ -29,7 +29,7 @@ class Config(object):
         "104": "User not found",
         "105": "Please confirm email before signing in",
         "106": "No company/email/password in request",
-        "107": "Email is not vilid",
+        "107": "Email is not valid",
         "108": "No email in request",
         "109": "No letters allowed, number only",
         "110": "No title/link/alias in request",
@@ -98,7 +98,7 @@ class Config(object):
     }
     BASIC_AUTH_USERNAME = 'api'
     BASIC_AUTH_PASSWORD = 'secret'
-
+    HASHIDS_SALT = os.environ.get('HASHIDS_SALT', 'qfg8Aw)1')
 
 
 class ProductionConfig(Config):
