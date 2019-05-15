@@ -1124,7 +1124,7 @@ def widget():
     if not target or len(target) == 3:
         request_content = {
             'references': {
-                'sort': int(WidgetSortReferences(1)),
+                'sort': int(WidgetSortReferences(2)),
                 'offset': 0
             },
             'end_users_scientist': {
