@@ -609,21 +609,21 @@ def products_list():
         request_content['items_per_page'] = 100
         request_content['page'] = 0
         request_content['query'] = (request_content.get('query', '') or '').lower()
-        query = "SELECT * FROM " + Product.__tablename__ + "  WHERE  LOWER(title) LIKE '%%" + str(
-            request_content['query']) + "%%' AND users_id = " + str(
-            auth_user.id) + " AND status = True  " + " LIMIT " + str(
-            str(verify_on_valid(request_content['items_per_page'], 1))) + " OFFSET " + str(
-            int(verify_on_valid(request_content['page'], 1)) * int(request_content['items_per_page']))
-        data = db.engine.execute(query).fetchall()
+        products_data = (db.session.query(Product)
+                         .filter(Product.users_id == auth_user.id)
+                         .filter(sql.func.lower(Product.title).like("%{}%".format(request_content['query'])))
+                         .limit(request_content['items_per_page'])
+                         .offset(int(request_content['page']) * int(request_content['items_per_page']))
+                         .all())
         products = []
-        if len(data) > 0:
-            counts = get_entities_counts([p.id for p in data])
+        if len(products_data) > 0:
+            counts = get_entities_counts([p.id for p in products_data])
 
             products_settings = {ps.products_id: ps
                                  for ps in (db.session.query(ProductsSetting)
-                                            .filter(ProductsSetting.products_id.in_([p.id for p in data]),
+                                            .filter(ProductsSetting.products_id.in_([p.id for p in products_data]),
                                                     ProductsSetting.users_id == auth_user.id).all())}
-            for product in data:
+            for product in products_data:
                 product_settings = products_settings.get(product.id, None)
                 if product_settings is None:
                     product_settings = ProductsSetting(products_id=product.id,
