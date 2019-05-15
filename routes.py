@@ -105,8 +105,16 @@ def registration():
                     error = None
 
                     send_mail(user.email, 
-                              "Registration confirmation", 
-                              "Congratulations, you are now registered at Labratfinder.com. To confirm the registration please follow the link:  <a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/confirm/" + user.email + "/" + str(user.id) + "'>link</a>")
+                              "Please confirm registration at Labratfinder.com", 
+                              "Congratulation, you are now registered at Labratfonder.com and ready to bring your marketing and sales to the new level! Please confirm your email by clicking the following " + "<a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/confirm/" + user.email + "/" + str(user.id) + "'>link</a>"
+
+                              "<br/><br/>Should you have any questions, please contact us using the contact form on our website." 
+
+                              "<br/><br/>Regards, "
+                              "<br/>Prof. Miodrag “Mickey” Micic"
+                              "<br/>President of Labratfinder, LLC "
+                              "<br/>https://labratfinder.com "
+                              )
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
@@ -134,8 +142,15 @@ def resetpassword():
             result = True
             if (app.config['IS_SEND_EMAILS']):
                 send_mail(user.email, "Reset Password!",
-                          "Oops!\r\nFor set password please follow " + app.config['HTTP_PROTOCOL'] + "://" +
-                          app.config['DOMAIN'] + "/auth/restore_by/" + user.reset_hash + "")
+                          "Hello, someone (maybe you) requested password reset for your Labratfinder.com account, to reset the passwords please follow the " + "<a href ='" + app.config['HTTP_PROTOCOL'] + "://" + app.config['DOMAIN'] + "/auth/restore_by/" + user.reset_hash +  "'>link</a> "
+
+                          "<br/><br/>If you haven’t requested password reset, please ignore this email. "
+
+                          "<br/><br/>Should you have any questions, please contact us using the contact form on our website. "
+
+                          "<br/><br/>Regards, "
+                          "<br/>Labratfinder, LLC team "
+                           )
 
             error = None
         else:
