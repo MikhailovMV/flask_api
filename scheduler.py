@@ -20,7 +20,15 @@ def send_mail_after_adding_product():
             db.session.flush()
             db.session.commit()
             user = User.query.get(product.users_id)
-            send_mail(user.email, "Labratfinder: add product.", 'Product "' + product.title + '" is added!')
+            send_mail(user.email, "New product " + product.title + " successfully added", 
+                "Hello,  new product  " + product.title + " successfully added to your dashboard. You can now start generating mailing lists and integrating your website widget. "
+
+                "<br/><br/>Should you have any questions, please contact us using the contact form on our website. "
+
+                "<br/><br/>Regards, "
+                "<br/>Labratfinder, LLC team "
+                "<br/>https://labratfinder.com "
+                )
 
 
 def test_job():
