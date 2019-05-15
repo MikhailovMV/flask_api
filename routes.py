@@ -1213,7 +1213,7 @@ def widget():
                            'url': val.url,
                            'payed': val.payed,
                            'is_new': False,
-                           'if': val.if_sjr,
+                           'if': val.if_sjr.replace(',', '.'),
                            'images': [{
                                'id': img.id,
                                'thumbnail': img.thumbnail,
