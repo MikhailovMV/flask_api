@@ -82,9 +82,9 @@ def parseint(string):
 
 def send_mail(dest_email, subject, email_text):
     return requests.post('https://api.elasticemail.com/v2/email/send',
-                         data={'apikey': app.config['ELASTIC_EMAIL_API_KEY'],
+                         data={'apikey': app.config['ELASTIC_EMAIL']['API_KEY'],
                                'subject': subject,
-                               'from': 'no-reply@labratfinder.com',
+                               'from': app.config['ELASTIC_EMAIL']['MAIL_FROM'],
                                'fromName': 'Labratfinder',
                                'to': dest_email,
                                'bodyHtml': email_text,

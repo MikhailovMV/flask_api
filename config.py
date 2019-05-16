@@ -89,7 +89,10 @@ class Config(object):
         'PROJECT': os.environ.get('SCRAPYD_PROJECT', 'labratfinder'),
         'SPIDER': os.environ.get('SCRAPYD_SPIDER', 'CommonSpider')
     }
-    ELASTIC_EMAIL_API_KEY = os.environ.get('ELASTIC_EMAIL_API_KEY', '42e93ee6-0287-4f6d-b312-1c70e90c7cf3')
+    ELASTIC_EMAIL = {
+        'API_KEY': os.environ.get('ELASTIC_EMAIL_API_KEY', '4e33dbb2-8479-46c6-9dff-d8c5c769d536'),
+        'MAIL_FROM': os.environ.get('ELASTIC_EMAIL_MAIL_FROM', 'no-reply@labratfinder.com'),
+    }
     UWSGI_IMPORT = False
     STRIPE = {
         'API_KEY': os.environ.get('STRIPE_API_KEY', 'pk_test_VH7bpiMlBd9pW1gcTfQqdUdq00XJyFPEn0'),
