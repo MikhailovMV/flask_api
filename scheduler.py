@@ -49,7 +49,7 @@ def schedule_email_finder_job():
         app.logger.info('schedule emailfinder job result %s', emailfinder_schedule_res)
 
 
-if app.config['NEED_INIT']:
+if app.config['NEED_INIT'] and app.config['SCHEDULE_JOBS']:
     scheduler = APScheduler()
     scheduler.init_app(app)
     scheduler.start()

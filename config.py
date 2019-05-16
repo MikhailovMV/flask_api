@@ -102,6 +102,7 @@ class Config(object):
     BASIC_AUTH_USERNAME = 'api'
     BASIC_AUTH_PASSWORD = 'secret'
     HASHIDS_SALT = os.environ.get('HASHIDS_SALT', 'qfg8Aw)1')
+    SCHEDULE_JOBS = True
 
 
 class ProductionConfig(Config):
@@ -128,6 +129,7 @@ class DevelopmentConfig(Config):
     }
     UWSGI_IMPORT = False
     FLASK_DEBUG = True
+    SCHEDULE_JOBS = False
 
 
 class TestingConfig(Config):
