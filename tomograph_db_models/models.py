@@ -610,6 +610,7 @@ class Product(db.Model, DictableModel):
     estimated_references_count = db.Column(db.Integer, nullable=True)
     error = db.Column(db.Text, nullable=True)
     is_send_email = db.Column(db.Boolean, nullable=False, server_default='false')
+    last_year_parsed = db.Column(db.Integer, nullable=False, server_default='2013')
     last_page_parsed = db.Column(db.Integer, nullable=False, server_default='0')
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
