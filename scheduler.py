@@ -27,7 +27,7 @@ def send_mail_after_adding_product():
                        "Should you have any questions, please contact us using the contact form on our website."
                        "<br/><br/>Regards, "
                        "<br/>Labratfinder, LLC team "
-                       "<br/>https://labratfinder.com ").format(product_title=product.title))
+                       "<br/>https://labratfinder.com ").format(product_title=product.title), False)
 
 
 def test_job():

@@ -80,16 +80,19 @@ def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
 
 
-def send_mail(dest_email, subject, email_text):
-    return requests.post('https://api.elasticemail.com/v2/email/send',
-                         data={'apikey': app.config['ELASTIC_EMAIL']['API_KEY'],
-                               'subject': subject,
-                               'from': app.config['ELASTIC_EMAIL']['MAIL_FROM'],
-                               'fromName': 'Labratfinder',
-                               'to': dest_email,
-                               'bodyHtml': email_text,
-                               'isTransactional': False},
-                         verify=False)
+def send_mail(dest_email, subject, email_text, is_transactional=True):
+    if app.config['IS_SEND_EMAILS']:
+        with app.app_context():
+            resp = requests.post('https://api.elasticemail.com/v2/email/send',
+                                 data={'apikey': app.config['ELASTIC_EMAIL']['API_KEY'],
+                                       'subject': subject,
+                                       'from': app.config['ELASTIC_EMAIL']['MAIL_FROM'],
+                                       'fromName': 'Labratfinder',
+                                       'to': dest_email,
+                                       'bodyHtml': email_text,
+                                       'isTransactional': is_transactional},
+                                 verify=False)
+            app.logger.info('send_mail to {} resp:\n{}'.format(dest_email, resp))
 
 
 def password_encode(password):

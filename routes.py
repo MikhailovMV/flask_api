@@ -147,14 +147,13 @@ def resetpassword():
                 HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
                 DOMAIN=app.config['DOMAIN'],
                 reset_hash=user.reset_hash)
-            if (app.config['IS_SEND_EMAILS']):
-                send_mail(user.email, "Reset Password!",
-                          ("Hello, someone (maybe you) requested password reset for your Labratfinder.com account, to "
-                           "reset the passwords please follow the <a href='{reset_url}'>link</a><br/><br/>"
-                           "If you haven’t requested password reset, please ignore this email.<br/><br/>"
-                           "Should you have any questions, please contact us using the contact form on our website. "
-                           "<br/><br/>Regards, "
-                           "<br/>Labratfinder, LLC team ").format(reset_url=reset_url))
+            send_mail(user.email, "Reset Password!",
+                      ("Hello, someone (maybe you) requested password reset for your Labratfinder.com account, to "
+                       "reset the passwords please follow the <a href='{reset_url}'>link</a><br/><br/>"
+                       "If you haven’t requested password reset, please ignore this email.<br/><br/>"
+                       "Should you have any questions, please contact us using the contact form on our website. "
+                       "<br/><br/>Regards, "
+                       "<br/>Labratfinder, LLC team ").format(reset_url=reset_url))
 
             error = None
         else:
@@ -1322,7 +1321,8 @@ def logout():
 @app.route('/contact_us', methods=['POST'])
 @error_processing
 def contact_us():
-    send_mail('an@labratfinder.com', 'New message from labratfinder.com', json.dumps(request.get_json(silent=True)))
+    send_mail('an@labratfinder.com', 'New message from labratfinder.com', json.dumps(request.get_json(silent=True)),
+              is_transactional=False)
 
 
 @app.route('/subscribe', methods=['POST'])
