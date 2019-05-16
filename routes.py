@@ -1117,6 +1117,11 @@ def widget():
     product = db.session.query(Product).filter(Product.links.any(request_content['url'].strip('/'))).first()
     if not product:
         raise Exception('401', "PRODUCT_NOT_FOUND")
+    if not request_content.get('user_id'):
+        raise Exception('504', "NO_USER_ID")
+    if not request_content['user_id'] == product.users_id:
+        raise Exception('504', "NO_USER_ID")
+        
     filter_query = request_content.get('query', None)
     es_filter = es_query_filter(filter_query, product.id) if filter_query else None
 

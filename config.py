@@ -16,6 +16,7 @@ class Config(object):
     PASSWORD_EMAIL_FROM = os.environ.get('APP_PASSWORD_EMAIL_FROM')
     SMTP_SERVER = os.environ.get('APP_SMTP_SERVER')
     IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS', True)
+    EMAIL_SUB_TEXT = "<br/><br/><br/><center>LabratFinder, LLC. 29092 Boquet Canyon Rd. Silverado, CA 92676</center>"
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"
     DOMAIN = os.environ.get('APP_DOMAIN', 'labratfinder.com')
@@ -53,6 +54,7 @@ class Config(object):
         "501": "No stripe token",
         "502": "No plan ID",
         "503": "Bad plan ID",
+        "504": "No user ID"
 
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"
