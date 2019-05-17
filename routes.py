@@ -280,7 +280,7 @@ def editproduct():
                     db.session.merge(product)
                     db.session.flush()
                     db.session.commit()
-                    product = Product.query.get(int(hashids.decode(request_content['id'])))
+                    product = Product.query.get(hashids.decode(request_content['id']))
                     product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                        users_id=auth_user.id).first()
                     counts = get_entities_counts([product.id])
