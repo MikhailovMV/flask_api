@@ -326,7 +326,7 @@ def plans():
     auth_user = get_auth_user()
     if auth_user:
         plans = db.session.query(Plan).filter(Plan.active == True,
-                                              Plan.is_dev == app.config['DEVELOPMENT']).all()
+                                              Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE'])).all()
         plans_array = []
         for plan in plans:
             plans_array.append({
