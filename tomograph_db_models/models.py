@@ -608,6 +608,7 @@ class Product(db.Model, DictableModel):
     crawl_finished_at = db.Column(db.DateTime, nullable=True, index=True)
     status = db.Column(db.Boolean, nullable=False, index=True)
     estimated_references_count = db.Column(db.Integer, nullable=True)
+    counts_by_years = db.Column(db.JSON, nullable=True)
     error = db.Column(db.Text, nullable=True)
     is_send_email = db.Column(db.Boolean, nullable=False, server_default='false')
     last_year_parsed = db.Column(db.Integer, nullable=False, server_default='2013')
