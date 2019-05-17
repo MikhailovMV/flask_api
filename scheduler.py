@@ -2,7 +2,7 @@ import datetime
 
 from flask_apscheduler import APScheduler
 
-from functions import app, db, send_mail
+from functions import app, db, send_mail, schedule_crawler_job
 from tomograph_db_models.models import Product, User
 from scrapyd_api import ScrapydAPI
 
@@ -56,3 +56,4 @@ if app.config['NEED_INIT'] and app.config['SCHEDULE_JOBS']:
 
     scheduler.add_job(id='send_mail', func=send_mail_after_adding_product, trigger='interval', minutes=5)
     scheduler.add_job(id='schedule_email_finder', func=schedule_email_finder_job, trigger='interval', hours=6)
+    scheduler.add_job(id='schedule_crawler_job', func=schedule_crawler_job, trigger='interval', hours=1)
