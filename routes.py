@@ -271,7 +271,8 @@ def editproduct():
             and 'aliases' in request_content:
         if auth_user:
             if validate_aliases_array(request_content['aliases']):
-                product = Product.query.filter_by(id=hashids.decode(request_content['id']), users_id=auth_user.id,
+                product_id = hashids.decode(request_content['id'])[0]
+                product = Product.query.filter_by(id=product_id, users_id=auth_user.id,
                                                   status=True).first()
                 if product:
                     product.title = verify_on_valid(request_content['title'])
@@ -280,7 +281,7 @@ def editproduct():
                     db.session.merge(product)
                     db.session.flush()
                     db.session.commit()
-                    product = Product.query.get(hashids.decode(request_content['id']))
+                    product = Product.query.get(product_id)
                     product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                        users_id=auth_user.id).first()
                     counts = get_entities_counts([product.id])
@@ -305,7 +306,8 @@ def deleteproduct():
     result = None
     request_content = request.get_json(silent=True)
     if 'id' in request_content:
-        product = Product.query.filter_by(id=hashids.decode(request_content['id']), users_id=auth_user.id).first()
+        product_id = hashids.decode(request_content['id'])[0]
+        product = Product.query.filter_by(id=product_id, users_id=auth_user.id).first()
         if product:
             product.status = False
             db.session.merge(product)
@@ -610,6 +612,7 @@ def products_list():
         request_content['query'] = (request_content.get('query', '') or '').lower()
         products_data = (db.session.query(Product)
                          .filter(Product.users_id == auth_user.id)
+                         .filter(Product.status == True)
                          .filter(sql.func.lower(Product.title).like("%{}%".format(request_content['query'])))
                          .limit(request_content['items_per_page'])
                          .offset(int(request_content['page']) * int(request_content['items_per_page']))
