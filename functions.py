@@ -89,7 +89,7 @@ def send_mail(dest_email, subject, email_text, is_transactional=True):
                                        'from': app.config['ELASTIC_EMAIL']['MAIL_FROM'],
                                        'fromName': 'Labratfinder',
                                        'to': dest_email,
-                                       'bodyHtml': email_text + app.config['EMAIL_SUB_TEXT'],
+                                       'bodyHtml':app.config['EMAIL_HEAD'] + email_text + app.config['EMAIL_SUB_TEXT'],
                                        'isTransactional': is_transactional},
                                  verify=False)
             app.logger.info('send_mail to {} resp:\n{}'.format(dest_email, resp))
