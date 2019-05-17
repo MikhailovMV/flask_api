@@ -16,7 +16,7 @@ class Config(object):
     PASSWORD_EMAIL_FROM = os.environ.get('APP_PASSWORD_EMAIL_FROM')
     SMTP_SERVER = os.environ.get('APP_SMTP_SERVER')
     IS_SEND_EMAILS = os.environ.get('APP_IS_SEND_EMAILS', True)
-    EMAIL_HEAD = "<div style='background-color:#282426; color: #ffffff; padding: 20px;'><center><img src='https://labratfinder.com/_nuxt/img/7437cab.svg'/></center><br/>"
+    EMAIL_HEAD = "<div style='background-image: url(https://labratfinder.com/image/bg-menu.svg); height: 121px;'><center><img src='https://labratfinder.com/_nuxt/img/7437cab.svg'/></center></div><br/><div>"
     EMAIL_SUB_TEXT = "<br/><br/><br/><center>LabratFinder, LLC. 29092 Boquet Canyon Rd. Silverado, CA 92676</center></div>"
     IS_ENABLE_ERROR_DESCRIPTION = True
     HTTP_PROTOCOL = "http"
