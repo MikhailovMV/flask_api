@@ -612,7 +612,7 @@ def products_list():
         request_content['query'] = (request_content.get('query', '') or '').lower()
         products_data = (db.session.query(Product)
                          .filter(Product.users_id == auth_user.id)
-                         .filter(Product.deleted == True)
+                         .filter(Product.deleted == False)
                          .filter(sql.func.lower(Product.title).like("%{}%".format(request_content['query'])))
                          .limit(request_content['items_per_page'])
                          .offset(int(request_content['page']) * int(request_content['items_per_page']))
