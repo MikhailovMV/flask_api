@@ -707,94 +707,101 @@ def product():
 
                 result = {}
 
-                countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
-                result['end_users_countries'] = countries['items']
+                counts = ObjectView({
+                    'references_count': 0,
+                    'scientists_count': 0,
+                    'organizations_count': 0})
 
-                items_per_page = getattr(auth_user, 'items_per_page', {})
-                if isinstance(items_per_page, str):
-                    items_per_page = json.loads(items_per_page)
+                if not product.error and product.crawl_finished_at:
+                    countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
+                    result['end_users_countries'] = countries['items']
 
-                scientists_per_page = int(items_per_page
-                                          .get('end_users_scientists',
-                                               request.cookies.get('end_users_scientists_rows_per_page',
-                                                                   request_content.get('items_per_page', {})
-                                                                   .get('scientists', 10))))
-                scientists_data = scientists_function(product.id, "cited_by", "DESC",
-                                                      scientists_per_page,
-                                                      request_content['page'], request_content['query'])
-                scientist_count = 0
-                if scientists_data:
-                    scientist_count = scientists_data[0].full_count
-                result['end_users_scientists'] = {"result": {
-                    "items": [{'id': val.id,
-                               'first_name': val.first_name,
-                               'last_name': val.last_name,
-                               'email': val.email,
-                               'is_new': val.is_new,
-                               'cited_by': val.cited_by,
-                               'postal_address': val.postal_address,
-                               'date': val.date,
-                               'organization_ids': val.organizations_ids,
-                               'corr_author': val.corr_author,
-                               'co_author': val.co_author
-                               } for val in scientists_data],
-                    "total": scientist_count,
-                    "items_per_page": scientists_per_page,
-                    "page": 1
-                }}
+                    items_per_page = getattr(auth_user, 'items_per_page', {})
+                    if isinstance(items_per_page, str):
+                        items_per_page = json.loads(items_per_page)
 
-                organizations_per_page = int(items_per_page
-                                             .get('end_users_organizations',
-                                                  request.cookies.get('end_users_organizations_rows_per_page',
-                                                                      request_content.get('items_per_page', {})
-                                                                      .get('organizations', 10))))
-                organizations_data = organizations_function(product.id, "scientists_count", "DESC",
-                                                            organizations_per_page, request_content['page'])
-                organizations_count = 0
-                if organizations_data:
-                    organizations_count = organizations_data[0].full_count
-                result['end_users_organizations'] = {"result": {
-                    "items": [{'id': val.id,
-                               'title': val.title,
-                               'address': val.address,
-                               'scientists_count': val.scientists_count
-                               } for val in organizations_data],
-                    "total": organizations_count,
-                    "items_per_page": organizations_per_page,
-                    "page": 1
-                }}
+                    scientists_per_page = int(items_per_page
+                                              .get('end_users_scientists',
+                                                   request.cookies.get('end_users_scientists_rows_per_page',
+                                                                       request_content.get('items_per_page', {})
+                                                                       .get('scientists', 10))))
+                    scientists_data = scientists_function(product.id, "cited_by", "DESC",
+                                                          scientists_per_page,
+                                                          request_content['page'], request_content['query'])
+                    scientist_count = 0
+                    if scientists_data:
+                        scientist_count = scientists_data[0].full_count
+                    result['end_users_scientists'] = {"result": {
+                        "items": [{'id': val.id,
+                                   'first_name': val.first_name,
+                                   'last_name': val.last_name,
+                                   'email': val.email,
+                                   'is_new': val.is_new,
+                                   'cited_by': val.cited_by,
+                                   'postal_address': val.postal_address,
+                                   'date': val.date,
+                                   'organization_ids': val.organizations_ids,
+                                   'corr_author': val.corr_author,
+                                   'co_author': val.co_author
+                                   } for val in scientists_data],
+                        "total": scientist_count,
+                        "items_per_page": scientists_per_page,
+                        "page": 1
+                    }}
 
-                references_per_page = int(items_per_page
-                                          .get('references',
-                                               request.cookies.get('references_rows_per_page',
-                                                                   request_content.get('items_per_page', {})
-                                                                   .get('references', 10))))
-                references_data = references_function(product.id, 'date', "DESC", references_per_page,
-                                                      request_content['page'], request_content.get('query', None))
+                    organizations_per_page = int(items_per_page
+                                                 .get('end_users_organizations',
+                                                      request.cookies.get('end_users_organizations_rows_per_page',
+                                                                          request_content.get('items_per_page', {})
+                                                                          .get('organizations', 10))))
+                    organizations_data = organizations_function(product.id, "scientists_count", "DESC",
+                                                                organizations_per_page, request_content['page'])
+                    organizations_count = 0
+                    if organizations_data:
+                        organizations_count = organizations_data[0].full_count
+                    result['end_users_organizations'] = {"result": {
+                        "items": [{'id': val.id,
+                                   'title': val.title,
+                                   'address': val.address,
+                                   'scientists_count': val.scientists_count
+                                   } for val in organizations_data],
+                        "total": organizations_count,
+                        "items_per_page": organizations_per_page,
+                        "page": 1
+                    }}
 
-                references_count = 0
-                if references_data:
-                    references_count = references_data[0].full_count
-                result['references'] = {"result": {
-                    "items": [{'id': val.id,
-                               'citations': val.citations,
-                               'date': val.date,
-                               'title': val.title,
-                               'url': val.url,
-                               'journal': val.journal,
-                               'is_new': val.is_new,
-                               'enabled': val.enabled,
-                               'if': val.if_value
-                               } for val in references_data],
-                    "total": references_count,
-                    "items_per_page": references_per_page,
-                    "page": 1
-                }}
+                    references_per_page = int(items_per_page
+                                              .get('references',
+                                                   request.cookies.get('references_rows_per_page',
+                                                                       request_content.get('items_per_page', {})
+                                                                       .get('references', 10))))
+                    references_data = references_function(product.id, 'date', "DESC", references_per_page,
+                                                          request_content['page'], request_content.get('query', None))
 
-                result['product'] = prepare_product_info(product, product_settings, ObjectView({
-                    'references_count': references_count,
-                    'scientists_count': scientist_count,
-                    'organizations_count': organizations_count}))
+                    references_count = 0
+                    if references_data:
+                        references_count = references_data[0].full_count
+                    result['references'] = {"result": {
+                        "items": [{'id': val.id,
+                                   'citations': val.citations,
+                                   'date': val.date,
+                                   'title': val.title,
+                                   'url': val.url,
+                                   'journal': val.journal,
+                                   'is_new': val.is_new,
+                                   'enabled': val.enabled,
+                                   'if': val.if_value
+                                   } for val in references_data],
+                        "total": references_count,
+                        "items_per_page": references_per_page,
+                        "page": 1
+                    }}
+                    counts = ObjectView({
+                        'references_count': references_count,
+                        'scientists_count': scientist_count,
+                        'organizations_count': organizations_count})
+
+                result['product'] = prepare_product_info(product, product_settings, counts)
                 cache.set('product_end_point:' +
                           'product_id:' + str(product.id) +
                           'request_content:' + json.dumps(request_content) +
@@ -1124,7 +1131,7 @@ def widget():
         raise Exception('504', "NO_USER_ID")
     if not request_content['user_id'] == product.users_id:
         raise Exception('504', "NO_USER_ID")
-        
+
     filter_query = request_content.get('query', None)
     es_filter = es_query_filter(filter_query, product.id) if filter_query else None
 
@@ -1197,7 +1204,8 @@ def widget():
                       .filter(ProductResults.products_id == product.id)
                       .filter(ProductResults.enabled == True)
                       .with_entities(MergedData.id, MergedData.citations, MergedData.publish_date, MergedData.payed,
-                                     MergedData.title, MergedData.url, MergedData.journal, MergedData.journal, Journals.if_sjr,
+                                     MergedData.title, MergedData.url, MergedData.journal, MergedData.journal,
+                                     Journals.if_sjr,
                                      func.count(MergedData.id).over().label('total')))
         if es_filter:
             refs_query = refs_query.filter(MergedData.id.in_(es_filter['ids']))
