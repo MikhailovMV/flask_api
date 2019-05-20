@@ -220,14 +220,14 @@ def addproduct():
             if validate_aliases_array(request_content['aliases']):
                 if auth_user.stripe_subscription_id:
                     plan = get_user_plan(auth_user)
-                    count_products = Product.query.filter_by(users_id=auth_user.id, status=True).count()
+                    count_products = Product.query.filter_by(users_id=auth_user.id, deleted=False).count()
                     if plan.products > count_products:
                         product = Product(users_id=auth_user.id,
                                           title=verify_on_valid(request_content['title']),
                                           links=request_content['links'],
                                           aliases=request_content['aliases'],
                                           enabled=True,
-                                          status=True)
+                                          deleted=False)
                         db.session.add(product)
                         db.session.commit()
                         product_settings = ProductsSetting(products_id=product.id,
@@ -273,7 +273,7 @@ def editproduct():
             if validate_aliases_array(request_content['aliases']):
                 product_id = hashids.decode(request_content['id'])[0]
                 product = Product.query.filter_by(id=product_id, users_id=auth_user.id,
-                                                  status=True).first()
+                                                  deleted=False).first()
                 if product:
                     product.title = verify_on_valid(request_content['title'])
                     product.links = request_content['links']
@@ -309,7 +309,7 @@ def deleteproduct():
         product_id = hashids.decode(request_content['id'])[0]
         product = Product.query.filter_by(id=product_id, users_id=auth_user.id).first()
         if product:
-            product.status = False
+            product.deleted = True
             db.session.merge(product)
             db.session.flush()
             db.session.commit()
@@ -358,7 +358,7 @@ def generate_mailing_list():
         product_id = hashids.decode(request_content.get('product_id', ''))[0]
         mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
         csv = ""
-        product = Product.query.filter_by(id=product_id, users_id=auth_user.id, status=True).first()
+        product = Product.query.filter_by(id=product_id, users_id=auth_user.id, deleted=False).first()
         if product:
             query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
                      " MAX(md.publish_date::DATE) as date, "
@@ -612,7 +612,7 @@ def products_list():
         request_content['query'] = (request_content.get('query', '') or '').lower()
         products_data = (db.session.query(Product)
                          .filter(Product.users_id == auth_user.id)
-                         .filter(Product.status == True)
+                         .filter(Product.deleted == True)
                          .filter(sql.func.lower(Product.title).like("%{}%".format(request_content['query'])))
                          .limit(request_content['items_per_page'])
                          .offset(int(request_content['page']) * int(request_content['items_per_page']))

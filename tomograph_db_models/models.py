@@ -606,7 +606,7 @@ class Product(db.Model, DictableModel):
     updated_at = db.Column(db.DateTime, nullable=True, onupdate=datetime.datetime.utcnow)
     crawl_started_at = db.Column(db.DateTime, nullable=True, index=True)
     crawl_finished_at = db.Column(db.DateTime, nullable=True, index=True)
-    status = db.Column(db.Boolean, nullable=False, index=True)
+    deleted = db.Column(db.Boolean, nullable=False, index=True, server_default='false')
     estimated_references_count = db.Column(db.Integer, nullable=True)
     counts_by_years = db.Column(db.JSON, nullable=True)
     error = db.Column(db.Text, nullable=True)
