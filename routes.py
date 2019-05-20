@@ -619,25 +619,13 @@ def products_list():
                          .all())
         products = []
         if len(products_data) > 0:
-            counts = get_entities_counts([p.id for p in products_data])
-
-            products_settings = {ps.products_id: ps
-                                 for ps in (db.session.query(ProductsSetting)
-                                            .filter(ProductsSetting.products_id.in_([p.id for p in products_data]),
-                                                    ProductsSetting.users_id == auth_user.id).all())}
+            counts = get_entities_counts([p.id for p in products_data if not p.error and p.crawl_finished_at])
+            default_counts = ObjectView({
+                'references_count': 0,
+                'scientists_count': 0,
+                'organizations_count': 0})
             for product in products_data:
-                product_settings = products_settings.get(product.id, None)
-                if product_settings is None:
-                    product_settings = ProductsSetting(products_id=product.id,
-                                                       end_users_enabled=True,
-                                                       end_users_scientists=True,
-                                                       end_users_organizations=True,
-                                                       references_enabled=True,
-                                                       references_images=True,
-                                                       users_id=auth_user.id)
-                    db.session.add(product_settings)
-                    db.session.commit()
-                products.append(prepare_product_info(product, product_settings, counts[product.id]))
+                products.append(prepare_product_info(product, None, counts.get(product.id, default_counts)))
 
             sort_fns = {'title': lambda k: k['title'],
                         'enabled': lambda k: k["enabled"],

@@ -624,7 +624,7 @@ def prepare_product_info(product, product_settings, counts):
                 "references_options": {
                     "images": product_settings.references_images,
                 }
-            },
+            } if product_settings else None,
             "status": {
                 "crawl_started_at": product.crawl_started_at,
                 "crawl_finished_at": product.crawl_finished_at,
