@@ -1108,17 +1108,34 @@ def widget():
     result = {}
     request_content = request.get_json(silent=True)
     default_limit = 10
-
-    if not request_content.get('url'):
+    url = request_content.get('url', None)
+    user_id = request_content.get('user_id', None)
+    if not url:
         raise Exception('401', "PRODUCT_NOT_FOUND")
     target = [i for i in ['references', 'end_users_scientist', 'end_users_organization'] if i in request_content]
-    product = db.session.query(Product).filter(Product.links.any(request_content['url'].strip('/'))).first()
+    if 'labratfinder.com/widget-demo' in url:
+        match = re.search(r'widget-demo/(.*)$', url)
+        if not match:
+            raise Exception('401', "PRODUCT_NOT_FOUND")
+        (product_id) = hashids.decode(match.group(1))
+        if not product_id:
+            raise Exception('401', "PRODUCT_NOT_FOUND")
+        product = (db.session.query(Product)
+                   .filter(Product.id == product_id)
+                   .first())
+        if product:
+            user_id = product.users_id
+    else:
+        product = (db.session.query(Product)
+                   .filter(Product.users_id == user_id)
+                   .filter(Product.links.any(request_content['url'].strip('/')))
+                   .first())
     if not product:
         raise Exception('401', "PRODUCT_NOT_FOUND")
-    if not request_content.get('user_id'):
+    if not user_id:
         raise Exception('504', "NO_USER_ID")
-    if not request_content['user_id'] == product.users_id:
-        raise Exception('504', "NO_USER_ID")
+    if not user_id == product.users_id:
+        raise Exception('505', "WRONG_USER_ID")
 
     filter_query = request_content.get('query', None)
     es_filter = es_query_filter(filter_query, product.id) if filter_query else None

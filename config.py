@@ -55,7 +55,8 @@ class Config(object):
         "501": "No stripe token",
         "502": "No plan ID",
         "503": "Bad plan ID",
-        "504": "No user ID"
+        "504": "No user ID",
+        "505": "Wrong user id",
 
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"
