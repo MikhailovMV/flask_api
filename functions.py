@@ -196,7 +196,7 @@ def generate_filter_conditions_advanced(filter_conds, array_advanced):
     if filter_conds:
         if filter_conds.get('advanced', None):
             for val in filter_conds['advanced']:
-                if val['column'] != "":
+                if val['column'] != "" and val['condition'] != "" and val['value'] != "":
                     if val['column'] == 'Date':
                         val['value'] = datetime.datetime.strptime(val['value'], '%m/%d/%Y').strftime("%Y-%m-%d %H:%M:%S.%f")    
                     conditions.append(
