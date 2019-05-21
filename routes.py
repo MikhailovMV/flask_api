@@ -17,6 +17,12 @@ def welcome():
     return render_template('welcome.html')
 
 
+@app.route('/test_widget/<code>', methods=['GET'])
+@error_processing
+def test_widget(code):
+	return render_template('test_widget.html', code=code)
+
+
 @app.route('/confirm_email', methods=['POST'])
 @error_processing
 def confirm_email():
