@@ -517,7 +517,9 @@ class MergedFigure(db.Model):
     data = db.relationship('MergedData', primaryjoin='MergedFigure.data_id == MergedData.id',
                            backref='merged_figures')
 
+    table_args__ = (db.Index('ix_merged_figures_data_id', data_id))
 
+    
 MergedOrganizationId = db.Sequence('merged_organizations_id_seq', start=1)
 
 

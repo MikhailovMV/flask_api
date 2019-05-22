@@ -17,6 +17,12 @@ def welcome():
     return render_template('welcome.html')
 
 
+@app.route('/test_widget/<code>', methods=['GET'])
+@error_processing
+def test_widget(code):
+	return render_template('test_widget.html', code=code)
+
+
 @app.route('/confirm_email', methods=['POST'])
 @error_processing
 def confirm_email():
@@ -812,7 +818,7 @@ def geofilter_entities():
     request_content = request.get_json(silent=True)
     error = None
     if auth_user:
-        result = get_product_geofilter_entities(request_content['product_id'],
+        result = get_product_geofilter_entities(hashids.decode(request_content['product_id'])[0],
                                                 FilterEntityType(int(request_content['entity'])),
                                                 request_content['parents'])
     else:
