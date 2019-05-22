@@ -1208,6 +1208,7 @@ def widget():
                       .filter(MergedData.journal_lower == Journals.title_lower)
                       .filter(ProductResults.products_id == product.id)
                       .filter(ProductResults.enabled == True)
+                      .filter(MergedData.publish_date != None)
                       .with_entities(MergedData.id, MergedData.citations, MergedData.publish_date, MergedData.payed,
                                      MergedData.title, MergedData.url, MergedData.journal, MergedData.journal,
                                      Journals.if_sjr,
