@@ -818,7 +818,7 @@ def geofilter_entities():
     request_content = request.get_json(silent=True)
     error = None
     if auth_user:
-        result = get_product_geofilter_entities(request_content['product_id'],
+        result = get_product_geofilter_entities(hashids.decode(request_content['product_id'])[0],
                                                 FilterEntityType(int(request_content['entity'])),
                                                 request_content['parents'])
     else:
