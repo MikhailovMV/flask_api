@@ -636,5 +636,5 @@ def prepare_product_info(product, product_settings, counts):
 
 
 def clear_cache(pattern):
-    redis_client.eval('''return redis.call('del', unpack(redis.call('keys', ARGV[1])))''', 0,
+    redis_client.eval('''return redis.call('del', 'fakekey', unpack(redis.call('keys', ARGV[1])))''', 0,
                       '{}{}'.format(app.config['CACHE_CONFIG']['CACHE_KEY_PREFIX'], pattern))
