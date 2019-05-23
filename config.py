@@ -83,7 +83,7 @@ class Config(object):
         # 'DB': 0,
         # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
     }
-    IS_CACHE_ENABLED = True
+    IS_CACHE_ENABLED = False
     ELASTIC_SEARCH_HOST = os.environ.get('ELASTIC_SEARCH_HOST', 'es.labratfinder.com:80')
     SCRAPYD = {
         'ENABLED': os.environ.get('SCRAPYD_ENABLED', True),
