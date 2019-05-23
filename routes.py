@@ -453,7 +453,7 @@ def content_settings():
         db.session.commit()
         result = True
         error = None
-        clear_cache('product_end_point:product_id:{}*'.format(str(product_id)))
+     #   clear_cache('product_end_point:product_id:{}*'.format(str(product_id)))
     else:
         error = 117  # NO_PRODUCT_SETTINGS_IN_DATABASE
     return result_response(result, error)
