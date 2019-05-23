@@ -1,3 +1,4 @@
+import base64
 import json
 from datetime import datetime
 from itertools import groupby
@@ -7,6 +8,8 @@ import stripe
 from flask import render_template
 
 from functions import *
+
+import gzip
 
 stripe.api_key = app.config['STRIPE']['API_SECRET']
 
@@ -400,24 +403,27 @@ def generate_mailing_list():
             if request_content['fields']['mailing_address']:
                 csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
+
+            format_str = lambda s: str(s) if s else ''
+
             for val in data:
                 if request_content['fields']['date']:
-                    csv += str(val.date) + ";"
+                    csv += format_str(val.date) + ";"
                 if request_content['fields']['name']:
                     name = "\"" + val.first_name + " " + val.last_name + "\"" + ";"
                     csv = csv + name
                 if request_content['fields']['email']:
-                    csv += str(val.email) + ";"
+                    csv += format_str(val.email) + ";"
                 if request_content['fields']['citations']:
-                    csv += str(val.cited_by) + ";"
+                    csv += format_str(val.cited_by) + ";"
                 if request_content['fields']['mailing_address']:
-                    csv += '"' + str(val.addressee) + '";'
+                    csv += '"' + format_str(val.addressee) + '";'
                 if request_content['fields']['mailing_address']:
-                    csv += '"' + str(val.postal_address) + '";'
+                    csv += '"' + format_str(val.postal_address) + '";'
                 if request_content['fields']['mailing_address']:
-                    csv += '"' + str(val.alternative_address) + '";'
+                    csv += '"' + format_str(val.alternative_address) + '";'
                 csv += "\r\n"
-            result = csv
+            result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
         else:
             error = 114  # NO_PRODUCT_IN_DATABASE
     else:
