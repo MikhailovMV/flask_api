@@ -334,25 +334,20 @@ def deleteproduct():
 @app.route('/plans', methods=['GET'])
 @error_processing
 def plans():
-    auth_user = get_auth_user()
-    if auth_user:
-        plans = db.session.query(Plan).filter(Plan.active == True,
-                                              Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE'])).all()
-        plans_array = []
-        for plan in plans:
-            plans_array.append({
-                "id": plan.id,
-                "products": plan.products,
-                "title": plan.title,
-                "price": plan.price,
-                "discount": plan.discount,
-            })
-        else:
-            result = plans_array
-            error = None
+    plans = db.session.query(Plan).filter(Plan.active == True,
+                                          Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE'])).all()
+    plans_array = []
+    for plan in plans:
+        plans_array.append({
+            "id": plan.id,
+            "products": plan.products,
+            "title": plan.title,
+            "price": plan.price,
+            "discount": plan.discount,
+        })
     else:
-        result = None
-        error = 111  # NO_AUTH
+        result = plans_array
+        error = None
     return result_response(result, error)
 
 
