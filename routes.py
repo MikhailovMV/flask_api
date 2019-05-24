@@ -1475,7 +1475,6 @@ def upload_files():
                                  .filter(sql.cast(MergedData.files, sql.String) != 'null')
                                  .filter(sql.cast(MergedData.files, sql.String) != '[]')
                                  .with_entities(MergedData.id, MergedData.files)
-                                 .limit(30)
                                  .all())
         s3 = boto3.resource('s3')
         for ref in references_with_files:
