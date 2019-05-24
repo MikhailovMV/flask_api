@@ -1,15 +1,15 @@
 import base64
+import gzip
 import json
 from datetime import datetime
 from itertools import groupby
 
+import boto3
 import sqlalchemy as sql
 import stripe
 from flask import render_template
 
 from functions import *
-
-import gzip
 
 stripe.api_key = app.config['STRIPE']['API_SECRET']
 
@@ -23,7 +23,7 @@ def welcome():
 @app.route('/test_widget/<code>', methods=['GET'])
 @error_processing
 def test_widget(code):
-	return render_template('test_widget.html', code=code)
+    return render_template('test_widget.html', code=code)
 
 
 @app.route('/confirm_email', methods=['POST'])
@@ -1471,3 +1471,32 @@ def stripe_webhook():
         return "Bad signature", 400
 
     return "", 200
+
+
+@app.route('/upload_files', methods=['GET'])
+def upload_files():
+    result = {}
+    try:
+        references_with_files = (db.session.query(MergedData)
+                                 .filter(sql.cast(MergedData.files, sql.String) != 'null')
+                                 .filter(sql.cast(MergedData.files, sql.String) != '[]')
+                                 .with_entities(MergedData.id, MergedData.files)
+                                 .limit(30)
+                                 .all())
+        s3 = boto3.resource('s3')
+        for ref in references_with_files:
+            file = ref.files[0]
+            full_path = os.path.join(os.environ.get('SOURCE_FILE_PATH'), file['path'])
+            if os.path.isfile(full_path):
+                with open(full_path, 'rb') as file_data:
+                    res = s3.Bucket(os.environ.get('AWS_BUCKET')) \
+                        .put_object(Key='{}/{}'.format(os.environ.get('AWS_TARGET_FILE_PATH'), file['path']),
+                                    Body=file_data)
+                    print('{} file {} was uploaded to s3 with result:\n{}'.format(ref.id, file['path'], res))
+                if res:
+                    os.remove(full_path)
+                result[ref.id] = res.key
+    except Exception:
+        print(format_exc())
+
+    return result_response(result, None)
