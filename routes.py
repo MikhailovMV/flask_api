@@ -124,9 +124,8 @@ def registration():
                                "following <a href ='{confirm_url}'>link</a><br/><br/>"
                                "Should you have any questions, please contact us using the contact form on our website."
                                "<br/><br/>Regards, "
-                               "<br/>Prof. Miodrag “Mickey” Micic"
-                               "<br/>President of Labratfinder, LLC "
-                               "<br/>https://labratfinder.com ").format(confirm_url=confirm_url))
+                               "<br/>Customers Care Team"
+                               "<br/>Labratfinder, LLC").format(confirm_url=confirm_url))
                 else:
                     error = 203  # REGISTER_WEAK_PASSWORD
             else:
