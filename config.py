@@ -108,6 +108,8 @@ class Config(object):
     BASIC_AUTH_PASSWORD = 'secret'
     HASHIDS_SALT = os.environ.get('HASHIDS_SALT', 'qfg8Aw)1')
     SCHEDULE_JOBS = True
+    AWS_BUCKET = os.environ.get('AWS_BUCKET', 'labratfinder')
+    AWS_PUBLIC_URL = os.environ.get('AWS_PUBLIC_URL', 'https://s3-us-west-2.amazonaws.com/labratfinder/')
 
 
 class ProductionConfig(Config):

@@ -1,10 +1,9 @@
-import base64
-import gzip
 import json
 from datetime import datetime
 from itertools import groupby
 
 import boto3
+import math
 import sqlalchemy as sql
 import stripe
 from flask import render_template
@@ -417,7 +416,15 @@ def generate_mailing_list():
                 if request_content['fields']['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
                 csv += "\r\n"
-            result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
+            # result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
+
+            s3 = boto3.resource('s3')
+            filename = 'mailing_list_{}_{}.csv'.format(request_content.get('product_id', ''),
+                                                       math.floor(datetime.datetime.now().timestamp()))
+            result = s3.Bucket(app.config['AWS_BUCKET']) \
+                .put_object(Key='csv/{}'.format(filename), Body=bytes(csv, 'utf-8'), ACL='public-read',
+                            Expires=(datetime.datetime.now() + datetime.timedelta(days=1)))
+            result = app.config['AWS_PUBLIC_URL'] + result.key
         else:
             error = 114  # NO_PRODUCT_IN_DATABASE
     else:
@@ -1482,7 +1489,7 @@ def upload_files():
             full_path = os.path.join(os.environ.get('SOURCE_FILE_PATH'), file['path'])
             if os.path.isfile(full_path):
                 with open(full_path, 'rb') as file_data:
-                    res = s3.Bucket(os.environ.get('AWS_BUCKET')) \
+                    res = s3.Bucket(app.config['AWS_BUCKET']) \
                         .put_object(Key='{}/{}'.format(os.environ.get('AWS_TARGET_FILE_PATH'), file['path']),
                                     Body=file_data)
                     print('{} file {} was uploaded to s3 with result:\n{}'.format(ref.id, file['path'], res))
