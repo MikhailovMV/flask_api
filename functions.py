@@ -383,9 +383,10 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     query_condition = "1 = 1"
     if len(result_refs) > 0:
         query_condition = "md.id IN  ({})".format(",".join(str(id) for id in [0, *result_refs]))
+    #elif query:
+    #    query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
     elif query:
-        query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
-
+         query_condition = "1 = 2"
     sql_query = (
         "SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
         "  false as is_new, pr.enabled as enabled"
