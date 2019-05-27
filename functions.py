@@ -259,7 +259,8 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
     filter_additional = ""
     if len(result_authors) > 0:
         filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in [0, *result_authors]) + ") "
-
+    else:
+        filter_additional = "AND 1 = 2"
     sql_query = (
         "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
         " CASE WHEN length(mo.organization)::boolean THEN "
