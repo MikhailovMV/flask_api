@@ -12,7 +12,7 @@ import requests
 # import uwsgidecorators
 from elasticsearch import Elasticsearch
 from flask import request, make_response
-from flask_api import FlaskAPI
+from flask_api import FlaskAPI, status
 from flask_basicauth import BasicAuth
 from flask_caching import Cache
 from flask_cors import CORS
@@ -143,7 +143,7 @@ def result_response(result, error=None, token=None, logout=False):
         Response.set_cookie('token', token)
     elif logout == True:
         Response.delete_cookie('token')
-    return Response
+    return Response, status.HTTP_200_OK
 
 
 def get_token_from_data(id, email):

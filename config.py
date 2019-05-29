@@ -121,6 +121,7 @@ class StagingConfig(Config):
     DEVELOPMENT = True
     DEBUG = True
     UWSGI_IMPORT = True
+    HTTP_PROTOCOL = "http"
 
 
 class DevelopmentConfig(Config):
@@ -137,6 +138,7 @@ class DevelopmentConfig(Config):
     UWSGI_IMPORT = False
     FLASK_DEBUG = True
     SCHEDULE_JOBS = False
+
 
 
 class TestingConfig(Config):

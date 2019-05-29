@@ -1,9 +1,9 @@
 import json
+import math
 from datetime import datetime
 from itertools import groupby
 
 import boto3
-import math
 import sqlalchemy as sql
 import stripe
 from flask import render_template
@@ -1405,6 +1405,41 @@ def subscribe():
     return result_response(result, error)
 
 
+@app.route('/start_stripe_session', methods=['POST'])
+@error_processing
+def startStripeSession():
+    result = False
+    error = None
+    request_content = request.get_json(silent=True)
+    auth_user = get_auth_user()
+    plan_id = request_content.get('plan_id', None)
+    if not plan_id:
+        raise Exception('502', "NO_PLAN_ID")
+    plan = Plan.query.get(plan_id)
+    if not plan:
+        raise Exception('503', "BAD_PLAN_ID")
+
+    session = stripe.checkout.Session.create(
+        payment_method_types=['card'],
+        customer_email=auth_user.email,
+        subscription_data={
+            'items': [{
+                'plan': plan.stripe_plan_id,
+            }],
+        },
+        success_url='{}://{}/dashboard?subscription_success=1&session_id={}'
+            .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN'], '{CHECKOUT_SESSION_ID}'),
+        cancel_url='{}://{}/plans?process_cancelled=1&session_id={}'
+            .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN'], '{CHECKOUT_SESSION_ID}'),
+    )
+    db.session.add(StripeCheckoutSession(id=session.id,
+                                         users_id=auth_user.id,
+                                         plan_id=plan.stripe_plan_id))
+    db.session.commit()
+    result = session.id
+    return result_response(result, error)
+
+
 @app.route('/stripe_webhook', methods=['POST'])
 @error_processing
 def stripe_webhook():
@@ -1421,7 +1456,13 @@ def stripe_webhook():
             "Received event: id={id}, type={type}\n{event}".format(
                 id=event.id, type=event.type, event=event
             ))
-        if 'customer.subscription' in event.type:
+        if event.type == 'checkout.session.completed':
+            session = db.session.query(StripeCheckoutSession) \
+                .filter(StripeCheckoutSession.id == event.data.object.id).first()
+            session.status = 1
+            session.changed = datetime.datetime.utcnow()
+            session.subscription_id = event.data.object.subscription
+        elif 'customer.subscription' in event.type:
             subscription = event.data.object
             user = db.session.query(User).filter(User.stripe_customer_id == subscription.customer).all()
             if not user:
@@ -1454,6 +1495,15 @@ def stripe_webhook():
                 if event.type == 'customer.subscription.deleted':
                     if user.stripe_subscription_id == subscription.id:
                         user.stripe_subscription_id = None
+        elif event.type == 'customer.created':
+            user = (db.session.query(User)
+                    .filter(User.email == event.data.object.email)
+                    .all())
+            if user:
+                user[0].stripe_customer_id = event.data.object.id
+            else:
+                print("User not found!")
+                return "User not found", 400
         elif event.type == 'customer.deleted':
             user = (db.session.query(User)
                     .filter(sql.or_(User.stripe_customer_id == event.data.object.id,
@@ -1461,6 +1511,9 @@ def stripe_webhook():
                     .all())
             if user:
                 user[0].stripe_customer_id = None
+            else:
+                print("User not found!")
+                return "User not found", 400
         db.session.commit()
     except ValueError:
         print("Error while decoding event!")

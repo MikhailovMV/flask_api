@@ -674,12 +674,24 @@ class User(db.Model, DictableModel):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
 
+class StripeCheckoutSession(db.Model):
+    __tablename__ = 'stripe_checkout_sessions'
+
+    id = db.Column(db.Text, primary_key=True)
+    users_id = db.Column(db.ForeignKey('users.id'))
+    created = db.Column(db.DateTime, default=datetime.datetime.utcnow)
+    status = db.Column(db.Integer, server_default='0')
+    changed = db.Column(db.DateTime)
+    plan_id = db.Column(db.ForeignKey('plans.stripe_plan_id'))
+    subscription_id = db.Column(db.Text, nullable=True)
+
+
 class StripeSubscription(db.Model):
     __tablename__ = 'stripe_subscriptions'
 
     id = db.Column(db.Text, primary_key=True)
     users_id = db.Column(db.ForeignKey('users.id'))
-    customer = db.Column(db.ForeignKey('users.stripe_customer_id'))
+    customer = db.Column(db.Text)
     created = db.Column(db.DateTime)
     start = db.Column(db.DateTime)
     current_period_start = db.Column(db.DateTime)
