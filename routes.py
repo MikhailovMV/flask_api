@@ -329,24 +329,35 @@ def deleteproduct():
     return result_response(result, error)
 
 
-@app.route('/plans', methods=['GET'])
+@app.route('/plans', methods=['POST'])
 @error_processing
 def plans():
     plans = db.session.query(Plan).filter(Plan.active == True,
                                           Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE'])).all()
-    plans_array = []
+    result = []
     for plan in plans:
-        plans_array.append({
+        result.append({
             "id": plan.id,
             "products": plan.products,
             "title": plan.title,
             "price": plan.price,
             "discount": plan.discount,
         })
-    else:
-        result = plans_array
-        error = None
-    return result_response(result, error)
+
+    try:
+        auth_user = get_auth_user()
+        request_content = request.get_json(silent=True)
+        if request_content.get('session_status', None) == 'cancelled':
+            session = (db.session.query(StripeCheckoutSession)
+                       .filter(StripeCheckoutSession.users_id == auth_user.id)
+                       .filter(StripeCheckoutSession.status == 0)
+                       .first())
+            session.changed = datetime.datetime.utcnow()
+            session.status = -1
+            db.session.commit()
+    except:
+        'No auth'
+    return result_response(result, None)
 
 
 @app.route('/generate_mailing_list', methods=['POST'])
@@ -1427,10 +1438,10 @@ def startStripeSession():
                 'plan': plan.stripe_plan_id,
             }],
         },
-        success_url='{}://{}/dashboard?subscription_success=1&session_id={}'
+        success_url='{}://{}/dashboard?session_status=success&session_id={}'
             .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN'], '{CHECKOUT_SESSION_ID}'),
-        cancel_url='{}://{}/plans?process_cancelled=1&session_id={}'
-            .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN'], '{CHECKOUT_SESSION_ID}'),
+        cancel_url='{}://{}/dashboard/plans?session_status=cancelled'
+            .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN']),
     )
     db.session.add(StripeCheckoutSession(id=session.id,
                                          users_id=auth_user.id,
