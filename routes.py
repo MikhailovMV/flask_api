@@ -643,7 +643,8 @@ def products_list():
                          .all())
         products = []
         if len(products_data) > 0:
-            counts = get_entities_counts([p.id for p in products_data if not p.error and p.crawl_finished_at])
+            counts = get_entities_counts([p.id for p in products_data if not p.error and
+                                          (p.crawl_finished_at or app.config['SHOW_PROCESSING_PRODUCTS'])])
             default_counts = ObjectView({
                 'references_count': 0,
                 'scientists_count': 0,
@@ -724,7 +725,7 @@ def product():
                     'scientists_count': 0,
                     'organizations_count': 0})
 
-                if not product.error and product.crawl_finished_at:
+                if not product.error and (product.crawl_finished_at or app.config['SHOW_PROCESSING_PRODUCTS']):
                     countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
                     result['end_users_countries'] = countries['items']
 
@@ -1418,7 +1419,7 @@ def subscribe():
 
 @app.route('/start_stripe_session', methods=['POST'])
 @error_processing
-def startStripeSession():
+def start_stripe_session():
     result = False
     error = None
     request_content = request.get_json(silent=True)
