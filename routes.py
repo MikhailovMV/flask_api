@@ -368,6 +368,7 @@ def generate_mailing_list():
     error = None
     if auth_user:
         request_content = request.get_json(silent=True)
+        filter = request_content.get('filter', None)
         product_id = hashids.decode(request_content.get('product_id', ''))[0]
         mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
         csv = ""
@@ -388,11 +389,12 @@ def generate_mailing_list():
                      " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id AND da.aid = mdao.author_id"
                      " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
                      " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
-                     (" WHERE da.aid IN ({ids})" if request_content['ids'] else '') +
+                     " WHERE {conditions} " + (" AND da.aid IN ({ids})" if request_content['ids'] else '') +
                      " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
                      " ORDER BY {sort} ASC").format(product_id=product.id,
                                                     ids=",".join(str(x) for x in request_content['ids']),
-                                                    sort=mailing_list_sort_order[str(request_content['sort'])])
+                                                    sort=mailing_list_sort_order[str(request_content['sort'])],
+                                                    conditions=generate_filter_conditions(filter))
             authors = db.engine.execute(query)
             data = authors.fetchall()
 
@@ -871,10 +873,7 @@ def product_end_users_scientists_list():
         sort_order = sort_order_arr["2"]
 
     request_content['query'] = request_content.get('query', "").lower()
-    if 'filter' in request_content:
-        filter = request_content['filter']
-    else:
-        filter = None
+    filter = request_content.get('filter', None)
     if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('product_end_users_scientists_list:' +

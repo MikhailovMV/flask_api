@@ -304,14 +304,14 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
-    query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name,"
+    query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, md.id as data_id,"
                  "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.publish_date) as date"
                  " FROM merged_authors AS ma"
                  " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data) as mda ON mda.aid = ma.id"
                  " LEFT JOIN merged_data AS md ON mda.id = md.id"
                  " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
                  " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL AND {query_condition}"
-                 " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ").format(
+                 " GROUP BY md.id, ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ").format(
         product_id=product_id, query_condition=query_all_condition)
 
     query_coauthors = ("SELECT ma.id as maid, count(md.id) AS count_co FROM merged_data AS md"
@@ -345,7 +345,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                     "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END  as co_author,"
                     "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
                     " FROM ({query_all}) as q_all "
-                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id"
+                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id AND mdao.data_id = q_all.data_id"
                     " LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id"
                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
                     " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = q_all.id"
