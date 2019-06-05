@@ -368,8 +368,13 @@ def generate_mailing_list():
     error = None
     if auth_user:
         request_content = request.get_json(silent=True)
-        filter = request_content.get('filter', None)
         product_id = hashids.decode(request_content.get('product_id', ''))[0]
+        selected_ids = request_content.get('ids', None)
+        query = request_content.get('query', None)
+        queried_ids = []
+        if not selected_ids and query:
+            queried_ids = es_query_filter(query, product_id)['authors']
+        filter = request_content.get('filter', None)
         mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
         csv = ""
         product = Product.query.filter_by(id=product_id, users_id=auth_user.id, deleted=False).first()
@@ -387,12 +392,13 @@ def generate_mailing_list():
                      "  AND da.aid = mdao.author_id"
                      " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
                      " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
-                     " WHERE {conditions} AND md.publish_date IS NOT NULL " +
-                     (" AND da.aid IN ({ids})" if request_content['ids'] else '') +
+                     " WHERE md.publish_date IS NOT NULL AND " +
+                     (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
+                                                                                   if queried_ids else ''))) +
                      " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
                      " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                     product_id=product.id,
-                                                    ids=",".join(str(x) for x in request_content['ids']),
+                                                    ids=",".join(str(x) for x in (selected_ids or queried_ids)),
                                                     sort=mailing_list_sort_order[str(request_content['sort'])],
                                                     conditions=generate_filter_conditions(filter))
             authors = db.engine.execute(query)

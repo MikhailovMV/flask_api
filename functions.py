@@ -226,7 +226,7 @@ def generate_filter_conditions(filter_conds):
 def es_query_filter(query, product_id):
     result = {'ids': [], 'authors': []}
 
-    if query != "":
+    if query:
         references_ids = (db.session.query(ProductResults)
                           .filter(ProductResults.products_id == product_id)
                           .with_entities(ProductResults.merged_data_id)
