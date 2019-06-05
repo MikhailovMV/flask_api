@@ -380,18 +380,18 @@ def generate_mailing_list():
                      " MIN(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
                      "   ELSE mo.organization END) as addressee,"
                      " MIN(mo.raw_text) as alternative_address"
-                     " FROM (SELECT DISTINCT md.id, unnest(md.authors) as aid "
-                     "        FROM merged_data AS md"
-                     "        LEFT JOIN product_results AS pr ON merged_data_id = id"
-                     "        WHERE pr.products_id = {product_id}) as da"
+                     " FROM ({product_authors_query}) as da"
                      " LEFT JOIN merged_data as md ON md.id = da.id "
                      " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
-                     " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id AND da.aid = mdao.author_id"
+                     " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id"
+                     "  AND da.aid = mdao.author_id"
                      " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
                      " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
-                     " WHERE {conditions} " + (" AND da.aid IN ({ids})" if request_content['ids'] else '') +
+                     " WHERE {conditions} AND md.publish_date IS NOT NULL " +
+                     (" AND da.aid IN ({ids})" if request_content['ids'] else '') +
                      " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
-                     " ORDER BY {sort} ASC").format(product_id=product.id,
+                     " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
+                                                    product_id=product.id,
                                                     ids=",".join(str(x) for x in request_content['ids']),
                                                     sort=mailing_list_sort_order[str(request_content['sort'])],
                                                     conditions=generate_filter_conditions(filter))

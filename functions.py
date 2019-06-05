@@ -89,7 +89,7 @@ def send_mail(dest_email, subject, email_text, is_transactional=True):
                                        'from': app.config['ELASTIC_EMAIL']['MAIL_FROM'],
                                        'fromName': 'Labratfinder',
                                        'to': dest_email,
-                                       'bodyHtml':app.config['EMAIL_HEAD'] + email_text + app.config['EMAIL_SUB_TEXT'],
+                                       'bodyHtml': app.config['EMAIL_HEAD'] + email_text + app.config['EMAIL_SUB_TEXT'],
                                        'isTransactional': is_transactional},
                                  verify=False)
             app.logger.info('send_mail to {} resp:\n{}'.format(dest_email, resp))
@@ -198,7 +198,8 @@ def generate_filter_conditions_advanced(filter_conds, array_advanced):
             for val in filter_conds['advanced']:
                 if val['column'] != "" and val['condition'] != "" and val['value'] != "":
                     if val['column'] == 'Date':
-                        val['value'] = datetime.datetime.strptime(val['value'], '%m/%d/%Y').strftime("%Y-%m-%d %H:%M:%S.%f")    
+                        val['value'] = datetime.datetime.strptime(val['value'], '%m/%d/%Y').strftime(
+                            "%Y-%m-%d %H:%M:%S.%f")
                     conditions.append(
                         " " + array_advanced[val['column']] + " " + val['condition'] + " '" + val['value'] + "' ")
     return "AND".join(conditions)
@@ -290,73 +291,130 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
     return data
 
 
+def gen_product_authors_query(product_id):
+    return ("SELECT DISTINCT md.id, unnest(md.authors) as aid "
+            " FROM merged_data AS md"
+            " LEFT JOIN product_results AS pr ON merged_data_id = id"
+            " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL").format(product_id=product_id)
+
+
+def get_product_data_and_authors_ids(product_id):
+    data = (db.session.query(MergedData, ProductResults)
+            .distinct()
+            .filter(MergedData.id == ProductResults.merged_data_id)
+            .filter(ProductResults.products_id == product_id)
+            .filter(MergedData.publish_date != None)
+            .with_entities(MergedData.id, MergedData.authors)
+            .all())
+    return {'ids': [d.id for d in data], 'authors': [a for d in data for a in d.authors]}
+
+
+"""
+SELECT *, count(*) OVER() AS full_count FROM (
+    SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new, ma.email as email,
+    false as is_new, ma.cited as cited_by, MAX(md.publish_date) AS date, array_agg(mo.id) as organizations_ids,
+    MIN(CASE WHEN gr.formatted_address IS NULL 
+         THEN mo.raw_text
+         ELSE CASE WHEN length(mo.organization)::boolean 
+                THEN concat(CASE WHEN length(mo.department)::boolean
+                             THEN concat(mo.department, ', ', mo.organization)
+                             ELSE mo.organization 
+                            END, ', ', gr.formatted_address)
+                ELSE mo.raw_text
+               END 
+        END) as postal_address,
+    CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,
+    CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author
+    FROM (SELECT DISTINCT md.id, unnest(md.authors) as aid 
+            FROM merged_data AS md
+            LEFT JOIN product_results AS pr ON merged_data_id = id
+            WHERE pr.products_id = 52 AND md.publish_date IS NOT NULL) as da 
+    LEFT JOIN merged_data as md ON md.id = da.id
+    LEFT JOIN merged_authors AS ma ON ma.id = da.aid
+    LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = ma.id AND mdao.data_id = da.id
+    LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id
+    LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id
+    LEFT JOIN (SELECT da.aid as maid, count(da.id) AS count_co FROM (
+                 SELECT DISTINCT md.id, unnest(md.authors) as aid
+                  FROM merged_data AS md 
+                  LEFT JOIN product_results AS pr ON merged_data_id = id 
+                  WHERE pr.products_id = 52 AND md.publish_date IS NOT NULL) AS da
+                WHERE da.aid NOT IN (
+                  SELECT UNNEST(md.correspondence) AS corr 
+                   FROM product_results AS pr
+                   LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id
+                   WHERE pr.products_id = 52 AND md.publish_date IS NOT NULL)
+                GROUP BY maid) AS coauthors ON coauthors.maid = ma.id 
+    LEFT JOIN (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count
+                FROM product_results AS pr 
+                LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id 
+                WHERE pr.products_id = 52 AND md.publish_date IS NOT NULL 
+                GROUP BY corr) as correspondents ON correspondents.corr = ma.id
+    WHERE ma.id IN (0,44422,44356,44611,44610,44495,44734,28308,44559,44560,44561,44347,44348,44349,44498,44356,44499,44440,44441,44442,44287,44288,44289,44528,44590,44591,44465,44642,44643,44367,44368,44369,44636,44637,44638,44190,44191,44192,3807,44325,44326,28355,44466,44467,44615,44616,44617,44728,44729,44730,30628,44723,44724,44187,44188,44189,44387,44388,44389,7989,44705,44706,44530,44531,44532,44231,44232,44233,44213,44214,44215,33268,44721,44722,44478,44479,44480,44469,44470,44471,44355,44356,44357,44384,44385,44386,44285,3902,44286,35353,44319,44318,44700,44701,44702,44423,44424,44425,3787,44324,44323,44264,44265,44266,44556,44557,44558,44527,44528,44529,44361,44362,44363,44652,44506,44653,44341,44342,44343,44592,44594,44607,44434,44435,44436,44719,32625,44720,44679,44680,44681,44486,44554,28308,44555,44347,44457,44458,44543,44427,36692,44634,44635,23365,44598,44599,44600,44199,44429,44390,44430,44592,44593,44594,44414,44659,44660,44691,44692,44693,44601,44602,44603,32902,32903,32904,44685,44686,44687,44585,44586,44278,44279,44280,44209,44210,44197,44452,44453,44454,44426,44228,44229,44230,44224,44256,44222,2872,2864,44512,44513,2870,44270,44271,44272,44644,44645,44646,44463,44464,44465,44546,44547,44709,44710,44711,44682,44683,44684,44309,44310,44311,44619,22388,44620,44572,32902,44573,44407,44408,44409,44416,44417,44418,44338,44339,44340,44330,44331,44332,44344,44345,44346,44222,44223,44224,44240,44241,44242,44449,44450,44451,44419,44420,44302,44303,44304,44219,44220,44221,44482,44632,44633,44291,44292,44293,44196,44197,44198,44281,44505,44506,44507,44350,44351,44352,44717,44718,32625,44574,44575,44576,44421,44536,44537,44538,38047,38045,43134,43047,44475,44476,44539,36827,36828,36829,44216,44217,44218,44472,44473,44474,44197,44608,44609,44394,44395,44270,44492,44703,44704,44632,44670,44671,44672,44673,44674,44675,44483,44484,44485,44249,44250,44251,15245,15246,15247,15248,15249,15250,15251,15252,15253,15254,44398,44399,44400,30406,30407,30408,6861,36247,40051,40052,44446,44447,44448,44246,44247,44248,44396,44397,26976,44647,44648,44431,44432,44433,44306,44307,44308,44551,44552,44553,25427,44494,44495,44341,44491,44342,44225,44226,44227,44438,44437,20737,44630,44631,44231,44315,44316,44707,44708,44647,44252,44193,44194,44195,44621,44622,44623,44460,44461,44462,44274,44275,44276,44580,44581,44582,44708,44732,44733,44508,31873,36564,44731,44697,44698,44699,44370,44371,44372,44206,44207,44208,44428,44459,44347,44481,44298,44282,44283,44284,44243,44244,44245,17197,44488,44489,44490,44373,44374,44375,44253,44254,44255,44725,44726,44727,44496,44497,44331,44639,44640,44641,44540,44541,44542,44688,44689,44690,44437,44438,44439,44377,44347,44428,44562,3743,44563,44443,44444,44445,44341,44342,44343,44358,44359,44360,44320,44321,44322,44263,28429,44715,44716,44566,44567,44568,44411,44412,44413,44668,44669,17778,44663,44664,7773,44577,44578,44579,44305,44649,44650,44651,44353,44354,44676,44677,44678,44612,44613,44614,44486,44525,44526,29736,44333,44334,42022,44233,44618,44503,44504,6861,40051,44487,44390,44327,44328,44329,44475,44476,44477,44404,44405,44406,44511,44317,44318,44319,44211,44212,44376,44347,44377,44273,44237,44238,44239,44522,44523,44524,44498,44499,44356,44349,44376,44347,44356,44355,44422,44654,44655,44656,44595,44596,44597,44364,44365,44366,44665,44666,44667,44624,44625,44626,44299,44300,44301,44260,44261,44262,44257,44258,44259,44185,44186,378,44627,44628,44629,467,44455,44456,44401,44402,44403,37628,37629,37630,44359,44358,44583,44584,9175,44544,44545,44533,44534,44535,44514,44515,44516,44203,44204,44205,44200,44201,44202,44661,10016,44662,44378,44379,44380,44712,44713,44714,44604,44605,44606,44353,44354,44569,44570,44571,44381,44382,44383,44694,44695,44696,44414,44415,39257,44267,44268,44269,44517,44518,44519,44234,44235,44236,44468,44391,44392,44393,44335,44336,44337,44548,44549,44550,44520,44521,6861,29394,44296,44297,44587,44588,44589,44312,44313,44314,6823,44294,44295,44277,44500,44501,44502,44493,44213,44410,44214,44564,44565,44430) AND md.id IN (0,16088,16087,15930,16144,16062,15954,16035,15902,15996,15924,16077,16105,16020,15962,16103,15865,15945,16008,16091,16141,16139,15864,15969,16131,16050,15887,15875,16138,16014,16010,15957,15968,15923,16101,16129,15986,15944,15909,16061,16034,15882,16049,15960,16109,16064,15952,16085,15994,16137,16122,16022,16096,16060,16002,15881,16055,15988,16102,16081,15868,15992,16030,16078,16112,16126,16082,9436,15989,16124,16075,15920,15873,16000,15987,15886,15903,16042,15915,16106,16007,16057,16133,16123,15937,16093,16069,15978,15982,15950,15947,15897,15953,15884,15891,15999,15983,15934,15879,16043,16017,16100,16016,15927,15867,15921,16038,15955,16136,16070,15984,16052,15893,16053,11276,15877,16011,16086,15972,15911,16028,16130,16118,16120,16018,15898,3549,15974,7922,13176,15998,15896,15973,16107,15993,15936,16059,16031,16027,15885,16019,16099,15939,16132,15900,15866,16095,16004,15907,15917,16073,16143,16039,15913,16142,16128,15963,15871,16003,16015,15931,15922,15892,16025,15964,15901,16140,15926,16033,16104,15942,16054,16125,15995,15991,16063,15997,15976,15959,15941,15908,16135,16067,15980,16117,16115,16072,15935,16108,15956,16121,16089,16048,15948,16092,16037,16023,15970,15904,15946,16012,15977,16041,15940,15874,15965,15916,15890,16047,16079,16066,15985,16110,16080,15961,16116,16097,15933,15906,15905,15863,16098,16001,15975,16032,11661,16074,16056,16051,16044,15870,15869,16114,15966,16134,16083,16119,16068,15967,16127,15981,15910,15958,16045,15888,16009,15971,15949,16058,16046,16094,16084,15929,15919,16076,16013,15938,15928,15918,16036,16029,15979,15880,16065,15914)
+     AND 1=1 AND md.publish_date IS NOT NULL
+    GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, co_author, corr_author
+    ORDER BY cited_by DESC) AS rq
+    WHERE  1=1  LIMIT 100 OFFSET 0
+"""
+
+
 def scientists_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter=None):
     array_advanced = {"Date": "date",
                       "Co-author": "co_author",
                       "Cited by": "cited_by",
                       "Corr. author": "corr_author"
                       }
-    result_authors = es_query_filter(query, product_id)['authors']
-
+    target_ids = es_query_filter(query, product_id)  # if query else get_product_data_and_authors_ids(product_id)
     query_all_condition = "1=1"
-    if len(result_authors) > 0:
-        query_all_condition = "ma.id IN ({})".format(",".join(str(id) for id in [0, *result_authors]))
+    if len(target_ids['authors']):
+        query_all_condition = "ma.id IN ({}) AND md.id IN ({})".format(
+            ",".join(str(id) for id in [0, *target_ids['authors']]),
+            ",".join(str(id) for id in [0, *target_ids['ids']]))
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
-    query_all = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, md.id as data_id,"
-                 "  ma.email as email, false as is_new, ma.cited as cited_by, MAX(md.publish_date) as date"
-                 " FROM merged_authors AS ma"
-                 " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data) as mda ON mda.aid = ma.id"
-                 " LEFT JOIN merged_data AS md ON mda.id = md.id"
-                 " LEFT JOIN product_results as pr ON md.id = pr.merged_data_id"
-                 " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL AND {query_condition}"
-                 " GROUP BY md.id, ma.id, ma.first_name, ma.last_name, ma.email, ma.cited ").format(
-        product_id=product_id, query_condition=query_all_condition)
-
-    query_coauthors = ("SELECT ma.id as maid, count(md.id) AS count_co FROM merged_data AS md"
-                       " LEFT JOIN merged_data_author_organizations AS mdao ON md.id = mdao.data_id"
-                       " LEFT JOIN merged_authors AS ma ON ma.id = mdao.author_id"
-                       " WHERE ma.id NOT IN (SELECT UNNEST(md.correspondence) AS corr"
+    query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
+                       " FROM ({product_authors_query}) AS da"
+                       " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
                        "                      FROM product_results AS pr "
                        "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                       "                      WHERE pr.products_id = {product_id}) AND md.publish_date IS NOT NULL"
-                       " AND ma.id IN (SELECT UNNEST(md.authors) AS author"
-                       "                FROM product_results AS pr"
-                       "                LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                       "                WHERE pr.products_id = {product_id}) AND md.publish_date IS NOT NULL"
-                       " AND md.publish_date IS NOT NULL"
-                       " GROUP BY maid").format(product_id=product_id)
+                       "                      WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL)"
+                       " GROUP BY maid").format(product_authors_query=gen_product_authors_query(product_id),
+                                                product_id=product_id)
 
-    query_corresp = ("SELECT corrs.corr as corr, corrs.count as count_corr"
-                     " FROM (SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count"
-                     "        FROM product_results AS pr"
-                     "        LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                     "        WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL"
-                     "        GROUP BY corr) AS corrs"
-                     " GROUP BY corrs.corr, corrs.count").format(product_id=product_id)
+    query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr"
+                     " FROM product_results AS pr"
+                     " LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
+                     " WHERE pr.products_id = {product_id} AND md.publish_date IS NOT NULL"
+                     " GROUP BY corr").format(product_id=product_id)
 
-    result_query = ("SELECT  q_all.id, q_all.first_name, q_all.last_name, q_all.email, "
-                    "  q_all.is_new, q_all.cited_by, q_all.date, array_agg(mo.id) as organizations_ids, "
+    result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
+                    " ma.email as email, ma.cited as cited_by, MAX(md.publish_date) AS date,"
+                    " array_agg(mo.id) as organizations_ids, "
                     "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
                     "   CASE WHEN length(mo.organization)::boolean THEN "
                     "    concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
                     "    ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
-                    "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END  as co_author,"
+                    "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
                     "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
-                    " FROM ({query_all}) as q_all "
-                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = q_all.id AND mdao.data_id = q_all.data_id"
+                    " FROM ({product_authors_query}) as da"
+                    " LEFT JOIN merged_data as md ON md.id = da.id "
+                    " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
+                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = ma.id"
+                    "  AND mdao.data_id = da.id"
                     " LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id"
                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
-                    " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = q_all.id"
-                    " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = q_all.id"
-                    " WHERE {conditions}"
-                    " GROUP BY q_all.id, q_all.first_name, q_all.last_name, q_all.email, q_all.is_new, q_all.cited_by,"
-                    "  q_all.date, co_author, corr_author"
+                    " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
+                    " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id"
+                    " WHERE {query_all_condition} AND {conditions} AND md.publish_date IS NOT NULL"
+                    " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, co_author, corr_author"
                     " ORDER BY {sort_field} {sort_order}").format(
-        query_all=query_all,
+        product_authors_query=gen_product_authors_query(product_id),
+        data_ids=target_ids['ids'],
         query_coauthors=query_coauthors,
         query_corresp=query_corresp,
+        query_all_condition=query_all_condition,
+        authors_ids=target_ids['authors'],
         conditions=generate_filter_conditions(filter),
         sort_field=sort_field,
         sort_order=sort_order
@@ -384,10 +442,10 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     query_condition = "1 = 1"
     if len(result_refs) > 0:
         query_condition = "md.id IN  ({})".format(",".join(str(id) for id in [0, *result_refs]))
-    #elif query:
+    # elif query:
     #    query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
     elif query:
-         query_condition = "1 = 2"
+        query_condition = "1 = 2"
     sql_query = (
         "SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
         "  false as is_new, pr.enabled as enabled"
