@@ -111,6 +111,7 @@ class Config(object):
     AWS_BUCKET = os.environ.get('AWS_BUCKET', 'labratfinder')
     AWS_PUBLIC_URL = os.environ.get('AWS_PUBLIC_URL', 'https://s3-us-west-2.amazonaws.com/labratfinder/')
     SHOW_PROCESSING_PRODUCTS = bool(os.environ.get('SHOW_PROCESSING_PRODUCTS', True))
+    PUBLISH_DATE_COND = ''  # "AND md.publish_date IS NOT NULL "
 
 
 class ProductionConfig(Config):

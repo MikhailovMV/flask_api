@@ -392,7 +392,7 @@ def generate_mailing_list():
                      "  AND da.aid = mdao.author_id"
                      " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
                      " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
-                     " WHERE md.publish_date IS NOT NULL AND " +
+                     " WHERE 1 = 1 {publish_date_cond} AND " +
                      (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                    if queried_ids else ''))) +
                      " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
@@ -400,7 +400,8 @@ def generate_mailing_list():
                                                     product_id=product.id,
                                                     ids=",".join(str(x) for x in (selected_ids or queried_ids)),
                                                     sort=mailing_list_sort_order[str(request_content['sort'])],
-                                                    conditions=generate_filter_conditions(filter))
+                                                    conditions=generate_filter_conditions(filter),
+                                                    publish_date_cond=app.config['PUBLISH_DATE_COND'])
             authors = db.engine.execute(query)
             data = authors.fetchall()
 
