@@ -586,10 +586,11 @@ class Plan(db.Model):
     products = db.Column(db.Integer, nullable=False)
     price = db.Column(db.Integer, nullable=False)
     discount = db.Column(db.Integer, nullable=False)
-    stripe_product_id = db.Column(db.Text, nullable=True, unique=True)
+    stripe_product_id = db.Column(db.Text, nullable=True)
     stripe_plan_id = db.Column(db.Text, nullable=True, unique=True)
     active = db.Column(db.Boolean, nullable=False, server_default='true')
     is_dev = db.Column(db.Boolean, nullable=False, server_default='false')
+    is_yearly = db.Column(db.Boolean, nullable=False, server_default='false')
 
 
 ProductId = db.Sequence('products_id_seq', start=1)
