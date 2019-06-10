@@ -335,7 +335,7 @@ def plans():
     plans = (db.session.query(Plan)
              .filter(Plan.active == True,
                      Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE']))
-             .order_by(Plan.price.asc(), Plan.is_yearly.asc())
+             .order_by(Plan.is_yearly.asc(), Plan.price.asc())
              .all())
     result = []
     for plan in plans:
