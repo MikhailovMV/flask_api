@@ -701,7 +701,7 @@
    <h3>/plans</h3>
    <div class="plans">
       <p>
-         <button id='plansRequest-testing'>GET</button><br/>
+         <button id='plansRequest-testing'>POST</button><br/>
          <br/>
          Request<br/>
       <pre  class="request-container"></pre>
@@ -731,7 +731,7 @@
          $( function() {
            $( "#plansRequest-testing" ).click(function(){
                
-                send_request(".plans","/plans", "GET")
+                send_request(".plans","/plans", "POST")
                     
                     
                 });

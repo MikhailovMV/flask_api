@@ -332,8 +332,11 @@ def deleteproduct():
 @app.route('/plans', methods=['POST'])
 @error_processing
 def plans():
-    plans = db.session.query(Plan).filter(Plan.active == True,
-                                          Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE'])).all()
+    plans = (db.session.query(Plan)
+             .filter(Plan.active == True,
+                     Plan.is_dev == (not app.config['STRIPE']['LIVE_MODE']))
+             .order_by(Plan.price.asc(), Plan.is_yearly.asc())
+             .all())
     result = []
     for plan in plans:
         result.append({
