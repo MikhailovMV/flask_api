@@ -648,7 +648,8 @@ def format_user_info(auth_user: User) -> dict:
             "products": plan.products,
             "title": plan.title,
             "price": plan.price,
-            "discount": plan.discount
+            "discount": plan.discount,
+            "yearly": plan.is_yearly,
         }
     return result
 
