@@ -342,6 +342,7 @@ def plans():
             "title": plan.title,
             "price": plan.price,
             "discount": plan.discount,
+            "yearly": plan.is_yearly
         })
 
     try:
