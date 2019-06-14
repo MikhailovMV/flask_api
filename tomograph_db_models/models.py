@@ -619,6 +619,8 @@ class Product(db.Model, DictableModel):
     processing_finished_at = db.Column(db.DateTime, nullable=True, index=True)
     crawls_count = db.Column(db.Integer, nullable=False, server_default='0')
     last_item_parsed_at = db.Column(db.DateTime, nullable=True, index=True)
+    count_end_users = db.Column(db.Integer, nullable=True)
+    count_refs = db.Column(db.Integer, nullable=True)
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
 
