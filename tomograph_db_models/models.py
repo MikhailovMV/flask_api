@@ -448,8 +448,8 @@ class MergedAuthor(db.Model):
     pubmed_id = db.Column(db.ForeignKey('pubmed_authors.id'))
     pmc_id = db.Column(db.ForeignKey('pmc_authors.id'))
     scopus_id = db.Column(db.ForeignKey('science_direct_authors.scopus_id'))
-    co_author = db.Column(db.Integer, nullable=True)
-    corr_author = db.Column(db.Integer, nullable=True)
+    co_author_count = db.Column(db.Integer, nullable=True)
+    corr_author_count = db.Column(db.Integer, nullable=True)
 
     pmc = db.relationship('PmcAuthor', primaryjoin='MergedAuthor.pmc_id == PmcAuthor.id', backref='merged_authors')
     pubmed = db.relationship('PubmedAuthor', primaryjoin='MergedAuthor.pubmed_id == PubmedAuthor.id',
