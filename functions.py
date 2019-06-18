@@ -76,6 +76,9 @@ with app.app_context():
             logger.debug("Query Complete! Total Time: {}".format(total))
 
 
+
+
+
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
 
@@ -375,21 +378,18 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
-    query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
-                       " FROM ({product_authors_query}) AS da"
-                       " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
-                       "                      FROM product_results AS pr "
-                       "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                       "                      WHERE pr.products_id = {product_id} {publish_date_cond})"
-                       " GROUP BY maid").format(product_authors_query=gen_product_authors_query(product_id),
-                                                product_id=product_id,
-                                                publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
-    query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr"
-                     " FROM product_results AS pr"
-                     " LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
+
+    query_coauthors = ("SELECT author_id as maid, co_author_count AS count_co"
+                       " FROM aggregates_product_author_coauthor_corrauthor AS da"
+                       " WHERE products_id = {product_id} {publish_date_cond})"
+                       " ").format(product_id=product_id,
+                                    publish_date_cond=app.config['PUBLISH_DATE_COND'])
+
+    query_corresp = ("SELECT author_id AS corr, corr_author_count AS count_corr"
+                     " FROM aggregates_product_author_coauthor_corrauthor"
                      " WHERE pr.products_id = {product_id} {publish_date_cond}"
-                     " GROUP BY corr").format(product_id=product_id, publish_date_cond=app.config['PUBLISH_DATE_COND'])
+                     " ").format(product_id=product_id, publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
     result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                     " ma.email as email, ma.cited as cited_by, MAX(md.publish_date) AS date,"
