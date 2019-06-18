@@ -78,7 +78,6 @@ with app.app_context():
 
 
 
-
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
 
@@ -382,13 +381,13 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
     query_coauthors = ("SELECT author_id as maid, co_author_count AS count_co"
                        " FROM aggregates_product_author_coauthor_corrauthor"
-                       " WHERE products_id = {product_id} {publish_date_cond}"
+                       " WHERE product_id = {product_id} {publish_date_cond}"
                        " ").format(product_id=product_id,
                                     publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
     query_corresp = ("SELECT author_id AS corr, corr_author_count AS count_corr"
                      " FROM aggregates_product_author_coauthor_corrauthor"
-                     " WHERE products_id = {product_id} {publish_date_cond}"
+                     " WHERE product_id = {product_id} {publish_date_cond}"
                      " ").format(product_id=product_id, publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
     result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
