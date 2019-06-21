@@ -747,5 +747,23 @@ class AggregatesCoauthorCorrauthor(db.Model):
     co_author_count = db.Column(db.Integer, nullable=True)
     corr_author_count = db.Column(db.Integer, nullable=True)
     max_publish_date = db.Column(db.DateTime)
-   
 
+
+class CrawlMetaInfo(db.Model):
+    __tablename__ = 'crawl_meta_info'
+    __table_args__ = (
+        db.Index('crawl_meta_info_idx_1', 'query', 'crawl_index'),
+    )
+
+    query = db.Column(db.String, primary_key=True)
+    crawl_index = db.Column(db.Integer, primary_key=True)
+    products_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
+    crawl_started_at = db.Column(db.DateTime, nullable=True, index=True)
+    crawl_finished_at = db.Column(db.DateTime, nullable=True, index=True)
+    estimated_references_count = db.Column(db.Integer, nullable=True)
+    counts_by_years = db.Column(db.JSON, nullable=True)
+    error = db.Column(db.Text, nullable=True)
+    last_year_parsed = db.Column(db.Integer, nullable=False, server_default='2013')
+    last_page_parsed = db.Column(db.Integer, nullable=False, server_default='0')
+    processing_finished_at = db.Column(db.DateTime, nullable=True, index=True)
+    last_item_parsed_at = db.Column(db.DateTime, nullable=True, index=True)
