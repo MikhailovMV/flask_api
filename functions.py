@@ -402,7 +402,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
                     " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
                     " WHERE {query_all_condition} AND {conditions} {publish_date_cond}"
-                    " GROUP BY ma.id, coauthors.max_publish_date"
+                    " GROUP BY ma.id, coauthors.max_publish_date, coauthors.count_co, coauthors.count_corr"
                     " ORDER BY {sort_field} {sort_order}").format(
         product_authors_query=gen_product_authors_query(product_id),
         data_ids=target_ids['ids'],
