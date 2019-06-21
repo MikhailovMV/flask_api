@@ -393,7 +393,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                     "    concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
                     "    ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
                     "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
-                    "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
+                    "  CASE WHEN coauthors.count_corr IS NULL THEN 0 ELSE coauthors.count_corr END as corr_author"
                     " FROM ({product_authors_query}) as da"
                     " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
                     " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = ma.id"
