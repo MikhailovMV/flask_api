@@ -75,8 +75,7 @@ with app.app_context():
             total = time.time() - conn.info['query_start_time'].pop(-1)
             logger.debug("Query Complete! Total Time: {}".format(total))
 
-
-
+ 
 
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
@@ -379,19 +378,15 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 
 
-    query_coauthors = ("SELECT author_id as maid, co_author_count AS count_co"
+    query_coauthors = ("SELECT author_id as maid, co_author_count AS count_co, corr_author_count AS count_corr, max_publish_date"
                        " FROM aggregates_product_author_coauthor_corrauthor"
                        " WHERE product_id = {product_id} {publish_date_cond}"
                        " ").format(product_id=product_id,
                                     publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
-    query_corresp = ("SELECT author_id AS corr, corr_author_count AS count_corr"
-                     " FROM aggregates_product_author_coauthor_corrauthor"
-                     " WHERE product_id = {product_id} {publish_date_cond}"
-                     " ").format(product_id=product_id, publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
     result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
-                    " ma.email as email, ma.cited as cited_by, MAX(md.publish_date) AS date,"
+                    " ma.email as email, ma.cited as cited_by, coauthors.publish_date AS date,"
                     " array_agg(mo.id) as organizations_ids, "
                     "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
                     "   CASE WHEN length(mo.organization)::boolean THEN "
@@ -400,16 +395,14 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                     "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
                     "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
                     " FROM ({product_authors_query}) as da"
-                    " LEFT JOIN merged_data as md ON md.id = da.id "
                     " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
                     " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = ma.id"
                     "  AND mdao.data_id = da.id"
                     " LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id"
                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
                     " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
-                    " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id"
                     " WHERE {query_all_condition} AND {conditions} {publish_date_cond}"
-                    " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, co_author, corr_author"
+                    " "
                     " ORDER BY {sort_field} {sort_order}").format(
         product_authors_query=gen_product_authors_query(product_id),
         data_ids=target_ids['ids'],
