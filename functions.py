@@ -386,7 +386,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
 
     result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
-                    " ma.email as email, ma.cited as cited_by, coauthors.publish_date AS date,"
+                    " ma.email as email, ma.cited as cited_by, coauthors.max_publish_date AS date,"
                     " array_agg(mo.id) as organizations_ids, "
                     "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
                     "   CASE WHEN length(mo.organization)::boolean THEN "
