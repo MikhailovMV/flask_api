@@ -75,7 +75,6 @@ with app.app_context():
             total = time.time() - conn.info['query_start_time'].pop(-1)
             logger.debug("Query Complete! Total Time: {}".format(total))
 
- 
 
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
@@ -258,11 +257,19 @@ def es_query_filter(query, product_id):
 def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
     result_authors = es_query_filter(query, product_id)['authors']
 
+    result = {
+        "items": [],
+        "total": 0,
+        "items_per_page": items_per_page,
+        "page": page + 1
+    }
+
     filter_additional = ""
     if len(result_authors) > 0:
         filter_additional = " AND ma.id IN (" + ",".join(str(x) for x in [0, *result_authors]) + ") "
     elif query:
-        filter_additional = "AND 1 = 2"
+        return result
+
     sql_query = (
         "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
         " CASE WHEN length(mo.organization)::boolean THEN "
@@ -290,14 +297,22 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
     organizations = db.engine.execute(sql_query)
     data = organizations.fetchall()
 
-    return data
+    if data:
+        result['total'] = data[0].full_count
+        result['items'] = [{'id': val.id,
+                            'title': val.title,
+                            'address': val.address,
+                            'scientists_count': val.scientists_count
+                            } for val in data]
+
+    return result
 
 
 def gen_product_authors_query(product_id):
     return ("SELECT DISTINCT md.id, unnest(md.authors) as aid "
             " FROM merged_data AS md"
             " LEFT JOIN product_results AS pr ON merged_data_id = id"
-            " WHERE pr.products_id = {product_id} {publish_date_cond}")\
+            " WHERE pr.products_id = {product_id} {publish_date_cond}") \
         .format(product_id=product_id, publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
 
@@ -376,14 +391,12 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
-
-
-    query_coauthors = ("SELECT author_id as maid, co_author_count AS count_co, corr_author_count AS count_corr, max_publish_date"
-                       " FROM aggregates_product_author_coauthor_corrauthor"
-                       " WHERE product_id = {product_id} {publish_date_cond}"
-                       " ").format(product_id=product_id,
-                                    publish_date_cond=app.config['PUBLISH_DATE_COND'])
-
+    query_coauthors = (
+        "SELECT author_id as maid, co_author_count AS count_co, corr_author_count AS count_corr, max_publish_date"
+        " FROM aggregates_product_author_coauthor_corrauthor"
+        " WHERE product_id = {product_id} {publish_date_cond}"
+        " ").format(product_id=product_id,
+                    publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
     result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                     " ma.email as email, ma.cited as cited_by, coauthors.max_publish_date AS date,"
@@ -425,14 +438,39 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         offset=int(page) * int(items_per_page)
     )
 
-    all_scientist = db.engine.execute(result_query_for_filter_by_corr_and_co)
-    all_scientist = all_scientist.fetchall()
+    data = db.engine.execute(result_query_for_filter_by_corr_and_co)
+    data = data.fetchall()
 
-    return all_scientist
+    result = {
+        "items": [{'id': val.id,
+                   'first_name': val.first_name,
+                   'last_name': val.last_name,
+                   'email': val.email,
+                   'is_new': val.is_new,
+                   'cited_by': val.cited_by,
+                   'postal_address': val.postal_address,
+                   'date': val.date,
+                   'organizations_ids': val.organizations_ids,
+                   'corr_author': val.corr_author,
+                   'co_author': val.co_author
+                   } for val in data],
+        "total": data[0].full_count if data else 0,
+        "items_per_page": items_per_page,
+        "page": page + 1
+    }
+
+    return result
 
 
 def references_function(product_id, sort_field, sort_order, items_per_page, page, query=""):
     result_refs = es_query_filter(query, product_id)['ids']
+
+    result = {
+        "items": [],
+        "total": 0,
+        "items_per_page": items_per_page,
+        "page": page + 1
+    }
 
     query_condition = "1 = 1"
     if len(result_refs) > 0:
@@ -440,10 +478,13 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     # elif query:
     #    query_condition = "LOWER(title) LIKE '%%{}%%'".format(query)
     elif query:
-        query_condition = "1 = 2"
+        return result
+
+    null_date = '1900-01-01'  # '2099-01-01' if sort_order == 'ASC' else '1900-01-01'
     sql_query = (
-        "SELECT count(*) OVER() AS full_count, md.id, citations, publish_date as date, md.title, md.url, md.journal,"
-        "  false as is_new, pr.enabled as enabled"
+        "SELECT count(*) OVER() AS full_count, md.id, citations,"
+        " CASE WHEN publish_date IS NULL THEN '{null_date}' ELSE publish_date END as date,"
+        "  md.title, md.url, md.journal, false as is_new, pr.enabled as enabled"
         # ", 0 AS if_value "
         ", CASE WHEN jr.if_sjr IS NULL THEN '0' ELSE REPLACE(jr.if_sjr, ',', '.') END as if_value"
         " FROM merged_data AS md"
@@ -454,6 +495,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
         " ORDER BY {sort_field} {sort_order}"
         " LIMIT {items_per_page}"
         " OFFSET {offset}").format(
+        null_date=null_date,
         product_id=product_id,
         publish_date_cond=app.config['PUBLISH_DATE_COND'],
         query_condition=query_condition,
@@ -465,7 +507,20 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
     references = db.engine.execute(sql_query)
     data = references.fetchall()
 
-    return data
+    if data:
+        result['total'] = data[0].full_count
+        result['items'] = [{'id': val.id,
+                            'citations': val.citations,
+                            'date': val.date if datetime.datetime(1920, 1, 1) < val.date < datetime.datetime.now() +
+                                                datetime.timedelta(days=600) else 'unknown',
+                            'title': val.title,
+                            'url': val.url,
+                            'is_new': val.is_new,
+                            'enabled': val.enabled,
+                            'journal': val.journal,
+                            'if': val.if_value
+                            } for val in data]
+    return result
 
 
 class ObjectView(object):
@@ -505,7 +560,6 @@ def get_entities_counts(products_ids, es_filter=None):
     d = dict([(v.products_id, v) for v in data])
     return {id: d.get(id, ObjectView({'references_count': 0, 'scientists_count': 0, 'organizations_count': 0}))
             for id in products_ids}
-    
 
 
 def merged_data_with_pmc():

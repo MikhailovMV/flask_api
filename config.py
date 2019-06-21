@@ -140,7 +140,7 @@ class DevelopmentConfig(Config):
     UWSGI_IMPORT = False
     FLASK_DEBUG = True
     SCHEDULE_JOBS = False
-
+    IS_CACHE_ENABLED = False
 
 
 class TestingConfig(Config):
