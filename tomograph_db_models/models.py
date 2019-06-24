@@ -746,8 +746,21 @@ class AggregatesCoauthorCorrauthor(db.Model):
     author_id = db.Column(db.ForeignKey('merged_authors.id'), nullable=False, primary_key=True)
     co_author_count = db.Column(db.Integer, nullable=True)
     corr_author_count = db.Column(db.Integer, nullable=True)
-    max_publish_date = db.Column(db.DateTime)
+    max_publish_date = db.Column(db.DateTime, nullable=True)
+    organizations_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=True)
+    postal_address = db.Column(db.Text, nullable=True)
 
+
+class AggregatesAuthors(db.Model):
+    __tablename__ = 'aggregates_authors'
+    id = db.Column(db.BigInteger, nullable=False, primary_key=True)
+    product_id = db.Column(db.Integer, nullable=False)
+    author_id = db.Column(db.BigInteger, nullable=False)
+    co_author_count = db.Column(db.Integer, nullable=True)
+    corr_author_count = db.Column(db.Integer, nullable=True)
+    max_publish_date = db.Column(db.DateTime, nullable=True)
+    organizations_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=True)
+    postal_address = db.Column(db.Text, nullable=True)
 
 class CrawlMetaInfo(db.Model):
     __tablename__ = 'crawl_meta_info'

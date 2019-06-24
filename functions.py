@@ -52,6 +52,72 @@ cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
+
+
+
+
+def product_authors_query_for_aggregates(product_id):
+    return ("SELECT DISTINCT md.id, unnest(md.authors) as aid "
+            " FROM merged_data AS md"
+            " LEFT JOIN product_results AS pr ON merged_data_id = id"
+            " WHERE pr.products_id = {product_id}")\
+        .format(product_id=product_id)
+
+
+
+def scientists_aggrerates_function(product_id):
+
+    query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
+                       " FROM ({product_authors_query}) AS da"
+                       " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
+                       "                      FROM product_results AS pr "
+                       "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
+                       "                      WHERE pr.products_id = {product_id})"
+                       " GROUP BY maid").format(product_authors_query=product_authors_query_for_aggregates(product_id),
+                                                product_id=product_id,
+                                               )
+
+    query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr"
+                     " FROM product_results AS pr"
+                     " LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
+                     " WHERE pr.products_id = {product_id}"
+                     " GROUP BY corr").format(product_id=product_id)
+
+    result_query = ("SELECT ma.id as author_id, "
+                    " MAX(md.publish_date) AS max_publish_date,"
+                    " array_agg(mo.id) as organizations_ids, "
+                    "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
+                    "   CASE WHEN length(mo.organization)::boolean THEN "
+                    "    concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
+                    "    ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
+                    "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author_count,"
+                    "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author_count"
+                    " FROM ({product_authors_query}) as da"
+                    " LEFT JOIN merged_data as md ON md.id = da.id "
+                    " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
+                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = ma.id"
+                    "  AND mdao.data_id = da.id"
+                    " LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id"
+                    " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
+                    " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
+                    " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id"
+                    " "
+                    " GROUP BY ma.id, co_author_count, corr_author_count"
+                    " ").format(
+        product_authors_query=product_authors_query_for_aggregates(product_id),
+        query_coauthors=query_coauthors,
+        query_corresp=query_corresp
+    )
+
+
+    all_scientist = db.engine.execute(result_query)
+    all_scientist = all_scientist.fetchall()
+
+    return all_scientist
+
+
+
+
 with app.app_context():
     if app.config['NEED_INIT']:
         app.logger.debug('start migrations')
@@ -74,6 +140,25 @@ with app.app_context():
         def after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             total = time.time() - conn.info['query_start_time'].pop(-1)
             logger.debug("Query Complete! Total Time: {}".format(total))
+
+    for product_id in range(14, 60):
+        dt = scientists_aggrerates_function(product_id)
+        for line in dt:
+            print(line)
+            newAgg = AggregatesAuthors(
+                    product_id = product_id,
+                    author_id = line.author_id,
+                    co_author_count = line.co_author_count,
+                    corr_author_count = line.corr_author_count,
+                    max_publish_date = line.max_publish_date,
+                    organizations_ids = line.organizations_ids,
+                    postal_address = line.postal_address
+                    )
+            db.session.add(newAgg)
+        print("===============================")
+        db.session.flush()
+        db.session.commit()
+
 
 
 def parseint(string):
