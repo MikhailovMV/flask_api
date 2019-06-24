@@ -149,7 +149,6 @@ with app.app_context():
     #     db.session.flush()
     #     db.session.commit()
 
-
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
 

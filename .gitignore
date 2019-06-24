@@ -10,3 +10,5 @@ error.log
 ./parser
 ./.idea
 parsing_results/*
+api_env
+.idea

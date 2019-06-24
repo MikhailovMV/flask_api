@@ -519,7 +519,7 @@ class MergedFigure(db.Model):
 
     table_args__ = (db.Index('ix_merged_figures_data_id', data_id))
 
-    
+
 MergedOrganizationId = db.Sequence('merged_organizations_id_seq', start=1)
 
 
@@ -632,6 +632,7 @@ class ProductResults(db.Model):
     merged_data_id = db.Column(db.ForeignKey('merged_data.id'), nullable=False, primary_key=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     enabled = db.Column(db.Boolean, nullable=False, index=True)
+    # query_id = db.Column(db.ForeignKey('crawl_meta_info.id'), nullable=True, index=True)
 
 
 class ProductsSetting(db.Model, DictableModel):
@@ -722,8 +723,8 @@ class WidgetDesign(db.Model, DictableModel):
 
 class Journals(db.Model, DictableModel):
     __tablename__ = 'journals'
-    
-    id = db.Column(db.Integer,  primary_key=True, autoincrement=True)
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     sourceid = db.Column(db.BigInteger, nullable=False)
     title = db.Column(db.Text, nullable=False, index=True)
     title_lower = db.Column(db.Text, nullable=True, index=True)
@@ -762,14 +763,19 @@ class AggregatesAuthors(db.Model):
     organizations_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=True)
     postal_address = db.Column(db.Text, nullable=True)
 
+
+CrawlMetaInfoId = db.Sequence('crawl_meta_info_id_seq', start=1)
+
+
 class CrawlMetaInfo(db.Model):
     __tablename__ = 'crawl_meta_info'
     __table_args__ = (
         db.Index('crawl_meta_info_idx_1', 'query', 'crawl_index'),
     )
 
-    query = db.Column(db.String, primary_key=True)
-    crawl_index = db.Column(db.Integer, primary_key=True)
+    id = db.Column(db.Integer, CrawlMetaInfoId, primary_key=True, autoincrement=True)
+    query = db.Column(db.String, nullable=False, unique=True)
+    crawl_index = db.Column(db.Integer, nullable=False)
     products_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
     crawl_started_at = db.Column(db.DateTime, nullable=True, index=True)
     crawl_finished_at = db.Column(db.DateTime, nullable=True, index=True)
