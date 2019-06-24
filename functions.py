@@ -53,20 +53,15 @@ cache.init_app(app)
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
 
-
-
-
 def product_authors_query_for_aggregates(product_id):
     return ("SELECT DISTINCT md.id, unnest(md.authors) as aid "
             " FROM merged_data AS md"
             " LEFT JOIN product_results AS pr ON merged_data_id = id"
-            " WHERE pr.products_id = {product_id}")\
+            " WHERE pr.products_id = {product_id}") \
         .format(product_id=product_id)
 
 
-
 def scientists_aggrerates_function(product_id):
-
     query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
                        " FROM ({product_authors_query}) AS da"
                        " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
@@ -75,7 +70,7 @@ def scientists_aggrerates_function(product_id):
                        "                      WHERE pr.products_id = {product_id})"
                        " GROUP BY maid").format(product_authors_query=product_authors_query_for_aggregates(product_id),
                                                 product_id=product_id,
-                                               )
+                                                )
 
     query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr"
                      " FROM product_results AS pr"
@@ -109,13 +104,10 @@ def scientists_aggrerates_function(product_id):
         query_corresp=query_corresp
     )
 
-
     all_scientist = db.engine.execute(result_query)
     all_scientist = all_scientist.fetchall()
 
     return all_scientist
-
-
 
 
 with app.app_context():
@@ -129,36 +121,33 @@ with app.app_context():
         logger = logging.getLogger('labratfinder.sqltime')
         logger.setLevel(logging.DEBUG)
 
-
         @event.listens_for(Engine, "before_cursor_execute")
         def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             conn.info.setdefault('query_start_time', []).append(time.time())
             logger.debug("Start Query: {}".format(statement))
-
 
         @event.listens_for(Engine, "after_cursor_execute")
         def after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             total = time.time() - conn.info['query_start_time'].pop(-1)
             logger.debug("Query Complete! Total Time: {}".format(total))
 
-    for product_id in range(14, 60):
-        dt = scientists_aggrerates_function(product_id)
-        for line in dt:
-            print(line)
-            newAgg = AggregatesAuthors(
-                    product_id = product_id,
-                    author_id = line.author_id,
-                    co_author_count = line.co_author_count,
-                    corr_author_count = line.corr_author_count,
-                    max_publish_date = line.max_publish_date,
-                    organizations_ids = line.organizations_ids,
-                    postal_address = line.postal_address
-                    )
-            db.session.add(newAgg)
-        print("===============================")
-        db.session.flush()
-        db.session.commit()
-
+    # for product_id in range(14, 60):
+    #     dt = scientists_aggrerates_function(product_id)
+    #     for line in dt:
+    #         print(line)
+    #         newAgg = AggregatesAuthors(
+    #             product_id=product_id,
+    #             author_id=line.author_id,
+    #             co_author_count=line.co_author_count,
+    #             corr_author_count=line.corr_author_count,
+    #             max_publish_date=line.max_publish_date,
+    #             organizations_ids=line.organizations_ids,
+    #             postal_address=line.postal_address
+    #         )
+    #         db.session.add(newAgg)
+    #     print("===============================")
+    #     db.session.flush()
+    #     db.session.commit()
 
 
 def parseint(string):
