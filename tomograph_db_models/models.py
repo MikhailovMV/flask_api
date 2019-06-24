@@ -632,7 +632,7 @@ class ProductResults(db.Model):
     merged_data_id = db.Column(db.ForeignKey('merged_data.id'), nullable=False, primary_key=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     enabled = db.Column(db.Boolean, nullable=False, index=True)
-    # query_id = db.Column(db.ForeignKey('crawl_meta_info.id'), nullable=True, index=True)
+    query_id = db.Column(db.ForeignKey('crawl_meta_info.id'), nullable=True, index=True)
 
 
 class ProductsSetting(db.Model, DictableModel):
@@ -773,7 +773,7 @@ class CrawlMetaInfo(db.Model):
         db.Index('crawl_meta_info_idx_1', 'query', 'crawl_index'),
     )
 
-    id = db.Column(db.Integer, CrawlMetaInfoId, primary_key=True, autoincrement=True)
+    id = db.Column(db.Integer, CrawlMetaInfoId, primary_key=True, autoincrement=True, unique=True)
     query = db.Column(db.String, nullable=False, unique=True)
     crawl_index = db.Column(db.Integer, nullable=False)
     products_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=False)
