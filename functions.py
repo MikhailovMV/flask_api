@@ -552,7 +552,8 @@ def get_entities_counts(products_ids, es_filter=None):
                      " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data as md"
                      "             WHERE 1=1 {publish_date_cond}) as md"
                      "  ON md.id = pr.merged_data_id AND products_id IN ({products_ids})"
-                     " LEFT JOIN merged_data_author_organizations AS dao ON md.aid = dao.author_id AND md.id = dao.data_id"
+                     " LEFT JOIN merged_data_author_organizations AS dao"
+                     "  ON md.aid = dao.author_id AND md.id = dao.data_id"
                      " WHERE {filter_conditions}"
                      " GROUP BY products_id").format(
             publish_date_cond=app.config['PUBLISH_DATE_COND'],
@@ -600,7 +601,8 @@ class ExtendedEnum(Enum):
 class FilterEntityType(ExtendedEnum):
     COUNTRY = 1, GeocodingResults.country
     STATE = 2, GeocodingResults.administrative_area_level_1
-    CITY = 3, GeocodingResults.city
+    CITY = 3, case([(GeocodingResults.city != None, GeocodingResults.city)],
+                   else_=GeocodingResults.administrative_area_level_2).label('city')
     ZIP = 4, GeocodingResults.postal_code
 
 
