@@ -479,7 +479,6 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         product_id=product_id,
         product_authors_query=gen_product_authors_query(product_id),
         data_ids=target_ids['ids'],
-        query_coauthors=query_coauthors,
         query_all_condition=query_all_condition,
         authors_ids=target_ids['authors'],
         conditions=generate_filter_conditions(filter),
