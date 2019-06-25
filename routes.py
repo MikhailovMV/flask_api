@@ -1062,6 +1062,8 @@ def widget():
                    .first())
     if not product:
         raise Exception('401', "PRODUCT_NOT_FOUND")
+    if not product.enabled:
+        raise Exception('402', "WIDGET_IS_DISABLED")
     if not user_id:
         raise Exception('504', "NO_USER_ID")
     if not user_id == product.users_id:
@@ -1444,29 +1446,29 @@ def stripe_webhook():
     return "", 200
 
 
-@app.route('/upload_files', methods=['GET'])
-def upload_files():
-    result = {}
-    try:
-        references_with_files = (db.session.query(MergedData)
-                                 .filter(sql.cast(MergedData.files, sql.String) != 'null')
-                                 .filter(sql.cast(MergedData.files, sql.String) != '[]')
-                                 .with_entities(MergedData.id, MergedData.files)
-                                 .all())
-        s3 = boto3.resource('s3')
-        for ref in references_with_files:
-            file = ref.files[0]
-            full_path = os.path.join(os.environ.get('SOURCE_FILE_PATH'), file['path'])
-            if os.path.isfile(full_path):
-                with open(full_path, 'rb') as file_data:
-                    res = s3.Bucket(app.config['AWS_BUCKET']) \
-                        .put_object(Key='{}/{}'.format(os.environ.get('AWS_TARGET_FILE_PATH'), file['path']),
-                                    Body=file_data)
-                    print('{} file {} was uploaded to s3 with result:\n{}'.format(ref.id, file['path'], res))
-                if res:
-                    os.remove(full_path)
-                result[ref.id] = res.key
-    except Exception:
-        print(format_exc())
-
-    return result_response(result, None)
+# @app.route('/upload_files', methods=['GET'])
+# def upload_files():
+#     result = {}
+#     try:
+#         references_with_files = (db.session.query(MergedData)
+#                                  .filter(sql.cast(MergedData.files, sql.String) != 'null')
+#                                  .filter(sql.cast(MergedData.files, sql.String) != '[]')
+#                                  .with_entities(MergedData.id, MergedData.files)
+#                                  .all())
+#         s3 = boto3.resource('s3')
+#         for ref in references_with_files:
+#             file = ref.files[0]
+#             full_path = os.path.join(os.environ.get('SOURCE_FILE_PATH'), file['path'])
+#             if os.path.isfile(full_path):
+#                 with open(full_path, 'rb') as file_data:
+#                     res = s3.Bucket(app.config['AWS_BUCKET']) \
+#                         .put_object(Key='{}/{}'.format(os.environ.get('AWS_TARGET_FILE_PATH'), file['path']),
+#                                     Body=file_data)
+#                     print('{} file {} was uploaded to s3 with result:\n{}'.format(ref.id, file['path'], res))
+#                 if res:
+#                     os.remove(full_path)
+#                 result[ref.id] = res.key
+#     except Exception:
+#         print(format_exc())
+#
+#     return result_response(result, None)

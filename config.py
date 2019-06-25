@@ -52,6 +52,7 @@ class Config(object):
         "203": "Password is weak, please enter new one",
         "301": "User not found, please enter different email",
         "401": "Product not found",
+        "402": "Widget is disabled",
         "501": "No stripe token",
         "502": "No plan ID",
         "503": "Bad plan ID",
