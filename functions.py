@@ -465,7 +465,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
 
-    result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
+    result_query = ("SELECT DISTINCT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                     " ma.email as email, ma.cited as cited_by, aa.max_publish_date AS date,"
                     " aa.organizations_ids as organizations_ids, "
                     " aa.postal_address as postal_address,"
