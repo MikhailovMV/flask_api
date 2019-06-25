@@ -562,7 +562,7 @@ def get_entities_counts(products_ids, es_filter=None):
         )
     else:
         sql_query = ("SELECT p.id as products_id, p.count_refs as references_count, "
-                     " '0' as organizations_count, "
+                     "  p.count_orgs as organizations_count, "
                      "  p.count_end_users as scientists_count"
                      " "
                      " FROM products as p"
