@@ -549,11 +549,13 @@ def get_entities_counts(products_ids, es_filter=None):
                      "  count(DISTINCT md.aid) as scientists_count,"
                      "  count(DISTINCT dao.organization_id) as organizations_count"
                      " FROM product_results as pr"
-                     " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data WHERE publish_date IS NOT NULL) as md"
+                     " LEFT JOIN (SELECT id, unnest(authors) as aid FROM merged_data as md"
+                     "             WHERE 1=1 {publish_date_cond}) as md"
                      "  ON md.id = pr.merged_data_id AND products_id IN ({products_ids})"
                      " LEFT JOIN merged_data_author_organizations AS dao ON md.aid = dao.author_id AND md.id = dao.data_id"
                      " WHERE {filter_conditions}"
                      " GROUP BY products_id").format(
+            publish_date_cond=app.config['PUBLISH_DATE_COND'],
             products_ids=','.join(str(id) for id in [0, *products_ids]),
             filter_conditions=('md.id IN ({ids})'.format(ids=','.join(str(id) for id in [0, *es_filter['ids']]))
                                if es_filter else '1=1')
