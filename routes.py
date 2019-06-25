@@ -379,65 +379,67 @@ def generate_mailing_list():
         if not selected_ids and query:
             queried_ids = es_query_filter(query, product_id)['authors']
         filter = request_content.get('filter', None)
+        fields = request_content.get('fields', None)
         mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
         csv = ""
         product = Product.query.filter_by(id=product_id, users_id=auth_user.id, deleted=False).first()
         if product:
-            query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
-                     " MAX(md.publish_date::DATE) as date, "
-                     " MIN(gr.formatted_address) as postal_address, "
-                     " MIN(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
-                     "   ELSE mo.organization END) as addressee,"
-                     " MIN(mo.raw_text) as alternative_address"
-                     " FROM ({product_authors_query}) as da"
-                     " LEFT JOIN merged_data as md ON md.id = da.id "
-                     " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
-                     " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id"
-                     "  AND da.aid = mdao.author_id"
-                     " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
-                     " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
-                     " WHERE 1 = 1 {publish_date_cond} AND " +
-                     (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
-                                                                                   if queried_ids else ''))) +
-                     " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
-                     " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
-                                                    product_id=product.id,
-                                                    ids=",".join(str(x) for x in (selected_ids or queried_ids)),
-                                                    sort=mailing_list_sort_order[str(request_content['sort'])],
-                                                    conditions=generate_filter_conditions(filter),
-                                                    publish_date_cond=app.config['PUBLISH_DATE_COND'])
-            authors = db.engine.execute(query)
+            sql_query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
+                         " MAX(md.publish_date::DATE) as date, "
+                         " MIN(gr.formatted_address) as postal_address, "
+                         " MIN(CASE WHEN length(mo.department)::boolean"
+                         "      THEN concat(mo.department, ', ', mo.organization)"
+                         "      ELSE mo.organization END) as addressee,"
+                         " MIN(mo.raw_text) as alternative_address"
+                         " FROM ({product_authors_query}) as da"
+                         " LEFT JOIN merged_data as md ON md.id = da.id "
+                         " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
+                         " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id"
+                         "  AND da.aid = mdao.author_id"
+                         " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
+                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
+                         " WHERE 1 = 1 {publish_date_cond} AND " +
+                         (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
+                                                                                       if queried_ids else ''))) +
+                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
+                         " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
+                                                        product_id=product.id,
+                                                        ids=",".join(str(x) for x in (selected_ids or queried_ids)),
+                                                        sort=mailing_list_sort_order[str(request_content['sort'])],
+                                                        conditions=generate_filter_conditions(filter),
+                                                        publish_date_cond=app.config['PUBLISH_DATE_COND'])
+            authors = db.engine.execute(sql_query)
             data = authors.fetchall()
 
-            if request_content['fields']['date']:
+            if fields['date']:
                 csv = csv + "DATE;"
-            if request_content['fields']['name']:
+            if fields['name']:
                 csv += "NAME;"
-            if request_content['fields']['email']:
+            if fields['email']:
                 csv += "EMAIL;"
-            if request_content['fields']['citations']:
+            if fields['citations']:
                 csv += "CITED;"
-            if request_content['fields']['mailing_address']:
+            if fields['mailing_address']:
                 csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
 
             format_str = lambda s: str(s) if s else ''
 
             for val in data:
-                if request_content['fields']['date']:
+                if fields['date']:
                     csv += format_str(val.date) + ";"
-                if request_content['fields']['name']:
+                if fields['name']:
                     name = "\"" + val.first_name + " " + val.last_name + "\"" + ";"
                     csv = csv + name
-                if request_content['fields']['email']:
+                if fields['email']:
                     csv += format_str(val.email) + ";"
-                if request_content['fields']['citations']:
+                if fields['citations']:
                     csv += format_str(val.cited_by) + ";"
-                if request_content['fields']['mailing_address']:
+                if fields['mailing_address']:
                     csv += '"' + format_str(val.addressee) + '";'
-                if request_content['fields']['mailing_address']:
+                if fields['mailing_address']:
                     csv += '"' + format_str(val.postal_address) + '";'
-                if request_content['fields']['mailing_address']:
+                if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
                 csv += "\r\n"
             # result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
@@ -449,8 +451,32 @@ def generate_mailing_list():
                 .put_object(Key='csv/{}'.format(filename), Body=bytes(csv, 'utf-8'), ACL='public-read',
                             Expires=(datetime.datetime.now() + datetime.timedelta(days=1)))
             result = app.config['AWS_PUBLIC_URL'] + result.key
+            db.session.add(MailingListsGenerates(filename=filename, users_id=auth_user.id, products_id=product_id,
+                                                 items_count=len(data), ids=selected_ids, fields=fields, query=query,
+                                                 sort=request_content['sort'], filter=filter,
+                                                 is_all=request_content.get('select_all', False)))
+            db.session.commit()
         else:
             error = 114  # NO_PRODUCT_IN_DATABASE
+    else:
+        error = 111  # NO_AUTH
+    return result_response(result, error)
+
+
+@app.route('/track_mailing_list_download', methods=['POST'])
+@error_processing
+def track_mailing_list_download():
+    auth_user = get_auth_user()
+    result = None
+    error = None
+    if auth_user:
+        request_content = request.get_json(silent=True)
+        filename = request_content.get('filename', None)
+
+        db.session.query(MailingListsGenerates) \
+            .filter(MailingListsGenerates.filename == filename) \
+            .update({MailingListsGenerates.downloaded_at: datetime.datetime.now()}, synchronize_session=False)
+        db.session.commit()
     else:
         error = 111  # NO_AUTH
     return result_response(result, error)

@@ -52,10 +52,6 @@ cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
-
-
-
-
 with app.app_context():
     if app.config['NEED_INIT']:
         app.logger.debug('start migrations')
@@ -67,17 +63,18 @@ with app.app_context():
         logger = logging.getLogger('labratfinder.sqltime')
         logger.setLevel(logging.DEBUG)
 
+
         @event.listens_for(Engine, "before_cursor_execute")
         def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             conn.info.setdefault('query_start_time', []).append(time.time())
             logger.debug("Start Query: {}".format(statement))
+
 
         @event.listens_for(Engine, "after_cursor_execute")
         def after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
             total = time.time() - conn.info['query_start_time'].pop(-1)
             logger.debug("Query Complete! Total Time: {}".format(total))
 
-   
 
 def parseint(string):
     return int("".join([x for x in string if x.isdigit()]))
@@ -393,7 +390,6 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
             ",".join(str(id) for id in [0, *target_ids['ids']]))
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
-
 
     query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
                        " FROM ({product_authors_query}) AS da"

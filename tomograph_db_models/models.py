@@ -786,3 +786,23 @@ class CrawlMetaInfo(db.Model):
     last_page_parsed = db.Column(db.Integer, nullable=False, server_default='0')
     processing_finished_at = db.Column(db.DateTime, nullable=True, index=True)
     last_item_parsed_at = db.Column(db.DateTime, nullable=True, index=True)
+
+
+MailingListsGeneratesId = db.Sequence('mailing_lists_generates_id_seq', start=1)
+
+
+class MailingListsGenerates(db.Model):
+    __tablename__ = 'mailing_lists_generates'
+
+    filename = db.Column(db.String, primary_key=True)
+    users_id = db.Column(db.ForeignKey('users.id'), index=True)
+    products_id = db.Column(db.ForeignKey('products.id'))
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
+    items_count = db.Column(db.Integer)
+    ids = db.Column(db.ARRAY(db.Integer()))
+    fields = db.Column(db.JSON)
+    sort = db.Column(db.Integer)
+    filter = db.Column(db.JSON)
+    query = db.Column(db.String)
+    is_all = db.Column(db.Boolean, server_default='false', default=False)
+    downloaded_at = db.Column(db.DateTime)
