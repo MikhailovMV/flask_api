@@ -395,7 +395,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
 
-        query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
+    query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
                        " FROM ({product_authors_query}) AS da"
                        " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
                        "                      FROM product_results AS pr "
