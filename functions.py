@@ -464,32 +464,19 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     elif query:
         query_all_condition = "LOWER(ma.last_name) LIKE '%%{}%%'".format(query)
 
-    query_coauthors = (
-        "SELECT author_id as maid, co_author_count AS count_co, corr_author_count AS count_corr, max_publish_date"
-        " FROM aggregates_product_author_coauthor_corrauthor"
-        " WHERE product_id = {product_id} {publish_date_cond}"
-        " ").format(product_id=product_id,
-                    publish_date_cond=app.config['PUBLISH_DATE_COND'])
 
     result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
-                    " ma.email as email, ma.cited as cited_by, coauthors.max_publish_date AS date,"
-                    " array_agg(mo.id) as organizations_ids, "
-                    "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
-                    "   CASE WHEN length(mo.organization)::boolean THEN "
-                    "    concat(CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization)"
-                    "    ELSE mo.organization END, ', ', gr.formatted_address) ELSE mo.raw_text END END) as postal_address,"
-                    "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
-                    "  CASE WHEN coauthors.count_corr IS NULL THEN 0 ELSE coauthors.count_corr END as corr_author"
+                    " ma.email as email, ma.cited as cited_by, aa.max_publish_date AS date,"
+                    " aa.organizations_ids as organizations_ids, "
+                    " aa.postal_address as postal_address,"
+                    "  aa.co_author_count as co_author,"
+                    "  aa.corr_author_count as corr_author"
                     " FROM ({product_authors_query}) as da"
                     " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
-                    " LEFT JOIN merged_data_author_organizations AS mdao ON mdao.author_id = ma.id"
-                    "  AND mdao.data_id = da.id"
-                    " LEFT JOIN merged_organizations AS mo ON mo.id = mdao.organization_id"
-                    " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id"
-                    " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
+                    " LEFT JOIN aggregates_authors AS aa ON ma.id = aa.author_id AND aa.product_id = {product_id}"
                     " WHERE {query_all_condition} AND {conditions} {publish_date_cond}"
-                    " GROUP BY ma.id, coauthors.max_publish_date, coauthors.count_co, coauthors.count_corr"
                     " ORDER BY {sort_field} {sort_order}").format(
+        product_id=product_id,
         product_authors_query=gen_product_authors_query(product_id),
         data_ids=target_ids['ids'],
         query_coauthors=query_coauthors,
