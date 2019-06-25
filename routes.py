@@ -989,7 +989,7 @@ def organization_scientists_list():
             if result is None:
                 result = scientists_function(product_id, sort_field, sort_order,
                                              request_content.get('items_per_page', 10), request_content['page'],
-                                             filter={'organization_id': request_content['organization_id']})
+                                             filter_conds={'organization_id': request_content['organization_id']})
                 if app.config['IS_CACHE_ENABLED']:
                     cache.set('organization_scientists_list:' +
                               'product_id:' + str(product_id) +

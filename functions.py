@@ -209,18 +209,18 @@ def generate_filter_conditions(filter_conds):
     conditions = [" 1=1 "]
     if filter_conds:
         if filter_conds.get('organization_id', None):
-            conditions.append(" mo.id = {} ".format(filter_conds['organization_id']))
+            conditions.append(" mo.id = %(organization_id)s ")
         if filter_conds.get('country', None):
-            conditions.append(" gr.country = '" + filter_conds['country'] + "' ")
+            conditions.append(" gr.country = %(country)s ")
         if filter_conds.get('state', None):
-            conditions.append(" gr.administrative_area_level_1 = '" + filter_conds['state'] + "' ")
+            conditions.append(" gr.administrative_area_level_1 = %(state)s ")
         if filter_conds.get('city', None):
-            conditions.append(" (gr.city = '" + filter_conds['city'] + "' OR " +
-                              " (gr.city IS NULL AND gr.administrative_area_level_2 = '" + filter_conds['city'] + "'))")
+            conditions.append(" (gr.city = %(city)s OR " +
+                              " (gr.city IS NULL AND gr.administrative_area_level_2 = %(city)s)) ")
         if filter_conds.get('zip', None):
-            conditions.append(" gr.postal_code = '" + filter_conds['zip'] + "' ")
+            conditions.append(" gr.postal_code = %(zip)s ")
         if filter_conds.get('new', None):
-            conditions.append(" q_all.is_new = " + str(filter_conds['new']) + " ")
+            conditions.append(" q_all.is_new = %(new)s ")
     return "AND".join(conditions)
 
 
@@ -255,7 +255,7 @@ def es_query_filter(query, product_id):
     return result
 
 
-def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds=None):
+def organizations_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds={}):
     result_authors = es_query_filter(query, product_id)['authors']
 
     result = {
@@ -295,7 +295,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
                                    filter_additional=filter_additional,
                                    conditions=generate_filter_conditions(filter_conds),
                                    offset=int(page) * int(items_per_page))
-    organizations = db.engine.execute(sql_query)
+    organizations = db.engine.execute(sql_query, filter_conds)
     data = organizations.fetchall()
 
     if data:
@@ -377,7 +377,7 @@ SELECT *, count(*) OVER() AS full_count FROM (
 """
 
 
-def scientists_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter=None):
+def scientists_function(product_id, sort_field, sort_order, items_per_page, page, query="", filter_conds={}):
     array_advanced = {"Date": "date",
                       "Co-author": "co_author",
                       "Cited by": "cited_by",
@@ -435,7 +435,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         query_corresp=query_corresp,
         query_all_condition=query_all_condition,
         authors_ids=target_ids['authors'],
-        conditions=generate_filter_conditions(filter),
+        conditions=generate_filter_conditions(filter_conds),
         publish_date_cond=app.config['PUBLISH_DATE_COND'],
         sort_field=sort_field,
         sort_order=sort_order
@@ -446,12 +446,12 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         " LIMIT {items_per_page}"
         " OFFSET {offset}").format(
         result_query=result_query,
-        conditions=generate_filter_conditions_advanced(filter, array_advanced),
+        conditions=generate_filter_conditions_advanced(filter_conds, array_advanced),
         items_per_page=items_per_page,
         offset=int(page) * int(items_per_page)
     )
 
-    data = db.engine.execute(result_query_for_filter_by_corr_and_co)
+    data = db.engine.execute(result_query_for_filter_by_corr_and_co, filter_conds)
     data = data.fetchall()
 
     result = {
@@ -566,7 +566,6 @@ def get_entities_counts(products_ids, es_filter=None):
         sql_query = ("SELECT p.id as products_id, p.count_refs as references_count, "
                      "  p.count_orgs as organizations_count, "
                      "  p.count_end_users as scientists_count"
-                     " "
                      " FROM products as p"
                      " WHERE p.id IN ({products_ids})").format(
             products_ids=','.join(str(id) for id in [0, *products_ids])
