@@ -215,7 +215,8 @@ def generate_filter_conditions(filter_conds):
         if filter_conds.get('state', None):
             conditions.append(" gr.administrative_area_level_1 = '" + filter_conds['state'] + "' ")
         if filter_conds.get('city', None):
-            conditions.append(" gr.city = '" + filter_conds['city'] + "' ")
+            conditions.append(" (gr.city = '" + filter_conds['city'] + "' OR " +
+                              " (gr.city IS NULL AND gr.administrative_area_level_2 = '" + filter_conds['city'] + "'))")
         if filter_conds.get('zip', None):
             conditions.append(" gr.postal_code = '" + filter_conds['zip'] + "' ")
         if filter_conds.get('new', None):
