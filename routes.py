@@ -1221,7 +1221,6 @@ def widget():
                      .filter(ProductResults.enabled == True)
                      .filter(MergedDataAuthorOrganizations.data_id == MergedData.id)
                      .filter(MergedDataAuthorOrganizations.organization_id == MergedOrganization.id)
-                     .group_by(MergedOrganization.id)
                      .with_entities(MergedOrganization.id,
                                     WidgetSortEndUserOrganization.TITLE.field,
                                     WidgetSortEndUserOrganization.NUMBER_OF_SCIENTISTS.field,

@@ -645,7 +645,7 @@ class WidgetSortEndUserOrganization(ExtendedEnum):
                                          MergedOrganization.organization))],
                            else_=MergedOrganization.organization))],
                     else_=MergedOrganization.raw_text).label('title')
-    NUMBER_OF_SCIENTISTS = 2, func.count(MergedDataAuthorOrganizations.author_id).label('scientists_count')
+    NUMBER_OF_SCIENTISTS = 2, func.count(MergedDataAuthorOrganizations.author_id.distinct()).label('scientists_count')
 
 
 def error_processing(function):
