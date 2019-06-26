@@ -420,8 +420,8 @@ def generate_mailing_list():
             if fields['citations']:
                 csv += "CITED;"
             if fields['mailing_address']:
-                # csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
-                csv += '""ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
+                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
+                # csv += '""ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
 
             format_str = lambda s: str(s) if s else ''
@@ -436,8 +436,8 @@ def generate_mailing_list():
                     csv += format_str(val.email) + ";"
                 if fields['citations']:
                     csv += format_str(val.cited_by) + ";"
-                # if fields['mailing_address']:
-                #     csv += '"' + format_str(val.addressee) + '";'
+                if fields['mailing_address']:
+                    csv += '"' + format_str(val.addressee) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.postal_address) + '";'
                 if fields['mailing_address']:
