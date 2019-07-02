@@ -463,7 +463,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                         " count(*) OVER() AS full_count"
                         " FROM  aggregates_authors as aa"
                         " LEFT JOIN merged_authors AS ma ON ma.id = aa.author_id"
-                        " WHERE a.product_id = {product_id}"
+                        " WHERE aa.product_id = {product_id}"
                         " ORDER BY {sort_field} {sort_order}"
                         " LIMIT {items_per_page}"
                         " OFFSET {offset}").format(
