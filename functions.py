@@ -456,7 +456,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     else:
         result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                         " ma.email as email, ma.cited as cited_by, aa.max_publish_date AS date,"
-                        " aa.organozations_ids as organizations_ids, "
+                        " aa.organizations_ids as organizations_ids, "
                         "  aa.postal_address as postal_address,"
                         "  aa.co_author_count as co_author,"
                         " aa.corr_author_count corr_author,"
