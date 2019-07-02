@@ -555,7 +555,7 @@ def get_entities_counts(products_ids, es_filter=None):
                      "  ON md.id = pr.merged_data_id AND products_id IN ({products_ids})"
                      " LEFT JOIN merged_data_author_organizations AS dao"
                      "  ON md.aid = dao.author_id AND md.id = dao.data_id"
-                     " WHERE {filter_conditions}"
+                     " WHERE products_id IN ({products_ids}) AND {filter_conditions}"
                      " GROUP BY products_id").format(
             publish_date_cond=app.config['PUBLISH_DATE_COND'],
             products_ids=','.join(str(id) for id in [0, *products_ids]),

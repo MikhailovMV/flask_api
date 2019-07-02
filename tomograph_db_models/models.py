@@ -755,9 +755,8 @@ class AggregatesCoauthorCorrauthor(db.Model):
 
 class AggregatesAuthors(db.Model):
     __tablename__ = 'aggregates_authors'
-    id = db.Column(db.BigInteger, nullable=False, primary_key=True)
-    product_id = db.Column(db.Integer, nullable=False)
-    author_id = db.Column(db.BigInteger, nullable=False)
+    product_id = db.Column(db.Integer, nullable=False, primary_key=True)
+    author_id = db.Column(db.BigInteger, nullable=False, primary_key=True)
     co_author_count = db.Column(db.Integer, nullable=True)
     corr_author_count = db.Column(db.Integer, nullable=True)
     max_publish_date = db.Column(db.DateTime, nullable=True)
