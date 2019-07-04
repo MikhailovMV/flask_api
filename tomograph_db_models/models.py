@@ -741,18 +741,6 @@ class Journals(db.Model, DictableModel):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
 
-class AggregatesCoauthorCorrauthor(db.Model):
-    __tablename__ = 'aggregates_product_author_coauthor_corrauthor'
-
-    product_id = db.Column(db.ForeignKey('products.id'), nullable=False, primary_key=True)
-    author_id = db.Column(db.ForeignKey('merged_authors.id'), nullable=False, primary_key=True)
-    co_author_count = db.Column(db.Integer, nullable=True)
-    corr_author_count = db.Column(db.Integer, nullable=True)
-    max_publish_date = db.Column(db.DateTime, nullable=True)
-    organizations_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=True)
-    postal_address = db.Column(db.Text, nullable=True)
-
-
 class AggregatesAuthors(db.Model):
     __tablename__ = 'aggregates_authors'
     product_id = db.Column(db.Integer, nullable=False, primary_key=True)
@@ -762,7 +750,8 @@ class AggregatesAuthors(db.Model):
     max_publish_date = db.Column(db.DateTime, nullable=True)
     organizations_ids = db.Column(db.ARRAY(db.BIGINT()), nullable=True)
     postal_address = db.Column(db.Text, nullable=True)
-
+    last_organization_id = db.Column(db.BigInteger, nullable=True)
+    geocoding_result_id = db.Column(db.BigInteger, nullable=True)
 
 CrawlMetaInfoId = db.Sequence('crawl_meta_info_id_seq', start=1)
 
