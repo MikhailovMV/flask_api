@@ -378,7 +378,7 @@ def generate_mailing_list():
         queried_ids = []
         if not selected_ids and query:
             queried_ids = es_query_filter(query, product_id)['authors']
-        filter = request_content.get('filter', None)
+        filter_conds = request_content.get('filter', None)
         fields = request_content.get('fields', None)
         mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
         csv = ""
@@ -406,9 +406,9 @@ def generate_mailing_list():
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
                                                         sort=mailing_list_sort_order[str(request_content['sort'])],
-                                                        conditions=generate_filter_conditions(filter),
+                                                        conditions=generate_filter_conditions(filter_conds),
                                                         publish_date_cond=app.config['PUBLISH_DATE_COND'])
-            authors = db.engine.execute(sql_query)
+            authors = db.engine.execute(sql_query, filter_conds)
             data = authors.fetchall()
 
             if fields['date']:
@@ -454,7 +454,7 @@ def generate_mailing_list():
             result = app.config['AWS_PUBLIC_URL'] + result.key
             db.session.add(MailingListsGenerates(filename=filename, users_id=auth_user.id, products_id=product_id,
                                                  items_count=len(data), ids=selected_ids, fields=fields, query=query,
-                                                 sort=request_content['sort'], filter=filter,
+                                                 sort=request_content['sort'], filter=filter_conds,
                                                  is_all=request_content.get('select_all', False)))
             db.session.commit()
         else:
