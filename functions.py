@@ -272,7 +272,7 @@ def organizations_function(product_id, sort_field, sort_order, items_per_page, p
         return result
 
     sql_query = (
-        "SELECT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
+        "SELECT DISTINCT count(*) OVER() AS full_count, mo.id as id, count(DISTINCT ma.id) as scientists_count, "
         " CASE WHEN length(mo.organization)::boolean THEN "
         "  CASE WHEN length(mo.department)::boolean THEN concat(mo.department, ', ', mo.organization) "
         "  ELSE mo.organization END ELSE mo.raw_text END as title,"
@@ -517,7 +517,7 @@ def references_function(product_id, sort_field, sort_order, items_per_page, page
 
     null_date = '1900-01-01'  # '2099-01-01' if sort_order == 'ASC' else '1900-01-01'
     sql_query = (
-        "SELECT count(*) OVER() AS full_count, md.id, citations,"
+        "SELECT  DISTINCT count(*) OVER() AS full_count, md.id, citations,"
         " CASE WHEN publish_date IS NULL THEN '{null_date}' ELSE publish_date END as date,"
         "  md.title, md.url, md.journal, false as is_new, pr.enabled as enabled"
         # ", 0 AS if_value "
