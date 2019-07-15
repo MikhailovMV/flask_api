@@ -73,11 +73,8 @@ def signin():
             user = User.query.filter_by(email=request_content['email'].lower(),
                                         password=password_encode(request_content['password'])).first()
             if user:
-                if user.email_confirmed_at != None:
-                    result = format_user_info(user)
-                    error = None
-                else:
-                    error = 105  # EMAIL_NOT_CONFIRMED
+                result = format_user_info(user)
+                error = None
             else:
                 error = 102  # SIGNIN_PASWORD_NOT_MATCH
         else:
