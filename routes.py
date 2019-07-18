@@ -252,8 +252,8 @@ def addproduct():
                         error = None
                         for email in app.config['DEV_EMAILS']:
                             send_mail(email, "Labratfinder product added",
-                                      "User:\n<code>{user}</code>\nproduct:\n<code>{product}</code>".format(
-                                          user=auth_user.email, 
+                                      "User:\n<code></code>\nproduct:\n<code>{product}</code>".format(
+                                        #  user=auth_user.email, 
                                           product=product.title)
                                       )
                     else:
