@@ -252,8 +252,9 @@ def addproduct():
                         error = None
                         for email in app.config['DEV_EMAILS']:
                             send_mail(email, "Labratfinder product added",
-                                      "User:\n<code>{}</code>\nproduct:\n<code>{}</code>".format(
-                                          auth_user.email, product.title)
+                                      "User:\n<code>{user}</code>\nproduct:\n<code>{product}</code>".format(
+                                          user=auth_user.email, 
+                                          product=product.title)
                     else:
                         error = 119  # LIMIT_PRODUCTS_ON_PLAN
                 else:
