@@ -625,6 +625,9 @@ class Product(db.Model, DictableModel):
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
 
+    def toDict(self):
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
+
 
 class ProductResults(db.Model):
     __tablename__ = 'product_results'
