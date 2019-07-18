@@ -618,13 +618,18 @@ def content_settings():
 @error_processing
 def settings():
     auth_user = get_auth_user()
+    granted_user = get_granted_user()
+    show_grant_user_block = True
+    if granted_user:
+        show_grant_user_block = False
     result = None
     if auth_user:
         plan = get_user_plan(auth_user)
         result = {"plans_id": plan.id if plan else None,
                   "user_discount": auth_user.user_discount,
                   "notification_frequency": auth_user.notifications,
-                  "company": auth_user.company}
+                  "company": auth_user.company,
+                  "show_grant_user_block": show_grant_user_block}
         error = None
     else:
         error = 117  # NO_PRODUCT_SETTINGS_IN_DATABASE
