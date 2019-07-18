@@ -798,3 +798,17 @@ class MailingListsGenerates(db.Model):
     query = db.Column(db.String)
     is_all = db.Column(db.Boolean, server_default='false', default=False)
     downloaded_at = db.Column(db.DateTime)
+
+
+class GrantAccessUsers(db.Model):
+    __tablename__ = 'grant_access_users'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True, unique=True)
+    main_user_id = db.Column(db.ForeignKey('users.id'), index=True)
+    email = db.Column(db.Text, nullable=False)
+    password = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
+    first_hash = db.Column(db.Text, nullable=False)
+    reset_password_at = db.Column(db.DateTime, nullable=True)
+    is_deleted = db.Column(db.Boolean, server_default='false', default=False)
+    

@@ -28,6 +28,8 @@ from tomograph_db_models.models import *
 app = FlaskAPI('labratfinder')
 app.config.from_object(os.environ.get('APP_SETTINGS', 'config.DevelopmentConfig'))
 CORS(app)
+
+
 basic_auth = BasicAuth(app)
 db.init_app(app)
 
@@ -99,14 +101,37 @@ def password_encode(password):
     return hashlib.md5(password.encode('utf-8')).hexdigest()
 
 
+def get_granted_user():
+    user = None
+    if request.headers.get('token') is not None:
+        user = get_guser_by_token(request.headers.get('token'))
+    elif 'token' in request.cookies:
+        user = get_guser_by_token(request.cookies['token'])
+    elif 'token' in request.data:
+        user = get_guser_by_token(request.data['token'])
+    return user
+
+def get_guser_by_token(token):
+    try:
+        jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithms='HS256')
+        if 'granted_user_id' in jwt_auth and jwt_auth['granted_user_id'] != 0:
+            guser = GrantAccessUsers.query.get(jwt_auth['granted_user_id'])
+            return guser
+    except Exception as e:
+        return None
+
 def get_user_by_token(token):
     try:
         jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithms='HS256')
-        if 'id' in jwt_auth:
+        if 'granted_user_id' in jwt_auth and jwt_auth['granted_user_id'] != 0:
+            user = User.query.get(jwt_auth['id'])
+            return user
+        elif 'id' in jwt_auth:
             user = User.query.get(jwt_auth['id'])
             return user
     except Exception as e:
         return None
+
 
 
 def get_auth_user() -> User:
@@ -146,8 +171,8 @@ def result_response(result, error=None, token=None, logout=False):
     return Response, status.HTTP_200_OK
 
 
-def get_token_from_data(id, email):
-    return jwt.encode({'id': id, 'email': email}, app.config['JWT_SECRET_KEY'], algorithm='HS256').decode('utf-8')
+def get_token_from_data(id, email, granted_user_id=0):
+    return jwt.encode({'id': id, 'email': email, 'granted_user_id': granted_user_id}, app.config['JWT_SECRET_KEY'], algorithm='HS256').decode('utf-8')
 
 
 def get_data_from_token(token):
@@ -727,8 +752,8 @@ def get_user_plan(user: User) -> Plan or None:
     return None
 
 
-def format_user_info(auth_user: User) -> dict:
-    token = get_token_from_data(auth_user.id, auth_user.email)
+def format_user_info(auth_user: User, granted_user_id = 0) -> dict:
+    token = get_token_from_data(auth_user.id, auth_user.email, granted_user_id)
     result = {'id': auth_user.id,
               'token': token,
               'email': auth_user.email,
