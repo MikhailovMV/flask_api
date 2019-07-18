@@ -625,8 +625,8 @@ class Product(db.Model, DictableModel):
 
     users = db.relationship('User', primaryjoin='Product.users_id == User.id', backref='products')
 
-   # def toDict(self):
-   #     return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
+    def toDict(self):
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
 
 class ProductResults(db.Model):
@@ -680,8 +680,8 @@ class User(db.Model, DictableModel):
     stripe_customer_id = db.Column(db.Text, nullable=True, unique=True)
     stripe_subscription_id = db.Column(db.ForeignKey('stripe_subscriptions.id'), nullable=True, unique=True)
 
-   # def toDict(self):
-   #     return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
+    def toDict(self):
+        return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
 
 
 class StripeCheckoutSession(db.Model):
