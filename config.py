@@ -58,6 +58,8 @@ class Config(object):
         "503": "Bad plan ID",
         "504": "No user ID",
         "505": "Wrong user id",
+        "506": "User already has an account",
+        "507": "User already granted"
 
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"

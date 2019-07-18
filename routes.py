@@ -25,6 +25,87 @@ def test_widget(code):
     return render_template('test_widget.html', code=code)
 
 
+@app.route('/delete_user_grant', methods=['POST'])
+@error_processing
+def delete_user_grant():
+    auth_user = get_auth_user()
+    result = False
+    request_content = request.get_json(silent=True)
+    if auth_user:
+        delete_user = GrantAccessUsers.query.filter_by(main_user_id=auth_user.id, id=request_content['id']).first()
+        if delete_user:
+            delete_user.is_deleted = True
+            db.session.merge(delete_user)
+            db.session.flush()
+            db.session.commit()
+            error = None
+        else:
+             error = 104  # NO_USER_IN_DATABASE
+    else:
+        error = 104  # NO_USER_IN_DATABASE
+    return result_response(result, error)
+
+@app.route('/get_granted_emails', methods=['POST'])
+@error_processing
+def get_granted_emails():
+    auth_user = get_auth_user()
+    result = False
+    if auth_user:
+        granted_users = GrantAccessUsers.query.filter_by(main_user_id=auth_user.id, is_deleted=False).all()
+        result = []
+        if granted_users:
+            for gru in granted_users:
+                result.append({
+                    "id": gru.id,
+                    "email": gru.email
+                    })
+        error = None
+    else:
+        error = 104  # NO_USER_IN_DATABASE
+    return result_response(result, error)
+
+@app.route('/grant_access_user', methods=['POST'])
+@error_processing
+def grant_access_user():
+    auth_user = get_auth_user()
+    result = False
+    request_content = request.get_json(silent=True)
+    if auth_user:
+        if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email'].lower()):
+            user = User.query.filter_by(email=request_content['email'].lower()).first()
+            already_grant_access_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
+            if not already_grant_access_user:
+                if not user: 
+                    grant_access_user = GrantAccessUsers(main_user_id=auth_user.id,
+                                                      email=request_content['email'],
+                                                      password=auth_user.password,
+                                                      first_hash=password_encode(auth_user.password)
+                                                    )
+                    db.session.add(grant_access_user)
+                    db.session.commit()
+
+                    grant_url = '{HTTP_PROTOCOL}://{DOMAIN}'.format(
+                        HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
+                        DOMAIN=app.config['DOMAIN'])
+                    send_mail(request_content['email'], "Invitation to labratfinder.com!",
+                              ("Hello, please follow the <a href='{grant_url}'>link</a> to access user account at the labratfinder.com."
+                               "Your password is: {passwd} <br/><br/>"
+                               "Should you have any questions, please contact us using the contact form on our website. "
+                               "<br/><br/>Regards, "
+                               "<br/>Labratfinder, LLC team ").format(grant_url=grant_url, passwd=auth_user.password))
+                    error = None
+                    result = True
+                else:
+                    error = 506  # User already has an account
+            else:
+                error = 507 # User already granted
+        else:
+            error = 107  # EMAIL_NOT_VALID
+    else:
+        error = 104  # NO_USER_IN_DATABASE
+    return result_response(result, error)
+
+
 @app.route('/confirm_email', methods=['POST'])
 @error_processing
 def confirm_email():
@@ -69,6 +150,7 @@ def signin():
     request_content = request.get_json(silent=True)
     if 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower()).first()
         if user:
             user = User.query.filter_by(email=request_content['email'].lower(),
                                         password=password_encode(request_content['password'])).first()
@@ -77,6 +159,18 @@ def signin():
                 error = None
             else:
                 error = 102  # SIGNIN_PASWORD_NOT_MATCH
+        elif granted_user:
+            granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
+                                                            password=request_content['password'],
+                                                            is_deleted=False).first()
+            if granted_user:
+                user = User.query.get(granted_user.main_user_id)
+                result = format_user_info(user, granted_user.id)
+                error = None
+            else:
+                error = 102  # SIGNIN_PASWORD_NOT_MATCH
+
+
         else:
             error = 104  # NO_USER_IN_DATABASE
     else:
@@ -570,15 +664,26 @@ def save_items_per_page():
 @error_processing
 def change_password():
     auth_user = get_auth_user()
+    granted_user = get_granted_user()
     result = None
     request_content = request.get_json(silent=True)
-    if auth_user.password == password_encode(request_content['old_password']):
-        auth_user.password = password_encode(request_content['new_password'])
+    if granted_user and granted_user.password == request_content['old_password']:
+        granted_user.password = request_content['new_password']
+        db.session.merge(granted_user)
+        db.session.flush()
         db.session.commit()
         result = True
         error = None
     else:
-        error = 111  # NO_AUTH
+        if auth_user.password == password_encode(request_content['old_password']):
+            auth_user.password = password_encode(request_content['new_password'])
+            db.session.merge(auth_user)
+            db.session.flush()
+            db.session.commit()
+            result = True
+            error = None
+        else:
+            error = 111  # NO_AUTH
     return result_response(result, error)
 
 
