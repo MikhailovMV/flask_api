@@ -250,6 +250,10 @@ def addproduct():
                                                                   'organizations_count': 0}))
                         schedule_crawler_job()
                         error = None
+                        for email in app.config['DEV_EMAILS']:
+                            send_mail(email, "Labratfinder product added",
+                                      "User:\n<code>{}</code>\nproduct:\n<code>{}</code>".format(
+                                          auth_user.toDict(), product.toDict()))
                     else:
                         error = 119  # LIMIT_PRODUCTS_ON_PLAN
                 else:
@@ -1442,7 +1446,6 @@ def stripe_webhook():
         return "Bad signature", 400
 
     return "", 200
-
 
 # @app.route('/upload_files', methods=['GET'])
 # def upload_files():
