@@ -235,6 +235,8 @@ def resetpassword():
     request_content = request.get_json(silent=True)
     if 'email' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
+                                                            is_deleted=False).first()
         if user:
             user.reset_hash = password_encode(user.password + str(user.id))
             db.session.merge(user)
@@ -252,7 +254,23 @@ def resetpassword():
                        "Should you have any questions, please contact us using the contact form on our website. "
                        "<br/><br/>Regards, "
                        "<br/>Labratfinder, LLC team ").format(reset_url=reset_url))
-
+        elif granted_user:
+            granted_user.first_hash = password_encode(granted_user.password + str(granted_user.id))
+            db.session.merge(granted_user)
+            db.session.flush()
+            db.session.commit()
+            result = True
+            reset_url = '{HTTP_PROTOCOL}://{DOMAIN}/auth/restore_by/{reset_hash}'.format(
+                HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
+                DOMAIN=app.config['DOMAIN'],
+                reset_hash=granted_user.first_hash)
+            send_mail(granted_user.email, "Reset Password!",
+                      ("Hello, someone (maybe you) requested password reset for your Labratfinder.com account, to "
+                       "reset the passwords please follow the <a href='{reset_url}'>link</a><br/><br/>"
+                       "If you haven’t requested password reset, please ignore this email.<br/><br/>"
+                       "Should you have any questions, please contact us using the contact form on our website. "
+                       "<br/><br/>Regards, "
+                       "<br/>Labratfinder, LLC team ").format(reset_url=reset_url))
             error = None
         else:
             error = 104  # NO_USER_IN_DATABASE
@@ -291,6 +309,9 @@ def restore_password_by_hash():
     result = None
     request_content = request.get_json(silent=True)
     user = User.query.filter_by(reset_hash=request_content['hash']).first()
+    granted_user = GrantAccessUsers.query.filter_by(first_hash=request_content['hash'].lower(),
+                                                            is_deleted=False).first()
+
     if user:
         if len(request_content['password']) >= 6:
             user.password = password_encode(request_content['password'])
@@ -302,7 +323,19 @@ def restore_password_by_hash():
             db.session.commit()
         else:
             error = 203  # REGISTER_WEAK_PASSWORD
-    else:
+    elif granted_user: 
+        if len(request_content['password']) >= 6:
+            granted_user.password = request_content['password']
+            granted_user.first_hash = None
+            user = User.query.get(granted_user.main_user_id)
+            result = format_user_info(user, granted_user.id)
+            error = None
+            db.session.merge(granted_user)
+            db.session.flush()
+            db.session.commit()
+        else:
+            error = 203   # REGISTER_WEAK_PASSWORD
+    else: 
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
 
