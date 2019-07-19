@@ -77,7 +77,7 @@ def grant_access_user():
             if not already_grant_access_user:
                 if not user: 
                     grant_access_user = GrantAccessUsers(main_user_id=auth_user.id,
-                                                      email=request_content['email'],
+                                                      email=request_content['email'].lower(),
                                                       password=auth_user.password,
                                                       first_hash=password_encode(auth_user.password)
                                                     )
@@ -150,7 +150,7 @@ def signin():
     request_content = request.get_json(silent=True)
     if 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
-        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower()).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
         if user:
             user = User.query.filter_by(email=request_content['email'].lower(),
                                         password=password_encode(request_content['password'])).first()
@@ -185,7 +185,8 @@ def registration():
     request_content = request.get_json(silent=True)
     if 'company' in request_content and 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
-        if user is None:
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
+        if user is None and granted_user is None:
             if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email'].lower()):
                 if len(request_content['password']) >= 6:
                     user = User(company=verify_on_valid(request_content['company']),
@@ -235,6 +236,8 @@ def resetpassword():
     request_content = request.get_json(silent=True)
     if 'email' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
+                                                            is_deleted=False).first()
         if user:
             user.reset_hash = password_encode(user.password + str(user.id))
             db.session.merge(user)
@@ -252,7 +255,23 @@ def resetpassword():
                        "Should you have any questions, please contact us using the contact form on our website. "
                        "<br/><br/>Regards, "
                        "<br/>Labratfinder, LLC team ").format(reset_url=reset_url))
-
+        elif granted_user:
+            granted_user.first_hash = password_encode(granted_user.password + str(granted_user.id))
+            db.session.merge(granted_user)
+            db.session.flush()
+            db.session.commit()
+            result = True
+            reset_url = '{HTTP_PROTOCOL}://{DOMAIN}/auth/restore_by/{reset_hash}'.format(
+                HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
+                DOMAIN=app.config['DOMAIN'],
+                reset_hash=granted_user.first_hash)
+            send_mail(granted_user.email, "Reset Password!",
+                      ("Hello, someone (maybe you) requested password reset for your Labratfinder.com account, to "
+                       "reset the passwords please follow the <a href='{reset_url}'>link</a><br/><br/>"
+                       "If you haven’t requested password reset, please ignore this email.<br/><br/>"
+                       "Should you have any questions, please contact us using the contact form on our website. "
+                       "<br/><br/>Regards, "
+                       "<br/>Labratfinder, LLC team ").format(reset_url=reset_url))
             error = None
         else:
             error = 104  # NO_USER_IN_DATABASE
@@ -291,6 +310,9 @@ def restore_password_by_hash():
     result = None
     request_content = request.get_json(silent=True)
     user = User.query.filter_by(reset_hash=request_content['hash']).first()
+    granted_user = GrantAccessUsers.query.filter_by(first_hash=request_content['hash'].lower(),
+                                                            is_deleted=False).first()
+
     if user:
         if len(request_content['password']) >= 6:
             user.password = password_encode(request_content['password'])
@@ -302,7 +324,19 @@ def restore_password_by_hash():
             db.session.commit()
         else:
             error = 203  # REGISTER_WEAK_PASSWORD
-    else:
+    elif granted_user: 
+        if len(request_content['password']) >= 6:
+            granted_user.password = request_content['password']
+            granted_user.reset_password_at = datetime.datetime.utcnow()
+            user = User.query.get(granted_user.main_user_id)
+            result = format_user_info(user, granted_user.id)
+            error = None
+            db.session.merge(granted_user)
+            db.session.flush()
+            db.session.commit()
+        else:
+            error = 203   # REGISTER_WEAK_PASSWORD
+    else: 
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
 
@@ -344,6 +378,12 @@ def addproduct():
                                                                   'organizations_count': 0}))
                         schedule_crawler_job()
                         error = None
+                        for email in app.config['DEV_EMAILS']:
+                            send_mail(email, "Labratfinder product added",
+                                      "User:\n<code></code>\nproduct:\n<code>{product}</code>".format(
+                                        #  user=auth_user.email, 
+                                          product=product.title)
+                                      )
                     else:
                         error = 119  # LIMIT_PRODUCTS_ON_PLAN
                 else:
@@ -612,13 +652,18 @@ def content_settings():
 @error_processing
 def settings():
     auth_user = get_auth_user()
+    granted_user = get_granted_user()
+    show_grant_user_block = True
+    if granted_user:
+        show_grant_user_block = False
     result = None
     if auth_user:
         plan = get_user_plan(auth_user)
         result = {"plans_id": plan.id if plan else None,
                   "user_discount": auth_user.user_discount,
                   "notification_frequency": auth_user.notifications,
-                  "company": auth_user.company}
+                  "company": auth_user.company,
+                  "show_grant_user_block": show_grant_user_block}
         error = None
     else:
         error = 117  # NO_PRODUCT_SETTINGS_IN_DATABASE
@@ -1547,7 +1592,6 @@ def stripe_webhook():
         return "Bad signature", 400
 
     return "", 200
-
 
 # @app.route('/upload_files', methods=['GET'])
 # def upload_files():

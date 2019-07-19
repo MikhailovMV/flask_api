@@ -86,7 +86,7 @@ class Config(object):
         # 'DB': 0,
         # 'CACHE_REDIS_URL': 'redis://:@localhost:6363/0'
     }
-    IS_CACHE_ENABLED = True
+    IS_CACHE_ENABLED = os.environ.get('IS_CACHE_ENABLED', True)
     ELASTIC_SEARCH_HOST = os.environ.get('ELASTIC_SEARCH_HOST', 'es.labratfinder.com:80')
     SCRAPYD = {
         'ENABLED': os.environ.get('SCRAPYD_ENABLED', True),
@@ -115,6 +115,7 @@ class Config(object):
     AWS_PUBLIC_URL = os.environ.get('AWS_PUBLIC_URL', 'https://s3-us-west-2.amazonaws.com/labratfinder/')
     SHOW_PROCESSING_PRODUCTS = bool(os.environ.get('SHOW_PROCESSING_PRODUCTS', True))
     PUBLISH_DATE_COND = ''  # "AND md.publish_date IS NOT NULL "
+    DEV_EMAILS = ['rassouljb@gmail.com', 'mikhailoff83@gmail.com']
 
 
 class ProductionConfig(Config):
