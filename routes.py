@@ -185,7 +185,8 @@ def registration():
     request_content = request.get_json(silent=True)
     if 'company' in request_content and 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
-        if user is None:
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
+        if user is None and granted_user is None:
             if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email'].lower()):
                 if len(request_content['password']) >= 6:
                     user = User(company=verify_on_valid(request_content['company']),
