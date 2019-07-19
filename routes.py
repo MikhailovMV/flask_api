@@ -77,7 +77,7 @@ def grant_access_user():
             if not already_grant_access_user:
                 if not user: 
                     grant_access_user = GrantAccessUsers(main_user_id=auth_user.id,
-                                                      email=request_content['email'],
+                                                      email=request_content['email'].lower(),
                                                       password=auth_user.password,
                                                       first_hash=password_encode(auth_user.password)
                                                     )
