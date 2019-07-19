@@ -150,7 +150,7 @@ def signin():
     request_content = request.get_json(silent=True)
     if 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
-        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower()).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
         if user:
             user = User.query.filter_by(email=request_content['email'].lower(),
                                         password=password_encode(request_content['password'])).first()
