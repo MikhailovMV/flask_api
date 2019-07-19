@@ -326,7 +326,7 @@ def restore_password_by_hash():
     elif granted_user: 
         if len(request_content['password']) >= 6:
             granted_user.password = request_content['password']
-            granted_user.first_hash = None
+            granted_user.reset_password_at = datetime.datetime.utcnow()
             user = User.query.get(granted_user.main_user_id)
             result = format_user_info(user, granted_user.id)
             error = None
