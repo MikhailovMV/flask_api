@@ -642,7 +642,8 @@ def content_settings():
         db.session.commit()
         result = True
         error = None
-        clear_cache('product_end_point:product_id:{}*'.format(str(product_id)))
+        if app.config['IS_CACHE_ENABLED']:
+            clear_cache('product_end_point:product_id:{}*'.format(str(product_id)))
     else:
         error = 117  # NO_PRODUCT_SETTINGS_IN_DATABASE
     return result_response(result, error)
@@ -887,10 +888,11 @@ def product():
         if product:
             if app.config['IS_CACHE_ENABLED']:
                 result = cache.get('product_end_point:' +
-                                   'product_id:' + str(product.id) +
-                                   'request_content:' + json.dumps(request_content) +
-                                   'user_id:' + str(auth_user.id)
-                                   )
+                                    'product_id:' + str(product.id) +
+                                    'request_content:' + json.dumps(request_content) +
+                                    'user_id:' + str(auth_user.id)
+                
+                   )
             if result is None:
                 product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                    users_id=auth_user.id).first()
@@ -954,7 +956,8 @@ def product():
                         'organizations_count': organizations_data['total']})
 
                 result['product'] = prepare_product_info(product, product_settings, counts)
-                cache.set('product_end_point:' +
+                if app.config['IS_CACHE_ENABLED']:
+                    cache.set('product_end_point:' +
                           'product_id:' + str(product.id) +
                           'request_content:' + json.dumps(request_content) +
                           'user_id:' + str(auth_user.id),

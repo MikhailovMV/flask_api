@@ -48,9 +48,9 @@ if app.config['UWSGI_IMPORT']:
                                                     else 'false'))
 else:
     print('uwsgi not imported')
-
-cache = Cache(config=app.config['CACHE_CONFIG'])
-cache.init_app(app)
+if app.config['IS_CACHE_ENABLED']:
+    cache = Cache(config=app.config['CACHE_CONFIG'])
+    cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
