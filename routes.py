@@ -1488,25 +1488,57 @@ def start_stripe_session():
     plan = Plan.query.get(plan_id)
     if not plan:
         raise Exception('503', "BAD_PLAN_ID")
+    if plan.id == 23: # Demo
+        customer_demo = stripe.Customer.create(email=auth_user.email)
+        auth_user.stripe_customer_id = customer_demo.id
+        db.session.merge(auth_user)
 
-    session = stripe.checkout.Session.create(
-        payment_method_types=['card'],
-        customer_email=auth_user.email,
-        subscription_data={
-            'items': [{
-                'plan': plan.stripe_plan_id,
-            }],
-        },
-        success_url='{}://{}/dashboard?session_status=success&session_id={}'
-            .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN'], '{CHECKOUT_SESSION_ID}'),
-        cancel_url='{}://{}/dashboard/plans?session_status=cancelled'
-            .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN']),
-    )
-    db.session.add(StripeCheckoutSession(id=session.id,
-                                         users_id=auth_user.id,
-                                         plan_id=plan.stripe_plan_id))
-    db.session.commit()
-    result = session.id
+        if auth_user.stripe_subscription_id == None:
+            subscription_demo = stripe.Subscription.create(
+                                                    customer=customer_demo.id,
+                                                    items=[{'plan': plan.stripe_plan_id}]
+                                                    )
+            subscription_demo_obj = StripeSubscription(
+                    id=subscription_demo.id,
+                    users_id=auth_user.id,
+                    customer=subscription_demo.customer,
+                    created=datetime.datetime.fromtimestamp(subscription_demo.created),
+                    start=datetime.datetime.fromtimestamp(subscription_demo.start),
+                    current_period_start=datetime.datetime.fromtimestamp(subscription_demo.current_period_start),
+                    current_period_end=datetime.datetime.fromtimestamp(subscription_demo.current_period_end),
+                    status=subscription_demo.status,
+                    plan_id=subscription_demo.plan.id,
+                    ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
+                              if subscription_demo.ended_at else None),
+                    canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
+                                 if subscription_demo.canceled_at else None)
+                )
+        
+            db.session.add(subscription_demo_obj)
+            if auth_user.stripe_subscription_id == None:
+               auth_user.stripe_subscription_id = subscription_demo.id 
+               db.session.merge(auth_user)
+        db.session.commit()
+        result = True
+    else:
+        session = stripe.checkout.Session.create(
+            payment_method_types=['card'],
+            customer_email=auth_user.email,
+            subscription_data={
+                'items': [{
+                    'plan': plan.stripe_plan_id,
+                }],
+            },
+            success_url='{}://{}/dashboard?session_status=success&session_id={}'
+                .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN'], '{CHECKOUT_SESSION_ID}'),
+            cancel_url='{}://{}/dashboard/plans?session_status=cancelled'
+                .format(app.config['HTTP_PROTOCOL'], app.config['DOMAIN']),
+        )
+        db.session.add(StripeCheckoutSession(id=session.id,
+                                             users_id=auth_user.id,
+                                             plan_id=plan.stripe_plan_id))
+        db.session.commit()
+        result = session.id
     return result_response(result, error)
 
 
