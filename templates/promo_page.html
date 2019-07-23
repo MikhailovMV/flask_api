@@ -1,0 +1,112 @@
+<style>
+.page{
+	font-family: Arial;
+}
+.label{
+	width: 300px;
+}
+.gen{
+	cursor: pointer;
+	font-size: 12;
+	color: #ffaaaa;
+}
+td, th {
+	 border: 2px solid black;
+}
+</style>
+<script src="https://code.jquery.com/jquery-3.4.1.min.js" ></script>
+
+<script type="application/javascript">
+	function makepass(length) {
+   var result           = '';
+   var characters       = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+   var charactersLength = characters.length;
+   for ( var i = 0; i < length; i++ ) {
+      result += characters.charAt(Math.floor(Math.random() * charactersLength));
+   }
+   return result;
+	}
+
+	$(function(){
+		$(".gen").click(function(){
+			$(".password").val(makepass(10));
+		});
+	});
+
+	$(function(){
+		$(".submit_form").click(function(){
+			if($(".password").val().length < 10){
+				alert("Please, genegate password!");
+				return false;
+			}
+		});
+	});
+</script>	
+<div class="page">	
+
+<h1>Promo Page</h1>
+<hr/>
+<h3>1. Add E-mail:</h3>
+<form class="email_form" method="POST" action="/promo_page">
+<div class="label">E-mail:</div><input type="text" name="email"/><br/>
+<div class="label">Password:</div><input type="text" class="password" name="password"/><span class="gen">Generate</span><br/>
+<div class="label">Company:</div><input type="text" name="company"/><br/>
+<input type="submit" class="submit_form" value="Add"/>	
+</form>	
+<hr/>
+<h3>2. Manage E-mails:</h3>
+<table style = "width: 100%; border: 4px double black; ">
+	<tr>
+		<th>ID</th>
+		<th>Date Create</th>
+		<th>E-mail</th>
+		<th>Password</th>
+		<th>Company</th>
+		<th>Create Demo User</th>
+		<th>Add Product</th>
+		<th>Send Promo E-mail</th>
+		<th>Follow Link From Email (Date)</th>
+	</tr>
+
+	{% for item in emails %} 
+  
+    <tr>	
+		<td>{{ item.id }}</td>
+		<td>{{ item.created_at_promo }}</td>
+		<td>{{ item.email }}</td>
+		<td>{{ item.password }}</td>
+		<td>{{ item.company }}</td>
+		<td>
+			{% if item.create_at_demo_user == None %}
+				Create
+			{% else %}
+				{{ item.create_at_demo_user }}
+			{% endif %}
+		</td>
+		<td>
+			{% if item.create_at_demo_product == None %}
+				Add
+			{% else %}
+				{{ item.create_at_demo_product }}
+			{% endif %}
+		</td>
+		<td>
+			{% if item.date_promo_mail == None %}
+				Send
+			{% else %}
+				{{ item.date_promo_mail }}
+			{% endif %}
+		</td>
+		<td>
+			{% if item.date_follow_link == None %}
+				Not Yet Follow
+			{% else %}
+				{{ item.date_follow_link }}
+			{% endif %}
+		</td>
+    </tr>
+	{% endfor %} 
+</table>
+
+
+</div>

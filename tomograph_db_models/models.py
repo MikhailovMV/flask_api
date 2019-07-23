@@ -811,4 +811,15 @@ class GrantAccessUsers(db.Model):
     first_hash = db.Column(db.Text, nullable=False)
     reset_password_at = db.Column(db.DateTime, nullable=True)
     is_deleted = db.Column(db.Boolean, server_default='false', default=False)
+
+class PromoUsers(db.Model):
+    __tablename__ = 'promo_users'
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True, unique=True)
+    email = db.Column(db.Text, nullable=False)
+    password = db.Column(db.Text, nullable=False)
+    company = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
+    date_promo_mail = db.Column(db.DateTime, nullable=True)
+    date_follow_link = db.Column(db.DateTime, nullable=True)
     
