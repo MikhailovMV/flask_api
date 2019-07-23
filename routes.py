@@ -19,6 +19,59 @@ def welcome():
     return render_template('welcome.html')
 
 
+
+
+@app.route('/promo_page', methods=['GET', 'POST'])
+@basic_auth.required
+def promo_page():
+    if request.method == 'POST':
+        promo_user = PromoUsers(email = request.data['email'],
+                                password = request.data['password'],
+                                company = request.data['company']
+                               )
+        db.session.add(promo_user)
+        db.session.commit()
+    emails = (db.session.query(PromoUsers.id.label('id'),
+                                PromoUsers.email.label('email'),
+                                PromoUsers.password.label('password'),
+                                PromoUsers.company.label('company'),
+                                PromoUsers.created_at.label('created_at_promo'),
+                                User.registered_at.label('create_at_demo_user'),
+                                Product.created_at.label('create_at_demo_product'),
+                                PromoUsers.date_promo_mail.label('date_promo_mail'),
+                                PromoUsers.date_follow_link.label('date_follow_link')
+                                
+                                )
+                .select_from(PromoUsers)
+                .outerjoin(User, User.email == PromoUsers.email)
+                .outerjoin(Product, Product.users_id == User.id)
+                .all())
+    return render_template('promo_page.html', emails=emails)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @app.route('/test_widget/<code>', methods=['GET'])
 @error_processing
 def test_widget(code):
