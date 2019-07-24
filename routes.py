@@ -118,7 +118,7 @@ def promo_page():
                             product = Product(users_id=auth_user.id,
                                               title=request.data['title'],
                                               links=links,
-                                              aliases=request.data['alias'],
+                                              aliases=aliases,
                                               enabled=True,
                                               deleted=False)
                             db.session.add(product)
