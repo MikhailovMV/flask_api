@@ -114,7 +114,7 @@ def promo_page():
                             links = []
                             links.append(request.data['link'])
                             aliases = []
-                            aliases.append(request.data['aliases'])
+                            aliases.append(request.data['alias'])
                             product = Product(users_id=auth_user.id,
                                               title=request.data['title'],
                                               links=links,
