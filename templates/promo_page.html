@@ -13,6 +13,14 @@
 td, th {
 	 border: 2px solid black;
 }
+
+.message{
+	background-color: #aaffaa;
+}
+
+.alerts{
+	background-color: #ffaaaa;
+}
 </style>
 <script src="https://code.jquery.com/jquery-3.4.1.min.js" ></script>
 
@@ -67,6 +75,12 @@ td, th {
 		<th>Send Promo E-mail</th>
 		<th>Follow Link From Email (Date)</th>
 	</tr>
+	{% for msg in messages %} 
+		<p class="message">{{ msg }}</p>
+	{% endfor %} 
+	{% for alt in alerts %} 
+		<p class="alerts">{{ alt }}</p>
+	{% endfor %} 
 
 	{% for item in emails %} 
   
@@ -78,21 +92,53 @@ td, th {
 		<td>{{ item.company }}</td>
 		<td>
 			{% if item.create_at_demo_user == None %}
-				Create
+				<form class="email_form" method="POST" action="/promo_page">
+				<input type="hidden" name="user_email" value="{{ item.email }}"/>
+				<input type="submit"  name="create_demo_user" value="Create User"/>	
+				</form>	
 			{% else %}
 				{{ item.create_at_demo_user }}
 			{% endif %}
 		</td>
 		<td>
-			{% if item.create_at_demo_product == None %}
-				Add
+			{% if item.stripe_subscription_id == None %}
+				Not Subscripted!
+			{% elif item.product_created_at != None %}
+				<p style="font-size: 10px;">
+					Title: {{ item.product_title }}
+				</p>
+				<p style="font-size: 10px;">
+					Date: {{ item.product_created_at }}
+				</p>
+				<p style="font-size: 10px;">
+					End Users: {{ item.count_end_users }}
+				</p>
+				<p style="font-size: 10px;">
+					References: {{ item.count_refs }}
+				</p>
+				<p style="font-size: 10px;">
+					Organizations: {{ item.count_orgs }}
+				</p>
+				
+				<p style="font-size: 10px;">
+					Crawl Finished At: {{ item.crawl_finished_at }}
+				</p>
 			{% else %}
-				{{ item.create_at_demo_product }}
+				<form class="email_form" method="POST" action="/promo_page">
+				Title: <input type="text" name="title" value='"{{ item.company }}" + "Product Name"'/><br/>
+				Link: <input type="text" name="link" value=""/><br/>
+				Alias: <input type="text" name="alias" value=""/><br/>
+				<input type="hidden" name="user_email" value="{{ item.email }}"/>
+				<input type="submit"  name="add_product" value="Add Product"/>	
 			{% endif %}
 		</td>
 		<td>
-			{% if item.date_promo_mail == None %}
-				Send
+			{% if item.create_at_demo_user == None %}
+				No User Created	
+			{% elif item.date_promo_mail == None %}
+				<form class="email_form" method="POST" action="/promo_page">
+				<input type="hidden" name="user_email" value="{{ item.email }}"/>
+				<input type="submit"  name="send_promo_mail" value="Send Mail"/>	
 			{% else %}
 				{{ item.date_promo_mail }}
 			{% endif %}

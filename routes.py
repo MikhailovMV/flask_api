@@ -6,7 +6,7 @@ from itertools import groupby
 import boto3
 import sqlalchemy as sql
 import stripe
-from flask import render_template
+from flask import render_template, redirect
 
 from functions import *
 
@@ -19,34 +19,175 @@ def welcome():
     return render_template('welcome.html')
 
 
+@app.route('/count_links/<id_promo_user>', methods=['GET', 'POST'])
+def count_links(id_promo_user):
+    promo_user = PromoUsers.query.get(id_promo_user)
+    promo_user.date_follow_link=datetime.datetime.now()
+    db.session.merge(promo_user)
+    db.session.flush()
+    db.session.commit()
+    return redirect("https://labratfinder.com")
 
 
 @app.route('/promo_page', methods=['GET', 'POST'])
 @basic_auth.required
 def promo_page():
+    messages = []
+    alerts = []
     if request.method == 'POST':
-        promo_user = PromoUsers(email = request.data['email'],
-                                password = request.data['password'],
-                                company = request.data['company']
-                               )
-        db.session.add(promo_user)
-        db.session.commit()
+        if 'email' in request.data:
+            if re.match(r"[^@]+@[^@]+\.[^@]+", request.data['email'].lower()):
+                user = User.query.filter_by(email=request.data['email'].lower()).first()
+                if not user:
+                    promo_user_verify = PromoUsers.query.filter_by(email=request.data['email'].lower()).first()
+                    if not promo_user_verify:
+                        promo_user = PromoUsers(email = request.data['email'],
+                                                password = request.data['password'],
+                                                company = request.data['company']
+                                               )
+                        db.session.add(promo_user)
+                        db.session.commit()
+                    else:
+                        alerts.append("User already registered in Promo Page!") 
+                else:
+                    alerts.append("User already registered!")
+            else:
+                alerts.append("Email not valid!!")
+
+        if 'create_demo_user' in request.data:
+            auth_user = User.query.filter_by(email=request.data['user_email'].lower()).first()
+            user = User(company=auth_user.company,
+                                email=auth_user.email.lower(),
+                                password=password_encode(auth_user.password),
+                                notifications=1)
+            db.session.add(user)
+            db.session.commit()
+            wd = WidgetDesign(users_id=user.id, color=app.config['DEFAULT_WIDGET_COLOR'],
+                              headline=app.config['DEFAULT_WIDGET_HEADLINE'],
+                              text=app.config['DEFAULT_WIDGET_TEXT'],
+                              content_settings=app.config['DEFAULT_WIDGET_CONTENT_SETTINGS'])
+            db.session.add(wd)
+            db.session.commit()
+            if not user.stripe_subscription_id:
+                customer_demo = stripe.Customer.create(email=request.data['user_email'])
+                user.stripe_customer_id = customer_demo.id
+                db.session.merge(user)
+
+                if user.stripe_subscription_id == None:
+                    subscription_demo = stripe.Subscription.create(
+                                                            customer=customer_demo.id,
+                                                            items=[{'plan': plan.stripe_plan_id}]
+                                                            )
+                    subscription_demo_obj = StripeSubscription(
+                            id=subscription_demo.id,
+                            users_id=user.id,
+                            customer=subscription_demo.customer,
+                            created=datetime.datetime.fromtimestamp(subscription_demo.created),
+                            start=datetime.datetime.fromtimestamp(subscription_demo.start),
+                            current_period_start=datetime.datetime.fromtimestamp(subscription_demo.current_period_start),
+                            current_period_end=datetime.datetime.fromtimestamp(subscription_demo.current_period_end),
+                            status=subscription_demo.status,
+                            plan_id=subscription_demo.plan.id,
+                            ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
+                                      if subscription_demo.ended_at else None),
+                            canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
+                                         if subscription_demo.canceled_at else None)
+                        )
+                
+                    db.session.add(subscription_demo_obj)
+                    if user.stripe_subscription_id == None:
+                       user.stripe_subscription_id = subscription_demo.id 
+                       db.session.merge(user)
+                db.session.commit()
+            else:
+                alerts.append("User already has subscription!")
+
+
+        if 'add_product' in request.data:
+                auth_user = User.query.filter_by(email=request.data['user_email'].lower()).first()
+                if auth_user:
+                    if auth_user.stripe_subscription_id:
+                        plan = get_user_plan(auth_user)
+                        count_products = Product.query.filter_by(users_id=auth_user.id, deleted=False).count()
+                        if plan.products > count_products:
+                            links = []
+                            links.append(request.data['link'])
+                            aliases = []
+                            aliases.append(request.data['aliases'])
+                            product = Product(users_id=auth_user.id,
+                                              title=request.data['title'],
+                                              links=links,
+                                              aliases=request.data['alias'],
+                                              enabled=True,
+                                              deleted=False)
+                            db.session.add(product)
+                            db.session.commit()
+                            product_settings = ProductsSetting(products_id=product.id,
+                                                               end_users_enabled=True,
+                                                               end_users_scientists=True,
+                                                               end_users_organizations=True,
+                                                               references_enabled=True,
+                                                               references_images=True,
+                                                               users_id=auth_user.id)
+                            db.session.add(product_settings)
+                            db.session.commit()
+                            schedule_crawler_job()
+
+                        else:
+                            alerts.append("Limit on product plan")
+                    else:
+                        alerts.append("No plan selected")
+                
+                else:
+                    alerts.append("No user registered")
+
+        if 'send_promo_mail' in request.data:
+
+            promo_user = PromoUsers.query.filter_by(email=request.data['user_email'].lower()).first()
+            grant_url = '{HTTP_PROTOCOL}://api.{DOMAIN}/count_links/{ID}'.format(
+                        HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
+                        DOMAIN=app.config['DOMAIN'],
+                        ID=promo_user.id)
+            send_mail(request.data['user_email'], "Invitation to labratfinder.com!",
+                      ("Hello, please follow the <a href='{grant_url}'>link</a> to access user account at the labratfinder.com."
+                       "Your password is: {passwd} <br/><br/>"
+                       "Should you have any questions, please contact us using the contact form on our website. "
+                       "<br/><br/>Regards, "
+                       "<br/>Labratfinder, LLC team ").format(grant_url=grant_url, passwd=promo_user.password))
+            promo_user.date_promo_mail =datetime.datetime.now()
+            db.session.merge(promo_user)
+            db.session.flush()
+            db.session.commit()
+
     emails = (db.session.query(PromoUsers.id.label('id'),
                                 PromoUsers.email.label('email'),
                                 PromoUsers.password.label('password'),
                                 PromoUsers.company.label('company'),
                                 PromoUsers.created_at.label('created_at_promo'),
                                 User.registered_at.label('create_at_demo_user'),
-                                Product.created_at.label('create_at_demo_product'),
+                                User.stripe_subscription_id.label('stripe_subscription_id'),
+                                sql.func.min(Product.id.label('min_product_id')),
+                                Product.title.label('product_title'),
+                                Product.created_at.label('product_created_at'),
+                                Product.count_end_users .label('count_end_users'),
+                                Product.count_refs.label('count_refs'),
+                                Product.count_orgs.label('count_orgs'),
+                                Product.crawl_finished_at.label('crawl_finished_at'),
                                 PromoUsers.date_promo_mail.label('date_promo_mail'),
                                 PromoUsers.date_follow_link.label('date_follow_link')
                                 
                                 )
                 .select_from(PromoUsers)
                 .outerjoin(User, User.email == PromoUsers.email)
-                .outerjoin(Product, Product.users_id == User.id)
+                .outerjoin(Product, Product.users_id == User.id and Product.deleted == False)
+                .group_by(PromoUsers.id, User.registered_at, Product.title, Product.created_at, User.stripe_subscription_id,
+                            Product.count_end_users, Product.count_refs, Product.count_orgs, Product.crawl_finished_at)
+                .order_by(PromoUsers.id)
                 .all())
-    return render_template('promo_page.html', emails=emails)
+
+
+
+    return render_template('promo_page.html', emails=emails, messages=messages, alerts=alerts)
 
 
 
