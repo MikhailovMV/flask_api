@@ -125,7 +125,7 @@ td, th {
 				</p>
 			{% else %}
 				<form class="email_form" method="POST" action="/promo_page">
-				Title: <input type="text" name="title" value='"{{ item.company }}" + "Product Name"'/><br/>
+				Title: <input type="text" name="title" value=""/><br/>
 				Link: <input type="text" name="link" value=""/><br/>
 				Alias: <input type="text" name="alias" value=""/><br/>
 				<input type="hidden" name="user_email" value="{{ item.email }}"/>
