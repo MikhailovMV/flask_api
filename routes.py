@@ -56,6 +56,7 @@ def promo_page():
 
         if 'create_demo_user' in request.data:
             auth_user = PromoUsers.query.filter_by(email=request.data['user_email'].lower()).first()
+            plan = Plan.query.get(23)
             user = User(company=auth_user.company,
                                 email=auth_user.email.lower(),
                                 password=password_encode(auth_user.password),
