@@ -55,7 +55,7 @@ def promo_page():
                 alerts.append("Email not valid!!")
 
         if 'create_demo_user' in request.data:
-            auth_user = User.query.filter_by(email=request.data['user_email'].lower()).first()
+            auth_user = PromoUsers.query.filter_by(email=request.data['user_email'].lower()).first()
             user = User(company=auth_user.company,
                                 email=auth_user.email.lower(),
                                 password=password_encode(auth_user.password),
