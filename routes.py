@@ -96,6 +96,7 @@ def promo_page():
                         )
                 
                     db.session.add(subscription_demo_obj)
+                    db.session.commit()
                     if user.stripe_subscription_id == None:
                        user.stripe_subscription_id = subscription_demo.id 
                        db.session.merge(user)
