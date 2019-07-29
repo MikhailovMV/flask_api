@@ -756,7 +756,7 @@ def generate_mailing_list():
                 if fields['date']:
                     csv += format_str(val.date) + ";"
                 if fields['name']:
-                    name = "\"" + val.first_name + " " + val.last_name + "\"" + ";"
+                    name = "\"" + format_str(val.first_name) + " " + format_str(val.last_name) + "\"" + ";"
                     csv = csv + name
                 if fields['email']:
                     csv += format_str(val.email) + ";"
