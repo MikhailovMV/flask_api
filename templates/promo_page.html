@@ -130,6 +130,7 @@ td, th {
 				Alias: <input type="text" name="alias" value=""/><br/>
 				<input type="hidden" name="user_email" value="{{ item.email }}"/>
 				<input type="submit"  name="add_product" value="Add Product"/>	
+				</form>
 			{% endif %}
 		</td>
 		<td>
@@ -139,6 +140,7 @@ td, th {
 				<form class="email_form" method="POST" action="/promo_page">
 				<input type="hidden" name="user_email" value="{{ item.email }}"/>
 				<input type="submit"  name="send_promo_mail" value="Send Mail"/>	
+				</form>
 			{% else %}
 				{{ item.date_promo_mail }}
 			{% endif %}
