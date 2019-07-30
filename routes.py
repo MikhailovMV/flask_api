@@ -720,7 +720,7 @@ def generate_mailing_list():
                          "      THEN concat(mo.department, ', ', mo.organization)"
                          "      ELSE mo.organization END) as addressee,"
                          " MIN(mo.raw_text) as alternative_address,"
-                         " gr.postal_code as zip, gr.country as country, gr.city as city"
+                         " gr.postal_code as zip, gr.country as country, gr.city as city, gr.administrative_area_level_1 as adm_area"
                          " FROM ({product_authors_query}) as da"
                          " LEFT JOIN merged_data as md ON md.id = da.id "
                          " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
@@ -732,7 +732,7 @@ def generate_mailing_list():
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
                          " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, md.title, "
-                         " md.url, gr.postal_code, gr.country, gr.city"
+                         " md.url, gr.postal_code, gr.country, gr.city, gr.administrative_area_level_1"
                          " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
@@ -745,7 +745,7 @@ def generate_mailing_list():
             if fields['date']:
                 csv = csv + "DATE;"
             if fields['name']:
-                csv += "NAME;FIRSTNAME;LASTNAME;"
+                csv += "NAME;FIRSTNAME;MIDDLENAME;LASTNAME;"
             if fields['email']:
                 csv += "EMAIL;"
             if fields['citations']:
@@ -761,7 +761,14 @@ def generate_mailing_list():
                 if fields['date']:
                     csv += format_str(val.date) + ";"
                 if fields['name']:
-                    name = "\"" + format_str(val.first_name) + " " + format_str(val.last_name) + "\"" + ";" + "\"" +format_str(val.first_name) + "\""+ ";" + "\"" +format_str(val.last_name) + "\"" + ";"
+                    splitted_name = val.first_name.split(' ')
+                    first_name = val.first_name
+                    middle_name = ""
+                    if len(splitted_name) > 1:
+                        first_name = splitted_name[0]
+                        middle_name = splitted_name[1]
+
+                    name = "\"" + format_str(val.first_name) + " " + format_str(val.last_name) + "\"" + ";" + "\"" +format_str(first_name) + "\""+ ";" + "\"" +format_str(middle_name) + "\""+ ";"+ "\"" +format_str(val.last_name) + "\"" + ";"
                     csv = csv + name
                 if fields['email']:
                     csv += format_str(val.email) + ";"
@@ -773,7 +780,7 @@ def generate_mailing_list():
                     csv += '"' + format_str(val.postal_address) + '";'
                     csv += '"' + format_str(val.zip) + '";'
                     csv += '"' + format_str(val.country) + '";'
-                    csv += '"' + format_str(val.city) + '";'
+                    csv += '"' + format_str(val.city) if val.city else format_str(val.adm_area) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
                     csv += '"' + format_str(val.publication_title) + '";'
