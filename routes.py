@@ -719,7 +719,7 @@ def generate_mailing_list():
                          " MIN(CASE WHEN length(mo.department)::boolean"
                          "      THEN concat(mo.department, ', ', mo.organization)"
                          "      ELSE mo.organization END) as addressee,"
-                         " MIN(mo.raw_text) as alternative_address"
+                         " MIN(mo.raw_text) as alternative_address,"
                          " gr.postal_code as zip, gr.country as country, gr.city as city"
                          " FROM ({product_authors_query}) as da"
                          " LEFT JOIN merged_data as md ON md.id = da.id "
