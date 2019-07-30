@@ -713,11 +713,14 @@ def generate_mailing_list():
         if product:
             sql_query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
                          " MAX(md.publish_date::DATE) as date, "
+                         " md.title as publication_title, "
+                         " md.url as publication_url, "
                          " MIN(gr.formatted_address) as postal_address, "
                          " MIN(CASE WHEN length(mo.department)::boolean"
                          "      THEN concat(mo.department, ', ', mo.organization)"
                          "      ELSE mo.organization END) as addressee,"
                          " MIN(mo.raw_text) as alternative_address"
+                         " gr.postal_code as zip, gr.country as country, gr.city as city"
                          " FROM ({product_authors_query}) as da"
                          " LEFT JOIN merged_data as md ON md.id = da.id "
                          " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
@@ -728,7 +731,8 @@ def generate_mailing_list():
                          " WHERE 1 = 1 {publish_date_cond} AND " +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
-                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited"
+                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, md.title, "
+                         " md.url, gr.postal_code, gr.country, gr.city"
                          " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
@@ -741,13 +745,13 @@ def generate_mailing_list():
             if fields['date']:
                 csv = csv + "DATE;"
             if fields['name']:
-                csv += "NAME;"
+                csv += "NAME;FIRSTNAME;LASTNAME;"
             if fields['email']:
                 csv += "EMAIL;"
             if fields['citations']:
                 csv += "CITED;"
             if fields['mailing_address']:
-                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
+                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ZIP";"COUNTRY";"CITY";"ADDRESS FROM PUBLICATION";"PUBLICATION TITLE";"PUBLICATION URL";'
                 # csv += '""ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
 
@@ -757,7 +761,7 @@ def generate_mailing_list():
                 if fields['date']:
                     csv += format_str(val.date) + ";"
                 if fields['name']:
-                    name = "\"" + format_str(val.first_name) + " " + format_str(val.last_name) + "\"" + ";"
+                    name = "\"" + format_str(val.first_name) + " " + format_str(val.last_name) + "\"" + ";" + "\"" +format_str(val.first_name) + "\""+ ";" + "\"" +format_str(val.last_name) + "\""
                     csv = csv + name
                 if fields['email']:
                     csv += format_str(val.email) + ";"
@@ -767,8 +771,13 @@ def generate_mailing_list():
                     csv += '"' + format_str(val.addressee) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.postal_address) + '";'
+                    csv += '"' + format_str(val.zip) + '";'
+                    csv += '"' + format_str(val.country) + '";'
+                    csv += '"' + format_str(val.city) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
+                    csv += '"' + format_str(val.publication_title) + '";'
+                    csv += '"' + format_str(val.publication_url) + '";'
                 csv += "\r\n"
             # result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
 
