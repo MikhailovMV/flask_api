@@ -721,6 +721,7 @@ def generate_mailing_list():
                          "      ELSE mo.organization END) as addressee,"
                          " MIN(mo.raw_text) as alternative_address,"
                          " gr.postal_code as zip, gr.country as country, gr.city as city, gr.administrative_area_level_2 as adm_area"
+                         " , gr.administrative_area_level_1 as state, gr.administrative_area_level_3 as street "
                          " FROM ({product_authors_query}) as da"
                          " LEFT JOIN merged_data as md ON md.id = da.id "
                          " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
@@ -732,7 +733,7 @@ def generate_mailing_list():
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
                          " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, md.title, "
-                         " md.url, gr.postal_code, gr.country, gr.city, gr.administrative_area_level_2"
+                         " md.url, gr.postal_code, gr.country, gr.city, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1"
                          " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
@@ -751,7 +752,7 @@ def generate_mailing_list():
             if fields['citations']:
                 csv += "CITED;"
             if fields['mailing_address']:
-                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ZIP";"COUNTRY";"CITY";"ADDRESS FROM PUBLICATION";"PUBLICATION TITLE";"PUBLICATION URL";'
+                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ZIP";"COUNTRY";"STATE";"CITY";"STREET";"ADDRESS FROM PUBLICATION";"PUBLICATION TITLE";"PUBLICATION URL";'
                 # csv += '""ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
 
@@ -780,7 +781,9 @@ def generate_mailing_list():
                     csv += '"' + format_str(val.postal_address) + '";'
                     csv += '"' + format_str(val.zip) + '";'
                     csv += '"' + format_str(val.country) + '";'
+                    csv += '"' + format_str(val.state) + '";'
                     csv += '"' + format_str(val.city) + '";' if val.city else '"' + format_str(val.adm_area) + '";'
+                    csv += '"' + format_str(val.street) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
                     csv += '"' + format_str(val.publication_title) + '";'
