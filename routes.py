@@ -121,7 +121,8 @@ def promo_page():
                                               links=links,
                                               aliases=aliases,
                                               enabled=True,
-                                              deleted=False)
+                                              deleted=False,
+                                              is_send_email=True)
                             db.session.add(product)
                             db.session.commit()
                             product_settings = ProductsSetting(products_id=product.id,
