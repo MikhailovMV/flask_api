@@ -752,7 +752,7 @@ def generate_mailing_list():
             if fields['citations']:
                 csv += "CITED;"
             if fields['mailing_address']:
-                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ZIP";"COUNTRY";"STATE";"CITY";"STREET";"ADDRESS FROM PUBLICATION";"PUBLICATION TITLE";"PUBLICATION URL";'
+                csv += '"ADDRESSEE";"ADDRESS GEO CODED";"ZIP";"COUNTRY";"STATE";"CITY";"ADDRESS FROM PUBLICATION";"PUBLICATION TITLE";"PUBLICATION URL";'
                 # csv += '""ADDRESS GEO CODED";"ADDRESS FROM PUBLICATION";'
             csv += "\r\n"
 
@@ -783,7 +783,7 @@ def generate_mailing_list():
                     csv += '"' + format_str(val.country) + '";'
                     csv += '"' + format_str(val.state) + '";'
                     csv += '"' + format_str(val.city) + '";' if val.city else '"' + format_str(val.adm_area) + '";'
-                    csv += '"' + format_str(val.street) + '";'
+                   # csv += '"' + format_str(val.street) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
                     csv += '"' + format_str(val.publication_title) + '";'
