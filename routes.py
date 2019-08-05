@@ -1352,18 +1352,18 @@ def organization_scientists_list():
                                'request_content:' + json.dumps(request_content) +
                                'user_id:' + str(auth_user.id)
                                )
-            if result is None:
-                result = scientists_function(product_id, sort_field, sort_order,
-                                             request_content.get('items_per_page', 10), request_content['page'],
-                                             filter_conds={'organization_id': request_content['organization_id']})
-                if app.config['IS_CACHE_ENABLED']:
-                    cache.set('organization_scientists_list:' +
-                              'product_id:' + str(product_id) +
-                              'organization_id:' + str(request_content['organization_id']) +
-                              'request_content:' + json.dumps(request_content) +
-                              'user_id:' + str(auth_user.id),
-                              result,
-                              timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
+        if result is None:
+            result = scientists_function(product_id, sort_field, sort_order,
+                                         request_content.get('items_per_page', 10), request_content['page'],
+                                         filter_conds={'organization_id': request_content['organization_id']})
+            if app.config['IS_CACHE_ENABLED']:
+                cache.set('organization_scientists_list:' +
+                          'product_id:' + str(product_id) +
+                          'organization_id:' + str(request_content['organization_id']) +
+                          'request_content:' + json.dumps(request_content) +
+                          'user_id:' + str(auth_user.id),
+                          result,
+                          timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
         error = None
     else:
         error = 111  # NO_AUTH
