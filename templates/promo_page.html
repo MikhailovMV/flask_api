@@ -146,14 +146,14 @@ td, th {
 						Crawl Finished At: {{ item2.crawl_finished_at }}
 					</p>
 				{% endfor %} 
-			{% elif item.count_products > item.product_created_at|length %}
-				<form class="email_form" method="POST" action="/promo_page">
-				Title: <input type="text" name="title" value=""/><br/>
-				Link: <input type="text" name="link" value=""/><br/>
-				Alias: <input type="text" name="alias" value=""/><br/>
-				<input type="hidden" name="user_email" value="{{ item.email }}"/>
-				<input type="submit"  name="add_product" value="Add Product"/>	
-				</form>
+				{% if item.count_products > item.product_created_at|length %}
+					<form class="email_form" method="POST" action="/promo_page">
+					Title: <input type="text" name="title" value=""/><br/>
+					Link: <input type="text" name="link" value=""/><br/>
+					Alias: <input type="text" name="alias" value=""/><br/>
+					<input type="hidden" name="user_email" value="{{ item.email }}"/>
+					<input type="submit"  name="add_product" value="Add Product"/>	
+					</form>
 			{% else %}
 				<form class="email_form" method="POST" action="/promo_page">
 				Title: <input type="text" name="title" value=""/><br/>
