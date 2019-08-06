@@ -189,7 +189,7 @@ def promo_page():
                 .outerjoin(User, User.email == PromoUsers.email)
                 .outerjoin(Product, Product.users_id == User.id and Product.deleted == False)
                 .group_by(PromoUsers.id, User.registered_at, Product.title, Product.created_at, User.stripe_subscription_id,
-                            Product.count_end_users, Product.count_refs, Product.count_orgs, Product.crawl_finished_at)
+                            Product.count_end_users, Product.count_refs, Product.count_orgs, Product.crawl_finished_at, PromoUsers.count_products)
                 .order_by(PromoUsers.id)
                 .all())
 
