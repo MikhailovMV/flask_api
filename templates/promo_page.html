@@ -125,18 +125,22 @@ td, th {
 					<p style="font-size: 10px;">
 						Date: {{ item2.product_created_at }}
 					</p>
+				{% endfor %} 
 				{%for item2 in {{item.count_end_users}} %}  
 					<p style="font-size: 10px;">
 						End Users: {{ item2.count_end_users }}
 					</p>
+				{% endfor %} 
 				{%for item2 in {{item.count_refs}} %}  
 					<p style="font-size: 10px;">
 						References: {{ item2.count_refs }}
 					</p>
+				{% endfor %} 
 				{%for item2 in {{item.count_orgs}} %}  
 					<p style="font-size: 10px;">
 						Organizations: {{ item2.count_orgs }}
 					</p>
+				{% endfor %} 
 				{%for item2 in {{item.crawl_finished_at}} %}  
 					<p style="font-size: 10px;">
 						Crawl Finished At: {{ item2.crawl_finished_at }}
