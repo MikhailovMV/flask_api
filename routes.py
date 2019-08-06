@@ -56,6 +56,9 @@ def promo_page():
 
         if 'create_demo_user' in request.data:
             auth_user = PromoUsers.query.filter_by(email=request.data['user_email'].lower()).first()
+            auth_user.count_products = int(request.data['cp'])
+            db.session.merge(auth_user)
+            db.session.commit()
             plan = Plan.query.get(23)
             user = User(company=auth_user.company,
                                 email=auth_user.email.lower(),
@@ -92,7 +95,8 @@ def promo_page():
                             ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
                                       if subscription_demo.ended_at else None),
                             canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
-                                         if subscription_demo.canceled_at else None)
+                                         if subscription_demo.canceled_at else None),
+                            count_products_demo=int(request.data['cp'])
                         )
                 
                     db.session.add(subscription_demo_obj)
@@ -191,29 +195,6 @@ def promo_page():
 
 
     return render_template('promo_page.html', emails=emails, messages=messages, alerts=alerts)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 @app.route('/test_widget/<code>', methods=['GET'])
