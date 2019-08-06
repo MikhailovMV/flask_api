@@ -750,7 +750,6 @@ def get_user_plan(user: User) -> Plan or None:
         if plan:
             if plan[0].id == 23:
                 plan[0].products = plan[0].count_products_demo
-            del plan[0].count_products_demo
             return plan[0]
     return None
 
