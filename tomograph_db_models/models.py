@@ -710,6 +710,7 @@ class StripeSubscription(db.Model):
     canceled_at = db.Column(db.DateTime)
     ended_at = db.Column(db.DateTime)
     plan_id = db.Column(db.ForeignKey('plans.stripe_plan_id'))
+    count_products_demo = db.Column(db.Integer, nullable=True)
 
 
 class WidgetDesign(db.Model, DictableModel):
@@ -822,4 +823,5 @@ class PromoUsers(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
     date_promo_mail = db.Column(db.DateTime, nullable=True)
     date_follow_link = db.Column(db.DateTime, nullable=True)
+    count_products = db.Column(db.Integer, nullable=True)
     
