@@ -174,12 +174,12 @@ def promo_page():
                                 User.registered_at.label('create_at_demo_user'),
                                 User.stripe_subscription_id.label('stripe_subscription_id'),
                                 sql.func.min(Product.id.label('min_product_id')),
-                                Product.title.label('product_title'),
-                                Product.created_at.label('product_created_at'),
-                                Product.count_end_users .label('count_end_users'),
-                                Product.count_refs.label('count_refs'),
-                                Product.count_orgs.label('count_orgs'),
-                                Product.crawl_finished_at.label('crawl_finished_at'),
+                                sql.func.array_agg(Product.title).label('product_title'),
+                                sql.func.array_agg(Product.created_at).label('product_created_at'),
+                                sql.func.array_agg(Product.count_end_users).label('count_end_users'),
+                                sql.func.array_agg(Product.count_refs).label('count_refs'),
+                                sql.func.array_agg(Product.count_orgs).label('count_orgs'),
+                                sql.func.array_agg(Product.crawl_finished_at).label('crawl_finished_at'),
                                 PromoUsers.date_promo_mail.label('date_promo_mail'),
                                 PromoUsers.date_follow_link.label('date_follow_link')
                                 
