@@ -108,32 +108,48 @@ td, th {
 				<input type="submit"  name="create_demo_user" value="Create User"/>	
 				</form>	
 			{% else %}
-				{{ item.create_at_demo_user }}
+				{{ item.create_at_demo_user }}<br/>
+				Count products: {{ item.count_products }}
 			{% endif %}
 		</td>
 		<td>
 			{% if item.stripe_subscription_id == None %}
 				Not Subscripted!
-			{% elif item.product_created_at != None %}
-				<p style="font-size: 10px;">
-					Title: {{ item.product_title }}
-				</p>
-				<p style="font-size: 10px;">
-					Date: {{ item.product_created_at }}
-				</p>
-				<p style="font-size: 10px;">
-					End Users: {{ item.count_end_users }}
-				</p>
-				<p style="font-size: 10px;">
-					References: {{ item.count_refs }}
-				</p>
-				<p style="font-size: 10px;">
-					Organizations: {{ item.count_orgs }}
-				</p>
-				
-				<p style="font-size: 10px;">
-					Crawl Finished At: {{ item.crawl_finished_at }}
-				</p>
+			{% elif item.product_created_at|length %}
+				{%for item2 in {{item.product_title}} %}  
+					<p style="font-size: 10px;">
+						Title: {{ item2.product_title }}
+					</p>
+				{% endfor %} 
+				{%for item2 in {{item.product_created_at}} %}  	
+					<p style="font-size: 10px;">
+						Date: {{ item2.product_created_at }}
+					</p>
+				{%for item2 in {{item.count_end_users}} %}  
+					<p style="font-size: 10px;">
+						End Users: {{ item2.count_end_users }}
+					</p>
+				{%for item2 in {{item.count_refs}} %}  
+					<p style="font-size: 10px;">
+						References: {{ item2.count_refs }}
+					</p>
+				{%for item2 in {{item.count_orgs}} %}  
+					<p style="font-size: 10px;">
+						Organizations: {{ item2.count_orgs }}
+					</p>
+				{%for item2 in {{item.crawl_finished_at}} %}  
+					<p style="font-size: 10px;">
+						Crawl Finished At: {{ item2.crawl_finished_at }}
+					</p>
+				{% endfor %} 
+			{% elif item.count_products > item.product_created_at|length %}
+				<form class="email_form" method="POST" action="/promo_page">
+				Title: <input type="text" name="title" value=""/><br/>
+				Link: <input type="text" name="link" value=""/><br/>
+				Alias: <input type="text" name="alias" value=""/><br/>
+				<input type="hidden" name="user_email" value="{{ item.email }}"/>
+				<input type="submit"  name="add_product" value="Add Product"/>	
+				</form>
 			{% else %}
 				<form class="email_form" method="POST" action="/promo_page">
 				Title: <input type="text" name="title" value=""/><br/>

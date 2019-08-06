@@ -171,6 +171,7 @@ def promo_page():
                                 PromoUsers.password.label('password'),
                                 PromoUsers.company.label('company'),
                                 PromoUsers.created_at.label('created_at_promo'),
+                                PromoUsers.count_products.label('count_products'),
                                 User.registered_at.label('create_at_demo_user'),
                                 User.stripe_subscription_id.label('stripe_subscription_id'),
                                 sql.func.min(Product.id.label('min_product_id')),
