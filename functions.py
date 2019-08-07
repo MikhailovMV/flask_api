@@ -750,7 +750,7 @@ def get_user_plan(user: User) -> Plan or None:
         if plan:
             if plan[0].id == 23:
                 plan_demo = plan[0]
-                plan_demo.products = plan_demo.count_products_demo
+                setattr(plan_demo, 'products', plan_demo.count_products_demo)
                 return plan_demo
             return plan[0]
     return None
