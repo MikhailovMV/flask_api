@@ -745,13 +745,11 @@ def get_user_plan(user: User) -> Plan or None:
                 .filter(Plan.stripe_plan_id == StripeSubscription.plan_id)
                 .filter(StripeSubscription.id == user.stripe_subscription_id)
                 .filter(StripeSubscription.status == StripeSubscriptionStatus.ACTIVE.field)
-                .with_entities(Plan.id, Plan.products, Plan.title, Plan.price, Plan.discount, Plan.is_yearly, StripeSubscription.count_products_demo)
+                .with_entities(Plan.id, case([(
+                                      Plan.id == 23, StripeSubscription.count_products_demo)],
+                                      else_=Plan.products).label('products'), Plan.title, Plan.price, Plan.discount, Plan.is_yearly)
                 .all())
         if plan:
-            if plan[0].id == 23:
-                plan_demo = plan[0]
-               # setattr(plan_demo, 'products', plan_demo.count_products_demo)
-                return plan_demo
             return plan[0]
     return None
 
