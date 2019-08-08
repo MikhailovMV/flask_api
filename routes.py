@@ -742,7 +742,7 @@ def generate_mailing_list():
                                                                                        if queried_ids else ''))) +
                          " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, md.title, "
                          " md.url, gr.postal_code, gr.country, gr.city, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1, "
-                         " coauthors.count_co, correspondents.count_corr "
+                         " coauthors.count_co, correspondents.count_corr, md.publish_date "
                          " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
