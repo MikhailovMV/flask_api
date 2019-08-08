@@ -1200,6 +1200,8 @@ def product_end_users_scientists_list():
     if "sort" in request_content:
         if "field" in request_content["sort"]:
             sort_field = request_content["sort"]["field"]
+            if sort_field == "select":
+                sort_field = "cited_by"
         else:
             sort_field = "cited_by"
         if "order" in request_content["sort"]:
