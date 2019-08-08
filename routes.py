@@ -694,6 +694,27 @@ def generate_mailing_list():
         csv = ""
         product = Product.query.filter_by(id=product_id, users_id=auth_user.id, deleted=False).first()
         if product:
+            array_advanced = {"Date": "date",
+                      "Co-author": "co_author",
+                      "Cited by": "cited_by",
+                      "Corr. author": "corr_author"
+                      }
+            query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
+                               " FROM ({product_authors_query}) AS da"
+                               " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
+                               "                      FROM product_results AS pr "
+                               "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
+                               "                      WHERE pr.products_id = {product_id} {publish_date_cond})"
+                               " GROUP BY maid").format(product_authors_query=gen_product_authors_query(product.id),
+                                                        product_id=product.id,
+                                                       )
+
+            query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr"
+                             " FROM product_results AS pr"
+                             " LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
+                             " WHERE pr.products_id = {product_id} "
+                             " GROUP BY corr").format(product_id=product.id)
+
             sql_query = ("SELECT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
                          " MAX(md.publish_date::DATE) as date, "
                          " md.title as publication_title, "
@@ -704,14 +725,18 @@ def generate_mailing_list():
                          "      ELSE mo.organization END) as addressee,"
                          " MIN(mo.raw_text) as alternative_address,"
                          " gr.postal_code as zip, gr.country as country, gr.city as city, gr.administrative_area_level_2 as adm_area"
-                         " , gr.administrative_area_level_1 as state, gr.administrative_area_level_3 as street "
+                         " , gr.administrative_area_level_1 as state, gr.administrative_area_level_3 as street, "
+                         "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
+                         "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
                          " FROM ({product_authors_query}) as da"
                          " LEFT JOIN merged_data as md ON md.id = da.id "
                          " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
                          " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id"
                          "  AND da.aid = mdao.author_id"
                          " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
-                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" +
+                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" 
+                         " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
+                         " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id"
                          " WHERE 1 = 1 {publish_date_cond} AND " +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
@@ -722,8 +747,16 @@ def generate_mailing_list():
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
                                                         sort=mailing_list_sort_order[str(request_content['sort'])],
                                                         conditions=generate_filter_conditions(filter_conds),
+                                                        query_coauthors=query_coauthors,
+                                                        query_corresp=query_corresp,
                                                         publish_date_cond=app.config['PUBLISH_DATE_COND'])
-            authors = db.engine.execute(sql_query, filter_conds)
+            result_query_for_filter_by_corr_and_co = (
+                        "SELECT * FROM ({sql_query}) AS rq WHERE {conditions}"
+                        "").format(
+                        sql_query=sql_query,
+                        conditions=generate_filter_conditions_advanced(filter_conds, array_advanced)
+                        )
+            authors = db.engine.execute(result_query_for_filter_by_corr_and_co)
             data = authors.fetchall()
 
             if fields['date']:
