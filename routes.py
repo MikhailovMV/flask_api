@@ -704,7 +704,7 @@ def generate_mailing_list():
                                " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
                                "                      FROM product_results AS pr "
                                "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                               "                      WHERE pr.products_id = {product_id} {publish_date_cond})"
+                               "                      WHERE pr.products_id = {product_id})"
                                " GROUP BY maid").format(product_authors_query=gen_product_authors_query(product.id),
                                                         product_id=product.id,
                                                        )
