@@ -719,8 +719,8 @@ def generate_mailing_list():
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
                          " MAX(md.publish_date::DATE) OVER ( ORDER BY md.publish_date DESC) as date, "
-                         " FIRST_VALUE(md.title) OVER ( ORDER BY md.publish_date DESC) as publication_title ,"
-                         " FIRST_VALUE(md.url) OVER (ORDER BY md.publish_date DESC) as publication_url ,"
+                         " MIN(md.title) as publication_title ,"
+                         " MIN(md.url) as publication_url ,"
                          " MIN(gr.formatted_address)  as postal_address, "
                          "  MIN(CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END) as addressee,"
                          " MIN(mo.raw_text)  as alternative_address,"
