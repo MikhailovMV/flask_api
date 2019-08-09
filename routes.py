@@ -715,17 +715,17 @@ def generate_mailing_list():
                              " WHERE pr.products_id = {product_id} "
                              " GROUP BY corr").format(product_id=product.id)
 
+
+
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
-                         " MAX(md.publish_date::DATE) as date, "
-                         " FIRST_VALUE(md.title) OVER (PARTITION BY md.publish_date ORDER BY md.publish_date DESC) as publication_title ,"
-                         " FIRST_VALUE(md.url) OVER (PARTITION BY md.publish_date ORDER BY md.publish_date DESC) as publication_url ,"
-                         " MIN(gr.formatted_address) as postal_address, "
-                         " MIN(CASE WHEN length(mo.department)::boolean"
-                         "      THEN concat(mo.department, ', ', mo.organization)"
-                         "      ELSE mo.organization END) as addressee,"
-                         " MIN(mo.raw_text) as alternative_address,"
-                         " gr.postal_code as zip, gr.country as country, gr.city as city, gr.administrative_area_level_2 as adm_area"
-                         " , gr.administrative_area_level_1 as state, gr.administrative_area_level_3 as street, "
+                         " MAX(md.publish_date::DATE) OVER ( ORDER BY md.publish_date DESC) as date, "
+                         " FIRST_VALUE(md.title) OVER ( ORDER BY md.publish_date DESC) as publication_title ,"
+                         " FIRST_VALUE(md.url) OVER (ORDER BY md.publish_date DESC) as publication_url ,"
+                         " FIRST_VALUE(gr.formatted_address) OVER (ORDER BY md.publish_date::DATE DESC) as postal_address, "
+                         "  FIRST_VALUE(CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END) OVER (ORDER BY md.publish_date::DATE DESC) as addressee,"
+                         " FIRST_VALUE(mo.raw_text) OVER (ORDER BY md.publish_date::DATE DESC) as alternative_address,"
+                         " FIRST_VALUE(gr.postal_code)  OVER (ORDER BY md.publish_date::DATE DESC) as zip, FIRST_VALUE(gr.country) OVER (ORDER BY md.publish_date::DATE DESC) as country, FIRST_VALUE(gr.city) OVER (ORDER BY md.publish_date::DATE DESC) as city, FIRST_VALUE(gr.administrative_area_level_2) OVER (ORDER BY md.publish_date::DATE DESC) as adm_area"
+                         " , FIRST_VALUE(gr.administrative_area_level_1) OVER (ORDER BY md.publish_date::DATE DESC) as state, FIRST_VALUE(gr.administrative_area_level_3) OVER (ORDER BY md.publish_date::DATE DESC) as street, "
                          "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
                          "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
                          " FROM ({product_authors_query}) as da"
@@ -740,9 +740,7 @@ def generate_mailing_list():
                          " WHERE 1 = 1 {publish_date_cond} AND " +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
-                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, md.title, "
-                         " md.url, gr.postal_code, gr.country, gr.city, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1, "
-                         " coauthors.count_co, correspondents.count_corr, md.publish_date "
+                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, gr.id, gr.formatted_address,  gr.postal_code, gr.country, gr.city, md.publish_date,  md.title ,md.url, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1,  coauthors.count_co, correspondents.count_corr, mo.department, mo.organization, mo.raw_text "
                          " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
