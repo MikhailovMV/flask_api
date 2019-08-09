@@ -755,7 +755,7 @@ def generate_mailing_list():
                         sql_query=sql_query,
                         conditions=generate_filter_conditions_advanced(filter_conds, array_advanced)
                         )
-            authors = db.engine.execute(result_query_for_filter_by_corr_and_co)
+            authors = db.engine.execute(result_query_for_filter_by_corr_and_co, filter_conds)
             data = authors.fetchall()
 
             if fields['date']:
