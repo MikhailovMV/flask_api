@@ -755,7 +755,15 @@ def generate_mailing_list():
                         sql_query=sql_query,
                         conditions=generate_filter_conditions_advanced(filter_conds, array_advanced)
                         )
-            authors = db.engine.execute(result_query_for_filter_by_corr_and_co, filter_conds)
+
+            ready1 = (
+                    "SELECT  DISTINCT id    ,first_name ,last_name  ,email  ,cited_by   ,date   ,publication_title  ,publication_url,   MIN(postal_address) as postal_address,  MIN(addressee) as addressee,    MIN(alternative_address ) as alternative_address,MIN(zip) as zip    ,MIN(country) as country    ,MIN(city) as city  ,MIN(adm_area) as adm_area, MIN(state) as state ,MIN(street) as street  ,co_author  ,corr_author"
+                    "FROM "
+                    "( "  + result_query_for_filter_by_corr_and_co + " )"  
+                    ") as ready1"
+                    "GROUP BY ready1.id, ready1.first_name, ready1.last_name, ready1.email, ready1.cited_by, ready1.date,ready1.publication_title,ready1.publication_url,ready1.co_author,ready1.corr_author  " 
+                    )
+            authors = db.engine.execute(ready1, filter_conds)
             data = authors.fetchall()
 
             if fields['date']:
