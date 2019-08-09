@@ -740,7 +740,7 @@ def generate_mailing_list():
                          " WHERE 1 = 1 {publish_date_cond} AND " +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
-                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, gr.id, gr.formatted_address,  gr.postal_code, gr.country, gr.city, md.publish_date,  md.title ,md.url, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1,  coauthors.count_co, correspondents.count_corr, mo.department, mo.organization, mo.raw_text "
+                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, gr.id, gr.formatted_address,  gr.postal_code, gr.country, gr.city, md.publish_date,  md.title ,md.url, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1,  coauthors.count_co, correspondents.count_corr, mo.department, mo.organization, mo.raw_text, mo.id, gr.id "
                          " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
