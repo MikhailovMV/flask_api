@@ -690,7 +690,7 @@ def generate_mailing_list():
             queried_ids = es_query_filter(query, product_id)['authors']
         filter_conds = request_content.get('filter', None)
         fields = request_content.get('fields', None)
-        mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'cited_by', '3': 'date'}
+        mailing_list_sort_order = {'1': 'ma.first_name, ma.last_name', '2': 'ma.cited_by', '3': 'last_publication.date'}
         csv = ""
         product = Product.query.filter_by(id=product_id, users_id=auth_user.id, deleted=False).first()
         if product:
@@ -751,7 +751,7 @@ def generate_mailing_list():
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
                          " GROUP BY ma.id, aa.geocoding_result_id, coauthors.count_co, correspondents.count_corr \n "
-                         " ORDER BY {sort} ASC\n").format(product_authors_query=gen_product_authors_query(product_id),
+                         " \n").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
                                                         sort=mailing_list_sort_order[str(request_content['sort'])],
