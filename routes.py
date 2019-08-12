@@ -699,49 +699,59 @@ def generate_mailing_list():
                       "Cited by": "cited_by",
                       "Corr. author": "corr_author"
                       }
-            query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co"
-                               " FROM ({product_authors_query}) AS da"
-                               " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr"
-                               "                      FROM product_results AS pr "
-                               "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                               "                      WHERE pr.products_id = {product_id})"
-                               " GROUP BY maid").format(product_authors_query=gen_product_authors_query(product.id),
+            query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co\n"
+                               " FROM ({product_authors_query}) AS da\n"
+                               " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr\n"
+                               "                      FROM product_results AS pr \n"
+                               "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id\n"
+                               "                      WHERE pr.products_id = {product_id})\n"
+                               " GROUP BY maid\n").format(product_authors_query=gen_product_authors_query(product.id),
                                                         product_id=product.id,
                                                        )
 
-            query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr"
-                             " FROM product_results AS pr"
-                             " LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id"
-                             " WHERE pr.products_id = {product_id} "
-                             " GROUP BY corr").format(product_id=product.id)
+            query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr\n"
+                             " FROM product_results AS pr\n"
+                             " LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id\n"
+                             " WHERE pr.products_id = {product_id} \n"
+                             " GROUP BY corr\n").format(product_id=product.id)
 
+            query_last_pub =(" SELECT DISTINCT aid, \n"
+                                " FIRST_VALUE(id) OVER (PARTITION BY aid ORDER BY date DESC) as last_id,  \n"
+                                " FIRST_VALUE(date) OVER (PARTITION BY aid ORDER BY date DESC) as date,\n"
+                                " FIRST_VALUE(title) OVER (PARTITION BY aid ORDER BY date DESC) as publication_title,\n"
+                                " FIRST_VALUE(url) OVER (PARTITION BY aid ORDER BY date DESC) publication_url\n"
+                                " FROM (\n"
+                                "   SELECT DISTINCT md.id, unnest(md.authors) as aid , md.publish_date::DATE  as date, md.title, md.url \n"
+                                "   FROM merged_data AS md \n"
+                                "   LEFT JOIN product_results AS pr ON merged_data_id = id\n"
+                                "   WHERE pr.products_id = 2 \n"
+                                "   GROUP BY md.id\n"
+                                "   ORDER BY aid\n"
+                                " ) as authors_data\n"
+                                " ORDER BY aid\n")
 
-
-            sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,"
-                         " MAX(md.publish_date::DATE) OVER ( ORDER BY md.publish_date DESC) as date, "
-                         " MIN(md.title) as publication_title ,"
-                         " MIN(md.url) as publication_url ,"
-                         " MIN(gr.formatted_address)  as postal_address, "
-                         "  MIN(CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END) as addressee,"
-                         " MIN(mo.raw_text)  as alternative_address,"
-                         " MIN(gr.postal_code)  as zip, MIN(gr.country)  as country, MIN(gr.city)  as city, MIN(gr.administrative_area_level_2)  as adm_area"
-                         " , MIN(gr.administrative_area_level_1)  as state, MIN(gr.administrative_area_level_3)  as street, "
-                         "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,"
-                         "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author"
-                         " FROM ({product_authors_query}) as da"
-                         " LEFT JOIN merged_data as md ON md.id = da.id "
-                         " LEFT JOIN merged_authors AS ma ON ma.id = da.aid"
-                         " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id"
-                         "  AND da.aid = mdao.author_id"
-                         " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id"
-                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id" 
-                         " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id"
-                         " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id"
-                         " WHERE 1 = 1 {publish_date_cond} AND " +
+            sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
+                         " MIN(gr.formatted_address)  as postal_address, \n"
+                         " aa.geocoding_result_id as georid, \n"
+                         "  MIN(CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END) as addressee,\n"
+                         " MIN(mo.raw_text)  as alternative_address,\n"
+                         "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,\n"
+                         "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author\n"
+                         " FROM ({product_authors_query}) as da\n"
+                         " LEFT JOIN merged_data as md ON md.id = da.id \n"
+                         " LEFT JOIN merged_authors AS ma ON ma.id = da.aid\n"
+                         " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id\n"
+                         "  AND da.aid = mdao.author_id\n"
+                         " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id\n"
+                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id\n" 
+                         " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id\n"
+                         " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id\n"
+                         " LEFT JOIN aggregates_authors AS aa ON aa.author_id = da.aid \n"
+                         " WHERE aa.product_id={product_id} {publish_date_cond} AND \n" +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
-                         " GROUP BY ma.id, ma.first_name, ma.last_name, ma.email, ma.cited, gr.id, gr.formatted_address,  gr.postal_code, gr.country, gr.city, md.publish_date,  md.title ,md.url, gr.administrative_area_level_3, gr.administrative_area_level_2, gr.administrative_area_level_1,  coauthors.count_co, correspondents.count_corr, mo.department, mo.organization, mo.raw_text "
-                         " ORDER BY {sort} ASC").format(product_authors_query=gen_product_authors_query(product_id),
+                         " GROUP BY ma.id, aa.geocoding_result_id, coauthors.count_co, correspondents.count_corr \n "
+                         " ORDER BY {sort} ASC\n").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
                                                         sort=mailing_list_sort_order[str(request_content['sort'])],
@@ -750,20 +760,25 @@ def generate_mailing_list():
                                                         query_corresp=query_corresp,
                                                         publish_date_cond=app.config['PUBLISH_DATE_COND'])
             result_query_for_filter_by_corr_and_co = (
-                        "SELECT * FROM ({sql_query}) AS rq WHERE {conditions}"
+                        " SELECT ma.*, last_publication.*, \n"
+                        " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"
+                        " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street \n"
+                        " FROM ({sql_query}) AS ma\n"
+                        " LEFT JOIN ({query_last_pub}) as last_publication\n"
+                        " ON last_publication.aid = ma.id\n"
+                        " LEFT JOIN geocoding_results as gr\n"
+                        " ON gr.id = ma.georid\n"
+                        " WHERE {conditions}"
+                        "ORDER BY {sort} ASC"
                         "").format(
                         sql_query=sql_query,
+                        query_last_pub=query_last_pub,
+                        sort=mailing_list_sort_order[str(request_content['sort'])],
                         conditions=generate_filter_conditions_advanced(filter_conds, array_advanced)
                         )
 
-            ready1 = (
-                    " SELECT  DISTINCT id    ,first_name ,last_name  ,email  ,cited_by   , MAX(date)  as date , MIN(publication_title) as publication_title , MIN(publication_url) as publication_url,   MIN(postal_address) as postal_address,  MIN(addressee) as addressee,    MIN(alternative_address ) as alternative_address,MIN(zip) as zip    ,MIN(country) as country    ,MIN(city) as city  ,MIN(adm_area) as adm_area, MIN(state) as state ,MIN(street) as street  ,co_author  ,corr_author"
-                    " FROM "
-                    " ( "  + result_query_for_filter_by_corr_and_co + " )"  
-                    "  as ready1"
-                    " GROUP BY ready1.id, ready1.first_name, ready1.last_name, ready1.email, ready1.cited_by,ready1.co_author,ready1.corr_author  " 
-                    )
-            authors = db.engine.execute(ready1, filter_conds)
+
+            authors = db.engine.execute(result_query_for_filter_by_corr_and_co, filter_conds)
             data = authors.fetchall()
 
             if fields['date']:
