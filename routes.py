@@ -724,11 +724,11 @@ def generate_mailing_list():
                                 "   SELECT DISTINCT md.id, unnest(md.authors) as aid , md.publish_date::DATE  as date, md.title, md.url \n"
                                 "   FROM merged_data AS md \n"
                                 "   LEFT JOIN product_results AS pr ON merged_data_id = id\n"
-                                "   WHERE pr.products_id = 2 \n"
+                                "   WHERE pr.products_id = {product_id} \n"
                                 "   GROUP BY md.id\n"
                                 "   ORDER BY aid\n"
                                 " ) as authors_data\n"
-                                " ORDER BY aid\n")
+                                " ORDER BY aid\n").format(product_id=product.id)
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
                          " MIN(gr.formatted_address)  as postal_address, \n"
