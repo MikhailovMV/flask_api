@@ -761,7 +761,7 @@ def generate_mailing_list():
             result_query_for_filter_by_corr_and_co = (
                         " SELECT ma.*, last_publication.*, \n"
                         " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"
-                        " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street \n"
+                        " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street, \n"
                         " CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END as addressee,\n"
                         " mo.raw_text  as alternative_address,\n"
                         " FROM ({sql_query}) AS ma\n"
