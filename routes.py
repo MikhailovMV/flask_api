@@ -731,7 +731,6 @@ def generate_mailing_list():
                                 " ORDER BY aid\n").format(product_id=product.id)
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
-                         " MIN(gr.formatted_address)  as postal_address, \n"
                          " aa.geocoding_result_id as georid, \n"
                          " aa.last_organization_id as laorgid, \n"
                          "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,\n"
@@ -763,6 +762,7 @@ def generate_mailing_list():
                         " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"
                         " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street, \n"
                         " CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END as addressee,\n"
+                        " gr.formatted_address  as postal_address,"
                         " mo.raw_text  as alternative_address\n"
                         " FROM ({sql_query}) AS ma\n"
                         " LEFT JOIN ({query_last_pub}) as last_publication\n"
