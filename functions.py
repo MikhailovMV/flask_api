@@ -48,9 +48,9 @@ if app.config['UWSGI_IMPORT']:
                                                     else 'false'))
 else:
     print('uwsgi not imported')
-
-cache = Cache(config=app.config['CACHE_CONFIG'])
-cache.init_app(app)
+if app.config['IS_CACHE_ENABLED']:
+    cache = Cache(config=app.config['CACHE_CONFIG'])
+    cache.init_app(app)
 
 es = Elasticsearch([app.config['ELASTIC_SEARCH_HOST']])
 
@@ -745,7 +745,9 @@ def get_user_plan(user: User) -> Plan or None:
                 .filter(Plan.stripe_plan_id == StripeSubscription.plan_id)
                 .filter(StripeSubscription.id == user.stripe_subscription_id)
                 .filter(StripeSubscription.status == StripeSubscriptionStatus.ACTIVE.field)
-                .with_entities(Plan.id, Plan.products, Plan.title, Plan.price, Plan.discount, Plan.is_yearly)
+                .with_entities(Plan.id, case([(
+                                      Plan.id == 23, StripeSubscription.count_products_demo)],
+                                      else_=Plan.products).label('products'), Plan.title, Plan.price, Plan.discount, Plan.is_yearly)
                 .all())
         if plan:
             return plan[0]
