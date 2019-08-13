@@ -75,8 +75,11 @@ td, th {
 		<p class="alerts">{{ alt }}</p>
 	{% endfor %} 
 
+	{% set old_item_id = {'value': 0} %}
+
 	{% for item in emails %} 
-  
+	
+	{% if old_item_id['value'] != item.id %}
     <tr>	
 		<td>{{ item.id }}</td>
 		<td>{{ item.created_at_promo }}</td>
@@ -158,6 +161,35 @@ td, th {
 			{% endif %}
 		</td>
     </tr>
+    {% else %}
+    <tr>
+    	<td colspan="6"></td>
+    	<td>
+    			<p style="font-size: 10px;">
+					Title: {{ item.product_title }}
+				</p>
+				<p style="font-size: 10px;">
+					Date: {{ item.product_created_at }}
+				</p>
+				<p style="font-size: 10px;">
+					End Users: {{ item.count_end_users }}
+				</p>
+				<p style="font-size: 10px;">
+					References: {{ item.count_refs }}
+				</p>
+				<p style="font-size: 10px;">
+					Organizations: {{ item.count_orgs }}
+				</p>
+				
+				<p style="font-size: 10px;">
+					Crawl Finished At: {{ item.crawl_finished_at }}
+				</p>
+    	</td>
+    	<td colspan="2"></td>	
+    </tr>
+    {% endif %}
+    {% if old_item_id.update({'value': item.id}) %}
+    {% endif %}
 	{% endfor %} 
 </table>
 
