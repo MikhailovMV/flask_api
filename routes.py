@@ -748,7 +748,7 @@ def generate_mailing_list():
                          " WHERE aa.product_id={product_id} {publish_date_cond} AND \n" +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
-                         " GROUP BY ma.id, aa.geocoding_result_id, coauthors.count_co, correspondents.count_corr \n "
+                         " GROUP BY ma.id, aa.geocoding_result_id, coauthors.count_co, correspondents.count_corr, aa.last_organization_id \n "
                          " \n").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
