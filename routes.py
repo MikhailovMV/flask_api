@@ -763,7 +763,7 @@ def generate_mailing_list():
                         " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"
                         " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street, \n"
                         " CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END as addressee,\n"
-                        " mo.raw_text  as alternative_address,\n"
+                        " mo.raw_text  as alternative_address\n"
                         " FROM ({sql_query}) AS ma\n"
                         " LEFT JOIN ({query_last_pub}) as last_publication\n"
                         " ON last_publication.aid = ma.id\n"
