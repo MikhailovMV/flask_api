@@ -42,10 +42,11 @@ def admin_page():
     user = 'ubuntu'
     port = 2255
     key_filename = '/home/ubuntu/labratfinder/.ssh/shrick.pem'
+    timeout = 60
     try:
         client = paramiko.SSHClient()
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        client.connect(hostname=host, username=user, key_filename=key_filename, port=port)
+        client.connect(hostname=host, username=user, key_filename=key_filename, port=port, timeout=timeout)
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_production = stdout.read() + stderr.read()
         client.close()
@@ -59,7 +60,7 @@ def admin_page():
     try:
         client = paramiko.SSHClient()
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        client.connect(hostname=host, username=user, key_filename=key_filename, port=port)
+        client.connect(hostname=host, username=user, key_filename=key_filename, port=port, timeout=timeout)
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_additional = stdout.read() + stderr.read()
         client.close()
