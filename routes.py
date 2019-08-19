@@ -42,6 +42,7 @@ def admin_page():
     user = 'ubuntu'
     port = 2255
     key_filename = '/home/ubuntu/labratfinder/.ssh/shrick.pem'
+    #key_filename = '/home/vagrant/.ssh/shrick.pem'
     timeout = 60
     try:
         client = paramiko.SSHClient()
@@ -54,14 +55,14 @@ def admin_page():
         print(e)
         data_production = "Not Connected!"
     #Additional Server
-    host = 'es.labratfinder.com'
-    user = 'ubuntu'
-    port = 22
+    host_es = 'es.labratfinder.com'
+    user_es = 'ubuntu'
+    port_es = 22
 
     try:
         client = paramiko.SSHClient()
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        client.connect(hostname=host, username=user, key_filename=key_filename, port=port, timeout=timeout)
+        client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_additional = stdout.read() + stderr.read()
         client.close()
@@ -79,6 +80,37 @@ def admin_page():
             es_data = "ElasticSearch is Down!"
     except:
         es_data = "ElasticSearch is Down!"
+
+
+
+    ########## Actions
+    if request.method == 'POST':
+        if 'reboot_es' in request.data:
+            try:
+                client = paramiko.SSHClient()
+                client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
+                channel = client.invoke_shell()
+                stdin = channel.makefile('wb')
+                stdout = channel.makefile('rb')
+
+                stdin.write('''
+                            cd ~/labratfinder/
+                            service nginx stop
+                            docker-compose restart
+                            exit
+                ''')
+                out = str(stdout.read())
+                messages.append(out.replace("\\r\\n", "<br/>").replace("\\n", "<br/>").replace("\\r", "<br/>"))
+                print(out)
+
+                stdout.close()
+                stdin.close()
+                client.close()
+
+            except Exception as e: 
+                print(e)
+                alerts.append(str(e))
 
     return render_template('admin_page.html', 
         messages=messages, 

@@ -1,9 +1,40 @@
 <html>
 <head>
 	<meta http-equiv="Refresh" content="5; URL=/admin_page" />
+<style>
+.page{
+	font-family: Arial;
+}
+.label{
+	width: 300px;
+}
+.gen{
+	cursor: pointer;
+	font-size: 12;
+	color: #ffaaaa;
+}
+td, th {
+	 border: 2px solid black;
+}
+
+.message{
+	background-color: #aaffaa;
+}
+
+.alerts{
+	background-color: #ffaaaa;
+}
+</style>
 </head>
+
 <body>
 	<h1>Admin Page</h1>
+	{% for msg in messages %} 
+		<p class="message">{{ msg|safe }}</p>
+	{% endfor %} 
+	{% for alt in alerts %} 
+		<p class="alerts">{{ alt|safe }}</p>
+	{% endfor %} 
 	<ul>
 		<li><h3>1. Production Server (labratfinder.com)</h3>
 			<ul>
@@ -22,6 +53,9 @@
 				</li>
 				<li><h4>b. ElasticSearch Service:</h4>
 					<p>{{ es_data|safe }}</p>
+					<form action="/admin_page" method="POST">
+						<input type="submit" value="Reboot ES" name="reboot_es">
+					</form>
 				</li>
 			</ul>
 		</li>
