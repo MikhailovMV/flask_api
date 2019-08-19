@@ -1,0 +1,31 @@
+<html>
+<head>
+	<meta http-equiv="Refresh" content="5; URL=/admin_page" />
+</head>
+<body>
+	<h1>Admin Page</h1>
+	<ul>
+		<li><h3>1. Production Server (labratfinder.com)</h3>
+			<ul>
+				<li><h4>a. Disc Usage</h4>
+						<p>{{ data_production|safe }}</p>
+				</li>
+				<li><h4>b. Crawler</h4>
+						<p><a target="_BLANK" href="http://sd.labratfinder.com/jobs">Jobs</a></p>
+				</li>
+			</ul>
+		</li>
+		<li><h3>2. Additional Server (ElasticSearch)</h3>
+			<ul>
+				<li><h4>a. Disc Usage</h4>
+						<p>{{ data_additional|safe }}</p>
+				</li>
+				<li><h4>b. ElasticSearch Service:</h4>
+					<p>{{ es_data|safe }}</p>
+				</li>
+			</ul>
+		</li>
+	</ul>
+</body>
+
+</html>

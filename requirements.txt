@@ -26,6 +26,7 @@ Jinja2==2.10
 jmespath==0.9.4
 Mako==1.0.7
 MarkupSafe==1.1.0
+paramiko==2.6.0
 psycopg2==2.7.6.1
 pycurl==7.19.3
 PyJWT==1.7.1
@@ -48,3 +49,4 @@ urllib3==1.21.1
 uWSGI==2.0.18
 uwsgidecorators==1.1.0
 Werkzeug==0.14.1
+

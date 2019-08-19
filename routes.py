@@ -3,6 +3,8 @@ import math
 from datetime import datetime
 from itertools import groupby
 
+import paramiko 
+import urllib.request
 import boto3
 import sqlalchemy as sql
 import stripe
@@ -27,6 +29,61 @@ def count_links(id_promo_user):
     db.session.flush()
     db.session.commit()
     return redirect("https://labratfinder.com")
+
+
+@app.route('/admin_page', methods=['GET', 'POST'])
+@basic_auth.required
+def admin_page():
+    messages = []
+    alerts = []
+
+    #Production Server
+    host = 'labratfinder.com'
+    user = 'ubuntu'
+    port = 2255
+    key_filename = '/home/ubuntu/labratfinder/.ssh/shrick.pem'
+    try:
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        client.connect(hostname=host, username=user, key_filename=key_filename, port=port)
+        stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
+        data_production = stdout.read() + stderr.read()
+        client.close()
+    except:
+        data_production = "Not Connected!"
+    #Additional Server
+    host = 'es.labratfinder.com'
+    user = 'ubuntu'
+    port = 22
+
+    try:
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        client.connect(hostname=host, username=user, key_filename=key_filename, port=port)
+        stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
+        data_additional = stdout.read() + stderr.read()
+        client.close()
+    except:
+        data_additional = "Not Connected!"
+
+
+    try:
+        es_data = urllib.request.urlopen("http://es.labratfinder.com").read(1000)
+        es_data = json.loads(es_data)
+        if es_data.get('cluster_name', '') == "docker-cluster" :
+            es_data = "ElasticSearch is Up!"
+        else:
+            es_data = "ElasticSearch is Down!"
+    except:
+        es_data = "ElasticSearch is Down!"
+
+    return render_template('admin_page.html', 
+        messages=messages, 
+        alerts=alerts, 
+        data_production=str(data_production).replace("\\n", "<br/>"),
+        data_additional=str(data_additional).replace("\\n", "<br/>"),
+        es_data=es_data
+        )
 
 
 @app.route('/promo_page', methods=['GET', 'POST'])
