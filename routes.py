@@ -50,7 +50,8 @@ def admin_page():
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_production = stdout.read() + stderr.read()
         client.close()
-    except:
+    except Exception as e: 
+        print(e)
         data_production = "Not Connected!"
     #Additional Server
     host = 'es.labratfinder.com'
@@ -64,7 +65,8 @@ def admin_page():
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_additional = stdout.read() + stderr.read()
         client.close()
-    except:
+    except Exception as e: 
+        print(e)
         data_additional = "Not Connected!"
 
 
