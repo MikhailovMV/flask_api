@@ -140,12 +140,35 @@ def admin_page():
                 print(e)
                 alerts.append(str(e))
 
+    #Products for 1 months 
+
+    products = (db.session.query(Product.id.label('id'), 
+                                Product.users_id.label('users_id'), 
+                                Product.title.label('title'), 
+                                Product.created_at.label('created_at'), 
+                                Product.crawl_started_at.label('crawl_started_at'),
+                                Product.crawl_finished_at.label('crawl_finished_at'),
+                                Product.crawls_count.label('crawls_count'),
+                                Product.error.label('error'),
+                                Product.count_end_users.label('count_end_users'),
+                                Product.count_refs.label('count_refs'),
+                                Product.count_orgs.label('count_orgs'),
+                                User.email.label('email'))
+            .select_from(Product)
+            .outerjoin(User, User.id == Product.users_id)
+            .filter(Product.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
+            .order_by(sql.desc(Product.created_at))
+            .all()
+            )
+
+    
     return render_template('admin_page.html', 
         messages=messages, 
         alerts=alerts, 
         data_production=str(data_production).replace("\\n", "<br/>"),
         data_additional=str(data_additional).replace("\\n", "<br/>"),
-        es_data=es_data
+        es_data=es_data,
+        products=products
         )
 
 

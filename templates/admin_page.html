@@ -1,6 +1,6 @@
 <html>
 <head>
-	<meta http-equiv="Refresh" content="5; URL=/admin_page" />
+	<meta http-equiv="Refresh" content="15; URL=/admin_page" />
 <style>
 .page{
 	font-family: Arial;
@@ -61,6 +61,41 @@ td, th {
 					</form>
 				</li>
 			</ul>
+		</li>
+		<li><h3>3. Products For Last Month</h3>
+			<table style = "width: 100%; border: 4px double black; ">
+				<tr>
+					<th>id</th>
+					<th>users_id</th>
+					<th>email</th>
+					<th>title</th>
+					<th>created_at</th>
+					<th>crawl_started_at</th>
+					<th>crawl_finished_at</th>
+					<th>crawls_count</th>
+					<th>error</th>
+					<th>count_end_users</th>
+					<th>count_refs</th>
+					<th>count_orgs</th>
+				</tr>
+				{% for item in products %} 
+				
+			    <tr>	
+					<td>{{ item.id }}</td>
+					<td>{{ item.users_id }}</td>
+					<td>{{ item.email }}</td>
+					<td>{{ item.title }}</td>
+					<td>{{ item.created_at }}</td>
+					<td>{{ item.crawl_started_at }}</td>
+					<td>{{ item.crawl_finished_at }}</td>
+					<td>{{ item.crawls_count }}</td>
+					<td>{{ item.error }}</td>
+					<td>{{ item.count_end_users }}</td>
+					<td>{{ item.count_refs }}</td>
+					<td>{{ item.count_orgs }}</td>
+				</tr>
+				{% endfor %}		
+			</table>
 		</li>
 	</ul>
 </body>
