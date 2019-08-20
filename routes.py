@@ -124,7 +124,8 @@ def admin_page():
                 stdin.write('''
                             cd ~/labratfinder/
                             service nginx stop
-                            docker-compose restart
+                            docker-compose restart scrapyd
+                            docker-compose restart crawlera
                             exit
                 ''')
                 out = str(stdout.read())
