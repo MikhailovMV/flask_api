@@ -1068,6 +1068,13 @@ def change_password():
         db.session.commit()
         result = True
         error = None
+    elif auth_user.password == password_encode(request_content['old_password']):
+        auth_user.password = password_encode(request_content['new_password'])
+        db.session.merge(auth_user)
+        db.session.flush()
+        db.session.commit()
+        result = True
+        error = None
     else:
         if auth_user.password == password_encode(request_content['old_password']):
             auth_user.password = password_encode(request_content['new_password'])
