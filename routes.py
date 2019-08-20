@@ -112,6 +112,33 @@ def admin_page():
                 print(e)
                 alerts.append(str(e))
 
+        if 'reboot_docker' in request.data:
+            try:
+                client = paramiko.SSHClient()
+                client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                client.connect(hostname=host, username=user, key_filename=key_filename, port=port, timeout=timeout)
+                channel = client.invoke_shell()
+                stdin = channel.makefile('wb')
+                stdout = channel.makefile('rb')
+
+                stdin.write('''
+                            cd ~/labratfinder/
+                            service nginx stop
+                            docker-compose restart
+                            exit
+                ''')
+                out = str(stdout.read())
+                messages.append(out.replace("\\r\\n", "<br/>").replace("\\n", "<br/>").replace("\\r", "<br/>"))
+                print(out)
+
+                stdout.close()
+                stdin.close()
+                client.close()
+
+            except Exception as e: 
+                print(e)
+                alerts.append(str(e))
+
     return render_template('admin_page.html', 
         messages=messages, 
         alerts=alerts, 
