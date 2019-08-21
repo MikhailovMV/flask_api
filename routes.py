@@ -96,7 +96,8 @@ def admin_page():
 
                 stdin.write('''
                             cd ~/labratfinder/
-                            service nginx stop
+                            sudo service nginx stop
+                            sudo sysctl -w vm.max_map_count=262144
                             docker-compose restart
                             exit
                 ''')
@@ -123,7 +124,7 @@ def admin_page():
 
                 stdin.write('''
                             cd ~/labratfinder/
-                            service nginx stop
+                            sudo service nginx stop
                             docker-compose restart scrapyd
                             docker-compose restart crawlera
                             exit
