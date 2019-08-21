@@ -135,6 +135,26 @@ td, th {
 				{% endfor %}		
 			</table>
 		</li>
+		<li><h3>4. Last Generate Mailing Lists</h3>
+			<table style = "width: 100%; border: 4px double black; ">
+				<tr>
+					<th>user</th>
+					<th>title</th>
+					<th>created_at</th>
+					<th>items_count</th>
+				</tr>
+				{% for item in users_generates %} 
+					
+						<tr>
+							<td>{{ item.user }}</td>
+							<td>{{ item.title }}</td>
+							<td>{{ item.created_at }}</td>
+							<td>{{ item.items_count }}</td>
+						</tr>	
+					
+				{% endfor %}		
+			</table>
+		</li>
 	</ul>
 </body>
 

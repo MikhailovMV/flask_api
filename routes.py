@@ -175,6 +175,20 @@ def admin_page():
             .order_by(sql.desc(User.id))
             .all()
             )
+
+    users_genertes = (db.session.query(
+                                User.email.label('user'),
+                                Product.title.label('title'),
+                                MailingListsGenerates.created_at.label('created_at'),
+                                MailingListsGenerates.items_count.label('items_count')
+                    )
+            .select_from(MailingListsGenerates)
+            .outerjoin(Product, Product.id == MailingListsGenerates.products_id)
+            .outerjoin(User, User.id == MailingListsGenerates.users_id)
+            .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
+            .order_by(User.email, Product.title)
+            .all()
+            )
     
     return render_template('admin_page.html', 
         messages=messages, 
@@ -183,7 +197,8 @@ def admin_page():
         data_additional=str(data_additional).replace("\\n", "<br/>"),
         es_data=es_data,
         products=products,
-        users_activity=users_activity
+        users_activity=users_activity,
+        users_generates=users_genertes
         )
 
 
