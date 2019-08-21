@@ -127,7 +127,7 @@ td, th {
 							<td></td>
 							<td></td>
 							<td>{{ item.granted_email }}</td>
-							<td>{{ item.granted_last_login_time }}</td>
+							<td>{{ item.granted_last_login_time }} {% if item.is_deleted is sameas true %} (deleted user) {% endif%}</td>
 						</tr>	
 					{% endif %}
 					{% if old_item_email.update({'value': item.email}) %}
