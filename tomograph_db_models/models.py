@@ -681,6 +681,7 @@ class User(db.Model, DictableModel):
     items_per_page = db.Column(db.JSON, nullable=False, server_default='{}', default='{}')
     stripe_customer_id = db.Column(db.Text, nullable=True, unique=True)
     stripe_subscription_id = db.Column(db.ForeignKey('stripe_subscriptions.id'), nullable=True, unique=True)
+    last_login_time =  db.Column(db.DateTime, nullable=True, default=datetime.datetime.utcnow)
 
     def toDict(self):
         return {c.key: getattr(self, c.key) for c in inspect(self).mapper.column_attrs}
@@ -814,6 +815,7 @@ class GrantAccessUsers(db.Model):
     first_hash = db.Column(db.Text, nullable=False)
     reset_password_at = db.Column(db.DateTime, nullable=True)
     is_deleted = db.Column(db.Boolean, server_default='false', default=False)
+    last_login_time =  db.Column(db.DateTime, nullable=True, default=datetime.datetime.utcnow)
 
 class PromoUsers(db.Model):
     __tablename__ = 'promo_users'

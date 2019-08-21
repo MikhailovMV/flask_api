@@ -125,9 +125,16 @@ def get_user_by_token(token):
         jwt_auth = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithms='HS256')
         if 'granted_user_id' in jwt_auth and jwt_auth['granted_user_id'] != 0:
             user = User.query.get(jwt_auth['id'])
+            guser = GrantAccessUsers.query.get(jwt_auth['granted_user_id'])
+            guser.last_login_time = datetime.datetime.now()
+            db.session.merge(guser)
+            db.session.commit()
             return user
         elif 'id' in jwt_auth:
             user = User.query.get(jwt_auth['id'])
+            user.last_login_time = datetime.datetime.now()
+            db.session.merge(user)
+            db.session.commit()
             return user
     except Exception as e:
         return None

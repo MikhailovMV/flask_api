@@ -97,6 +97,44 @@ td, th {
 				{% endfor %}		
 			</table>
 		</li>
+		<li><h3>4. Users Last Activity Time</h3>
+			<table style = "width: 100%; border: 4px double black; ">
+				<tr>
+					<th>email</th>
+					<th>last_login_time</th>
+					<th>granted_email</th>
+					<th>granted_last_login_time</th>
+				</tr>
+				{% set old_item_email = {'value': ''} %}
+				{% for item in users_activity %} 
+					{% if old_item_email['value'] != item.email %}
+					    <tr>	
+							<td>{{ item.email }}</td>
+							<td>{{ item.last_login_time }}</td>
+							<td></td>
+							<td></td>
+						</tr>
+						{% if item.granted_last_login_time is defined %}
+							<tr>
+								<td></td>
+								<td></td>
+								<td>{{ item.granted_email }}</td>
+								<td>{{ item.granted_last_login_time }}</td>
+							</tr>
+							{% endif %}
+					{% else %}
+						<tr>
+							<td></td>
+							<td></td>
+							<td>{{ item.granted_email }}</td>
+							<td>{{ item.granted_last_login_time }}</td>
+						</tr>	
+					{% endif %}
+					{% if old_item_email.update({'value': item.email}) %}
+    				{% endif %}
+				{% endfor %}		
+			</table>
+		</li>
 	</ul>
 </body>
 

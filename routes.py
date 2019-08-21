@@ -162,6 +162,18 @@ def admin_page():
             .all()
             )
 
+    users_activity = (db.session.query(
+                                User.email.label('email'),
+                                User.last_login_time.label('last_login_time'),
+                                GrantAccessUsers.email.label('granted_email'),
+                                GrantAccessUsers.last_login_time.label('granted_last_login_time'),
+                    )
+            .select_from(User)
+            .outerjoin(GrantAccessUsers, User.id == GrantAccessUsers.main_user_id)
+            .filter(sql.or_(GrantAccessUsers.last_login_time != None, GrantAccessUsers.last_login_time != None))
+            .order_by(sql.desc(User.id))
+            .all()
+            )
     
     return render_template('admin_page.html', 
         messages=messages, 
@@ -169,7 +181,8 @@ def admin_page():
         data_production=str(data_production).replace("\\n", "<br/>"),
         data_additional=str(data_additional).replace("\\n", "<br/>"),
         es_data=es_data,
-        products=products
+        products=products,
+        users_activity=users_activity
         )
 
 
@@ -454,7 +467,7 @@ def confirm(token):
 
     user = get_user_by_token(token)
     if user:
-        user.email_confirmed_at = datetime.now()
+        user.email_confirmed_at = datetime.datetime.now()
         result = user.email_confirmed_at
         error = None
         db.session.merge(user)
