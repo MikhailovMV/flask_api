@@ -1002,7 +1002,7 @@ def generate_mailing_list():
                 if fields['date']:
                     csv += format_str(val.date) + ";"
                 if fields['name']:
-                    splitted_name = val.first_name.split(' ')
+                    splitted_name = format_str(val.first_name).split(' ')
                     first_name = val.first_name
                     middle_name = ""
                     if len(splitted_name) > 1:
