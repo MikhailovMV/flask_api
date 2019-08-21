@@ -170,7 +170,7 @@ def admin_page():
                     )
             .select_from(User)
             .outerjoin(GrantAccessUsers, User.id == GrantAccessUsers.main_user_id)
-            .filter(sql.or_(GrantAccessUsers.last_login_time != None, GrantAccessUsers.last_login_time != None))
+            .filter(sql.or_(GrantAccessUsers.last_login_time != None, User.last_login_time != None))
             .order_by(sql.desc(User.id))
             .all()
             )
