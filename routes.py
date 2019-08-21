@@ -167,6 +167,7 @@ def admin_page():
                                 User.last_login_time.label('last_login_time'),
                                 GrantAccessUsers.email.label('granted_email'),
                                 GrantAccessUsers.last_login_time.label('granted_last_login_time'),
+                                GrantAccessUsers.is_deleted.label('is_deleted')
                     )
             .select_from(User)
             .outerjoin(GrantAccessUsers, User.id == GrantAccessUsers.main_user_id)
