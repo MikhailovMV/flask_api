@@ -954,8 +954,8 @@ def generate_mailing_list():
                                 " ORDER BY aid\n").format(product_id=product.id)
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
-                         " aa.geocoding_result_id as georid, \n"
-                         " aa.last_organization_id as laorgid, \n"
+                         " FIRST_VALUE(gr.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as georid,  \n"
+                         " FIRST_VALUE(mo.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as laorgid,  \n"
                          "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,\n"
                          "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author\n"
                          " FROM ({product_authors_query}) as da\n"
@@ -967,11 +967,11 @@ def generate_mailing_list():
                          " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id\n" 
                          " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id\n"
                          " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id\n"
-                         " LEFT JOIN aggregates_authors AS aa ON aa.author_id = da.aid \n"
-                         " WHERE aa.product_id={product_id} {publish_date_cond} AND \n" +
+                         " \n"
+                         " WHERE  \n" +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
-                         " GROUP BY ma.id, aa.geocoding_result_id, coauthors.count_co, correspondents.count_corr, aa.last_organization_id \n "
+                         " GROUP BY ma.id, coauthors.count_co, correspondents.count_corr, gr.id, mo.id \n "
                          " \n").format(product_authors_query=gen_product_authors_query(product_id),
                                                         product_id=product.id,
                                                         ids=",".join(str(x) for x in (selected_ids or queried_ids)),
