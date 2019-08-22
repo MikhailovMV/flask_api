@@ -234,7 +234,8 @@ def admin_page():
             .order_by(User.email, Product.title)
             .all()
             )
-    
+    dpr = str(data_production_ram).find('PID')
+    dar = str(data_additional_ram).find('PID')
     return render_template('admin_page.html', 
         messages=messages, 
         alerts=alerts, 
@@ -245,8 +246,8 @@ def admin_page():
         users_activity=users_activity,
         users_generates=users_genertes,
         widget_data=widget_data,
-        data_production_ram=str(data_production_ram)[data_production_ram.find('PID'):].replace("\\n", "<br/>"),
-        data_additional_ram=str(data_additional_ram)[data_additional_ram.find('PID'):].replace("\\n", "<br/>")
+        data_production_ram=str(data_production_ram)[:dpr].replace("\\n", "<br/>"),
+        data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>")
 
         )
 
