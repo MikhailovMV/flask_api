@@ -994,7 +994,7 @@ def generate_mailing_list():
                         " ON gr.id = ma.georid\n"
                         " LEFT JOIN merged_organizations as mo\n"
                         " ON mo.id = ma.laorgid\n"
-                        " WHERE {conditions}"
+                        " WHERE {conditions} AND (ma.first_name IS NOT NULL OR ma.last_name IS NOT NULL )"
                         "ORDER BY {sort} ASC"
                         "").format(
                         sql_query=sql_query,
