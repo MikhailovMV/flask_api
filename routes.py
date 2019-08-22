@@ -83,6 +83,18 @@ def admin_page():
 
 
 
+    try:
+        widget_data = urllib.request.urlopen("http://widget.labratfinder.com/labratfinder-widget.min.js").read(1000)
+        widget_data = str(widget_data) if widget_data else ''
+        print(widget_data)
+        if widget_data and widget_data.find('function(e)') != - 1 :
+            widget_data = "Widget is Up!"
+        else:
+            widget_data = "Widget is Down!"
+    except:
+        widget_data = "Widget is Down!"
+
+
     ########## Actions
     if request.method == 'POST':
         if 'reboot_es' in request.data:
@@ -224,7 +236,8 @@ def admin_page():
         es_data=es_data,
         products=products,
         users_activity=users_activity,
-        users_generates=users_genertes
+        users_generates=users_genertes,
+        widget_data=widget_data
         )
 
 

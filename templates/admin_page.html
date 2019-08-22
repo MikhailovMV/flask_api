@@ -43,10 +43,14 @@ td, th {
 				</li>
 				<li><h4>b. Crawler</h4>
 						<p><a target="_BLANK" href="http://sd.labratfinder.com/jobs">Jobs</a></p>
-						<form action="/admin_page" method="POST">
+					<form action="/admin_page" method="POST">
 						<input type="submit" value="Reboot Crawler" name="reboot_docker">
 					</form>
-						<form action="/admin_page" method="POST">
+					
+				</li>
+				<li><h4>c. Widget</h4>
+					<p>{{ widget_data|safe }}</p>
+					<form action="/admin_page" method="POST">
 						<input type="submit" value="Reboot Widget" name="reboot_widget">
 					</form>
 				</li>
