@@ -25,6 +25,14 @@ td, th {
 	background-color: #ffaaaa;
 }
 </style>
+<script src="https://code.jquery.com/jquery-3.4.1.min.js" ></script>
+<script>
+	$(function(){
+		$(".link").click(function(){
+			$(this).find("p").fadeIn();
+		});
+	});
+</script>
 </head>
 
 <body>
@@ -54,6 +62,10 @@ td, th {
 						<input type="submit" value="Reboot Widget" name="reboot_widget">
 					</form>
 				</li>
+				<li><h4 class="link" style="cursor:pointer;">c. Top</h4>
+					<p>{{ data_production_ram|safe }}</p>
+					
+				</li>
 			</ul>
 		</li>
 		<li><h3>2. Additional Server (ElasticSearch)</h3>
@@ -66,6 +78,10 @@ td, th {
 					<form action="/admin_page" method="POST">
 						<input type="submit" value="Reboot ES" name="reboot_es">
 					</form>
+				</li>
+				<li><h4 class="link" style="cursor:pointer;">c. Top</h4>
+					<p>{{ data_additional_ram|safe }}</p>
+					
 				</li>
 			</ul>
 		</li>

@@ -50,10 +50,13 @@ def admin_page():
         client.connect(hostname=host, username=user, key_filename=key_filename, port=port, timeout=timeout)
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_production = stdout.read() + stderr.read()
+        stdin, stdout, stderr = client.exec_command('top -b -n 1')
+        data_production_ram = stdout.read() + stderr.read()
         client.close()
     except Exception as e: 
         print(e)
         data_production = "Not Connected!"
+        data_production_ram = ""
     #Additional Server
     host_es = 'es.labratfinder.com'
     user_es = 'ubuntu'
@@ -65,10 +68,14 @@ def admin_page():
         client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
         stdin, stdout, stderr = client.exec_command('df -h /dev/xvda1')
         data_additional = stdout.read() + stderr.read()
+
+        stdin, stdout, stderr = client.exec_command('top -b -n 1')
+        data_additional_ram = stdout.read() + stderr.read()
         client.close()
     except Exception as e: 
         print(e)
         data_additional = "Not Connected!"
+        data_additional_ram = ""
 
 
     try:
@@ -237,7 +244,10 @@ def admin_page():
         products=products,
         users_activity=users_activity,
         users_generates=users_genertes,
-        widget_data=widget_data
+        widget_data=widget_data,
+        data_production_ram=str(data_production_ram).replace("\\n", "<br/>"),
+        data_additional_ram=str(data_additional_ram).replace("\\n", "<br/>")
+
         )
 
 
