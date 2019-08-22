@@ -245,8 +245,8 @@ def admin_page():
         users_activity=users_activity,
         users_generates=users_genertes,
         widget_data=widget_data,
-        data_production_ram=str(data_production_ram).replace("\\n", "<br/>"),
-        data_additional_ram=str(data_additional_ram).replace("\\n", "<br/>")
+        data_production_ram=str(data_production_ram).replace("\\n", "<br/>")[data_production_ram.find('PID'):],
+        data_additional_ram=str(data_additional_ram).replace("\\n", "<br/>")[data_additional_ram.find('PID'):]
 
         )
 
