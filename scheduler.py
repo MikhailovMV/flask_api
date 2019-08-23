@@ -131,7 +131,7 @@ def verify_services():
         try:
             client = paramiko.SSHClient()
             client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-            client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
+            client.connect(hostname=host, username=user, key_filename=key_filename, port=port, timeout=timeout)
             channel = client.invoke_shell()
             stdin = channel.makefile('wb')
             stdout = channel.makefile('rb')
