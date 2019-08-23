@@ -236,6 +236,35 @@ def admin_page():
             )
     dpr = str(data_production_ram).find('PID')
     dar = str(data_additional_ram).find('PID')
+
+
+
+    active_subscriptions = (db.session.query(
+                                User.email.label('email'),
+                                StripeSubscription.id.label('id'),
+                                StripeSubscription.created.label('create'),
+                                StripeSubscription.start.label('start'),
+                                StripeSubscription.current_period_start.label('current_period_start'),
+                                StripeSubscription.current_period_end.label('current_period_end'),
+                                StripeSubscription.status.label('status'),
+                                StripeSubscription.plan_id.label('plan_id'),
+                                StripeSubscription.count_products_demo.label('count_products_demo'),
+                                Plan.title.label('plan_title'),
+                                Plan.products.label('products')
+                    )
+            .select_from(StripeSubscription)
+            .outerjoin(Plan, Plan.stripe_plan_id == StripeSubscription.plan_id)
+            .outerjoin(User, User.id == StripeSubscription.users_id)
+            .filter(StripeSubscription.status == 'active')
+            .order_by(User.email)
+            .all()
+            )
+
+
+
+
+
+
     return render_template('admin_page.html', 
         messages=messages, 
         alerts=alerts, 
@@ -247,8 +276,8 @@ def admin_page():
         users_generates=users_genertes,
         widget_data=widget_data,
         data_production_ram=str(data_production_ram)[:dpr].replace("\\n", "<br/>"),
-        data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>")
-
+        data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>"),
+        active_subscriptions=active_subscriptions
         )
 
 
