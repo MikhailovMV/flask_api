@@ -157,7 +157,7 @@ def verify_services():
     
     if log_to_send != "":
         for email in app.config['DEV_EMAILS']:
-            send_mail(email,  es_data + " " + widget_data + "Service Reboot Log in message.", log_to_send)
+            send_mail(email,  es_data + " " + widget_data + " Service Reboot Log in message.", log_to_send)
 
 
 if app.config['NEED_INIT'] and app.config['SCHEDULE_JOBS']:
