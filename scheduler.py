@@ -167,4 +167,4 @@ if app.config['NEED_INIT'] and app.config['SCHEDULE_JOBS']:
     scheduler.add_job(id='send_mail', func=send_mail_after_adding_product, trigger='interval', minutes=5)
     scheduler.add_job(id='schedule_email_finder', func=schedule_email_finder_job, trigger='interval', hours=2)
     scheduler.add_job(id='schedule_crawler_job', func=schedule_crawler_job, trigger='interval', hours=1)
-    scheduler.add_job(id='verify_services', func=verify_services, trigger='interval', minutes=5)
+    scheduler.add_job(id='verify_services', func=verify_services, trigger='interval', minutes=1)
