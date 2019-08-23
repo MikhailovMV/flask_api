@@ -1050,7 +1050,7 @@ def generate_mailing_list():
                    # csv += '"' + format_str(val.street) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
-                    csv += '"' + format_str(val.publication_title) + '";'
+                    csv += '"' + format_str(val.publication_title).replace('\r', '').replace('\n', '').replace('\"', '\'') + '";'
                     csv += '"' + format_str(val.publication_url) + '";'
                 csv += "\r\n"
             # result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
