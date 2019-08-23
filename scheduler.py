@@ -1,4 +1,6 @@
 import datetime
+import urllib.request
+import paramiko 
 
 from flask_apscheduler import APScheduler
 
@@ -49,6 +51,114 @@ def schedule_email_finder_job():
         app.logger.info('schedule emailfinder job result %s', emailfinder_schedule_res)
 
 
+def verify_services():
+    host = 'labratfinder.com'
+    user = 'ubuntu'
+    port = 2255
+    key_filename = '/home/ubuntu/labratfinder/.ssh/shrick.pem'
+    #key_filename = '/home/vagrant/.ssh/shrick.pem'
+    timeout = 60
+
+    host_es = 'es.labratfinder.com'
+    user_es = 'ubuntu'
+    port_es = 22
+
+
+    es_data = ""
+    widget_data = ""
+    is_trouble = False
+    log_to_send = ""
+
+    try:
+        es_data = urllib.request.urlopen("http://es.labratfinder.com").read(1000)
+        es_data = json.loads(es_data)
+        if es_data.get('cluster_name', '') == "docker-cluster" :
+            es_data = "ElasticSearch is Up!"
+        else:
+            es_data = "ElasticSearch is Down!"
+            is_trouble = True
+    except:
+        es_data = "ElasticSearch is Down!"
+        is_trouble = True
+
+
+    if is_trouble:
+
+        try:
+            client = paramiko.SSHClient()
+            client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
+            channel = client.invoke_shell()
+            stdin = channel.makefile('wb')
+            stdout = channel.makefile('rb')
+
+            stdin.write('''
+                        cd ~/labratfinder/
+                        sudo service nginx stop
+                        sudo sysctl -w vm.max_map_count=262144
+                        docker-compose restart
+                        exit
+            ''')
+            out = str(stdout.read())
+            log_to_send = log_to_send + str(out.replace("\\r\\n", "<br/>").replace("\\n", "<br/>").replace("\\r", "<br/>"))
+            print(out)
+
+            stdout.close()
+            stdin.close()
+            client.close()
+
+        except Exception as e: 
+            print(e)
+            log_to_send = log_to_send + "<br/>" + str(e)
+
+    is_trouble = False
+
+    try:
+        widget_data = urllib.request.urlopen("http://widget.labratfinder.com/labratfinder-widget.min.js").read(1000)
+        widget_data = str(widget_data) if widget_data else ''
+        if widget_data and widget_data.find('function(e)') != - 1 :
+            widget_data = "Widget is Up!"
+        else:
+            widget_data = "Widget is Down!"
+            is_trouble = True
+    except:
+        widget_data = "Widget is Down!"
+        is_trouble = True
+
+    
+    if is_trouble:
+
+        try:
+            client = paramiko.SSHClient()
+            client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
+            channel = client.invoke_shell()
+            stdin = channel.makefile('wb')
+            stdout = channel.makefile('rb')
+
+            stdin.write('''
+                        cd ~/labratfinder/
+                        sudo service nginx stop
+                        docker-compose restart widget
+                        exit
+            ''')
+            out = str(stdout.read())
+            log_to_send = log_to_send + str(out.replace("\\r\\n", "<br/>").replace("\\n", "<br/>").replace("\\r", "<br/>"))
+            print(out)
+
+            stdout.close()
+            stdin.close()
+            client.close()
+
+        except Exception as e: 
+            print(e)
+            log_to_send = log_to_send + "<br/>" + str(e)
+    
+    if log_to_send != "":
+        for email in app.config['DEV_EMAILS']:
+            send_mail(email,  es_data + " " + widget_data + "Service Reboot Log in message.", log_to_send)
+
+
 if app.config['NEED_INIT'] and app.config['SCHEDULE_JOBS']:
     scheduler = APScheduler()
     scheduler.init_app(app)
@@ -57,3 +167,4 @@ if app.config['NEED_INIT'] and app.config['SCHEDULE_JOBS']:
     scheduler.add_job(id='send_mail', func=send_mail_after_adding_product, trigger='interval', minutes=5)
     scheduler.add_job(id='schedule_email_finder', func=schedule_email_finder_job, trigger='interval', hours=2)
     scheduler.add_job(id='schedule_crawler_job', func=schedule_crawler_job, trigger='interval', hours=1)
+    scheduler.add_job(id='verify_services', func=verify_services, trigger='interval', minutes=5)
