@@ -430,7 +430,7 @@ class GeocodingResults(db.Model):
 MergedAuthorId = db.Sequence('merged_authors_id_seq', start=1)
 
 
-class MergedAuthor(db.Model):
+class MergedAuthor(db.Model, DictableModel):
     __tablename__ = 'merged_authors'
 
     id = db.Column(db.BigInteger, MergedAuthorId, primary_key=True, autoincrement=True)
@@ -760,6 +760,7 @@ class AggregatesAuthors(db.Model):
     last_organization_id = db.Column(db.BigInteger, nullable=True)
     geocoding_result_id = db.Column(db.BigInteger, nullable=True)
 
+
 CrawlMetaInfoId = db.Sequence('crawl_meta_info_id_seq', start=1)
 
 
@@ -817,6 +818,7 @@ class GrantAccessUsers(db.Model):
     is_deleted = db.Column(db.Boolean, server_default='false', default=False)
     last_login_time =  db.Column(db.DateTime, nullable=True, default=datetime.datetime.utcnow)
 
+
 class PromoUsers(db.Model):
     __tablename__ = 'promo_users'
 
@@ -829,3 +831,23 @@ class PromoUsers(db.Model):
     date_follow_link = db.Column(db.DateTime, nullable=True)
     count_products = db.Column(db.Integer, nullable=True)
     
+
+class EmailValidation(db.Model, DictableModel):
+    __tablename__ = 'email_validations'
+
+    merged_authors_id = db.Column(db.ForeignKey('merged_authors.id'), primary_key=True)
+    email = db.Column(db.Text, primary_key=True)
+    performed_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
+    is_validated = db.Column(db.Boolean)
+    canonical = db.Column(db.Text)
+    mailbox = db.Column(db.Text)
+    domain = db.Column(db.Text)
+    has_ns = db.Column(db.Boolean, index=True)
+    has_mx = db.Column(db.Boolean, index=True)
+    has_spf = db.Column(db.Boolean, index=True)
+    gibberish = db.Column(db.Float, index=True)
+    is_disposable = db.Column(db.Boolean, index=True)
+    validity = db.Column(db.Float, index=True)
+    deliverability = db.Column(db.Float, index=True)
+    error = db.Column(db.Text)
+
