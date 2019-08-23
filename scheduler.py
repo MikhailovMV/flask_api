@@ -1,7 +1,7 @@
 import datetime
 import urllib.request
 import paramiko 
-
+import json
 from flask_apscheduler import APScheduler
 
 from functions import app, db, send_mail, schedule_crawler_job
@@ -71,7 +71,6 @@ def verify_services():
 
     try:
         es_data = urllib.request.urlopen("http://es.labratfinder.com").read(1000)
-        print(es_data)
         es_data = json.loads(es_data)
         if es_data.get('cluster_name', '') == "docker-cluster" :
             es_data = "ElasticSearch is Up!"
