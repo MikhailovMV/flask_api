@@ -1,11 +1,11 @@
 import json
 import math
+import urllib.request
 from datetime import datetime
 from itertools import groupby
 
-import paramiko 
-import urllib.request
 import boto3
+import paramiko
 import sqlalchemy as sql
 import stripe
 from flask import render_template, redirect
@@ -24,7 +24,7 @@ def welcome():
 @app.route('/count_links/<id_promo_user>', methods=['GET', 'POST'])
 def count_links(id_promo_user):
     promo_user = PromoUsers.query.get(id_promo_user)
-    promo_user.date_follow_link=datetime.datetime.now()
+    promo_user.date_follow_link = datetime.datetime.now()
     db.session.merge(promo_user)
     db.session.flush()
     db.session.commit()
@@ -37,12 +37,12 @@ def admin_page():
     messages = []
     alerts = []
 
-    #Production Server
+    # Production Server
     host = 'labratfinder.com'
     user = 'ubuntu'
     port = 2255
     key_filename = '/home/ubuntu/labratfinder/.ssh/shrick.pem'
-    #key_filename = '/home/vagrant/.ssh/shrick.pem'
+    # key_filename = '/home/vagrant/.ssh/shrick.pem'
     timeout = 60
     try:
         client = paramiko.SSHClient()
@@ -53,11 +53,11 @@ def admin_page():
         stdin, stdout, stderr = client.exec_command('top -b -n 1')
         data_production_ram = stdout.read() + stderr.read()
         client.close()
-    except Exception as e: 
+    except Exception as e:
         print(e)
         data_production = "Not Connected!"
         data_production_ram = ""
-    #Additional Server
+    # Additional Server
     host_es = 'es.labratfinder.com'
     user_es = 'ubuntu'
     port_es = 22
@@ -72,35 +72,31 @@ def admin_page():
         stdin, stdout, stderr = client.exec_command('top -b -n 1')
         data_additional_ram = stdout.read() + stderr.read()
         client.close()
-    except Exception as e: 
+    except Exception as e:
         print(e)
         data_additional = "Not Connected!"
         data_additional_ram = ""
 
-
     try:
         es_data = urllib.request.urlopen("http://es.labratfinder.com").read(1000)
         es_data = json.loads(es_data)
-        if es_data.get('cluster_name', '') == "docker-cluster" :
+        if es_data.get('cluster_name', '') == "docker-cluster":
             es_data = "ElasticSearch is Up!"
         else:
             es_data = "ElasticSearch is Down!"
     except:
         es_data = "ElasticSearch is Down!"
 
-
-
     try:
         widget_data = urllib.request.urlopen("http://widget.labratfinder.com/labratfinder-widget.min.js").read(1000)
         widget_data = str(widget_data) if widget_data else ''
         print(widget_data)
-        if widget_data and widget_data.find('function(e)') != - 1 :
+        if widget_data and widget_data.find('function(e)') != - 1:
             widget_data = "Widget is Up!"
         else:
             widget_data = "Widget is Down!"
     except:
         widget_data = "Widget is Down!"
-
 
     ########## Actions
     if request.method == 'POST':
@@ -108,7 +104,8 @@ def admin_page():
             try:
                 client = paramiko.SSHClient()
                 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-                client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es, timeout=timeout)
+                client.connect(hostname=host_es, username=user_es, key_filename=key_filename, port=port_es,
+                               timeout=timeout)
                 channel = client.invoke_shell()
                 stdin = channel.makefile('wb')
                 stdout = channel.makefile('rb')
@@ -128,7 +125,7 @@ def admin_page():
                 stdin.close()
                 client.close()
 
-            except Exception as e: 
+            except Exception as e:
                 print(e)
                 alerts.append(str(e))
 
@@ -156,7 +153,7 @@ def admin_page():
                 stdin.close()
                 client.close()
 
-            except Exception as e: 
+            except Exception as e:
                 print(e)
                 alerts.append(str(e))
 
@@ -183,73 +180,73 @@ def admin_page():
                 stdin.close()
                 client.close()
 
-            except Exception as e: 
+            except Exception as e:
                 print(e)
                 alerts.append(str(e))
-    #Products for 1 months 
+    # Products for 1 months
 
-    products = (db.session.query(Product.id.label('id'), 
-                                Product.users_id.label('users_id'), 
-                                Product.title.label('title'), 
-                                Product.created_at.label('created_at'), 
-                                Product.crawl_started_at.label('crawl_started_at'),
-                                Product.crawl_finished_at.label('crawl_finished_at'),
-                                Product.crawls_count.label('crawls_count'),
-                                Product.error.label('error'),
-                                Product.count_end_users.label('count_end_users'),
-                                Product.count_refs.label('count_refs'),
-                                Product.count_orgs.label('count_orgs'),
-                                User.email.label('email'))
-            .select_from(Product)
-            .outerjoin(User, User.id == Product.users_id)
-            .filter(Product.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
-            .order_by(sql.desc(Product.created_at))
-            .all()
-            )
+    products = (db.session.query(Product.id.label('id'),
+                                 Product.users_id.label('users_id'),
+                                 Product.title.label('title'),
+                                 Product.created_at.label('created_at'),
+                                 Product.crawl_started_at.label('crawl_started_at'),
+                                 Product.crawl_finished_at.label('crawl_finished_at'),
+                                 Product.crawls_count.label('crawls_count'),
+                                 Product.error.label('error'),
+                                 Product.count_end_users.label('count_end_users'),
+                                 Product.count_refs.label('count_refs'),
+                                 Product.count_orgs.label('count_orgs'),
+                                 User.email.label('email'))
+                .select_from(Product)
+                .outerjoin(User, User.id == Product.users_id)
+                .filter(Product.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
+                .order_by(sql.desc(Product.created_at))
+                .all()
+                )
 
     users_activity = (db.session.query(
-                                User.email.label('email'),
-                                User.last_login_time.label('last_login_time'),
-                                GrantAccessUsers.email.label('granted_email'),
-                                GrantAccessUsers.last_login_time.label('granted_last_login_time'),
-                                GrantAccessUsers.is_deleted.label('is_deleted')
-                    )
-            .select_from(User)
-            .outerjoin(GrantAccessUsers, User.id == GrantAccessUsers.main_user_id)
-            .filter(sql.or_(GrantAccessUsers.last_login_time != None, User.last_login_time != None))
-            .order_by(sql.desc(User.id))
-            .all()
-            )
+        User.email.label('email'),
+        User.last_login_time.label('last_login_time'),
+        GrantAccessUsers.email.label('granted_email'),
+        GrantAccessUsers.last_login_time.label('granted_last_login_time'),
+        GrantAccessUsers.is_deleted.label('is_deleted')
+    )
+                      .select_from(User)
+                      .outerjoin(GrantAccessUsers, User.id == GrantAccessUsers.main_user_id)
+                      .filter(sql.or_(GrantAccessUsers.last_login_time != None, User.last_login_time != None))
+                      .order_by(sql.desc(User.id))
+                      .all()
+                      )
 
     users_genertes = (db.session.query(
-                                User.email.label('user'),
-                                Product.title.label('title'),
-                                MailingListsGenerates.created_at.label('created_at'),
-                                MailingListsGenerates.items_count.label('items_count')
-                    )
-            .select_from(MailingListsGenerates)
-            .outerjoin(Product, Product.id == MailingListsGenerates.products_id)
-            .outerjoin(User, User.id == MailingListsGenerates.users_id)
-            .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
-            .order_by(User.email, Product.title)
-            .all()
-            )
+        User.email.label('user'),
+        Product.title.label('title'),
+        MailingListsGenerates.created_at.label('created_at'),
+        MailingListsGenerates.items_count.label('items_count')
+    )
+                      .select_from(MailingListsGenerates)
+                      .outerjoin(Product, Product.id == MailingListsGenerates.products_id)
+                      .outerjoin(User, User.id == MailingListsGenerates.users_id)
+                      .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
+                      .order_by(User.email, Product.title)
+                      .all()
+                      )
     dpr = str(data_production_ram).find('PID')
     dar = str(data_additional_ram).find('PID')
-    return render_template('admin_page.html', 
-        messages=messages, 
-        alerts=alerts, 
-        data_production=str(data_production).replace("\\n", "<br/>"),
-        data_additional=str(data_additional).replace("\\n", "<br/>"),
-        es_data=es_data,
-        products=products,
-        users_activity=users_activity,
-        users_generates=users_genertes,
-        widget_data=widget_data,
-        data_production_ram=str(data_production_ram)[:dpr].replace("\\n", "<br/>"),
-        data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>")
+    return render_template('admin_page.html',
+                           messages=messages,
+                           alerts=alerts,
+                           data_production=str(data_production).replace("\\n", "<br/>"),
+                           data_additional=str(data_additional).replace("\\n", "<br/>"),
+                           es_data=es_data,
+                           products=products,
+                           users_activity=users_activity,
+                           users_generates=users_genertes,
+                           widget_data=widget_data,
+                           data_production_ram=str(data_production_ram)[:dpr].replace("\\n", "<br/>"),
+                           data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>")
 
-        )
+                           )
 
 
 @app.route('/promo_page', methods=['GET', 'POST'])
@@ -264,14 +261,14 @@ def promo_page():
                 if not user:
                     promo_user_verify = PromoUsers.query.filter_by(email=request.data['email'].lower()).first()
                     if not promo_user_verify:
-                        promo_user = PromoUsers(email = request.data['email'],
-                                                password = request.data['password'],
-                                                company = request.data['company']
-                                               )
+                        promo_user = PromoUsers(email=request.data['email'],
+                                                password=request.data['password'],
+                                                company=request.data['company']
+                                                )
                         db.session.add(promo_user)
                         db.session.commit()
                     else:
-                        alerts.append("User already registered in Promo Page!") 
+                        alerts.append("User already registered in Promo Page!")
                 else:
                     alerts.append("User already registered!")
             else:
@@ -284,9 +281,9 @@ def promo_page():
             db.session.commit()
             plan = Plan.query.get(23)
             user = User(company=auth_user.company,
-                                email=auth_user.email.lower(),
-                                password=password_encode(auth_user.password),
-                                notifications=1)
+                        email=auth_user.email.lower(),
+                        password=password_encode(auth_user.password),
+                        notifications=1)
             db.session.add(user)
             db.session.commit()
             wd = WidgetDesign(users_id=user.id, color=app.config['DEFAULT_WIDGET_COLOR'],
@@ -302,121 +299,120 @@ def promo_page():
 
                 if user.stripe_subscription_id == None:
                     subscription_demo = stripe.Subscription.create(
-                                                            customer=customer_demo.id,
-                                                            items=[{'plan': plan.stripe_plan_id}]
-                                                            )
+                        customer=customer_demo.id,
+                        items=[{'plan': plan.stripe_plan_id}]
+                    )
                     subscription_demo_obj = StripeSubscription(
-                            id=subscription_demo.id,
-                            users_id=user.id,
-                            customer=subscription_demo.customer,
-                            created=datetime.datetime.fromtimestamp(subscription_demo.created),
-                            start=datetime.datetime.fromtimestamp(subscription_demo.start),
-                            current_period_start=datetime.datetime.fromtimestamp(subscription_demo.current_period_start),
-                            current_period_end=datetime.datetime.fromtimestamp(subscription_demo.current_period_end),
-                            status=subscription_demo.status,
-                            plan_id=subscription_demo.plan.id,
-                            ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
-                                      if subscription_demo.ended_at else None),
-                            canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
-                                         if subscription_demo.canceled_at else None),
-                            count_products_demo=int(request.data['cp'])
-                        )
-                
+                        id=subscription_demo.id,
+                        users_id=user.id,
+                        customer=subscription_demo.customer,
+                        created=datetime.datetime.fromtimestamp(subscription_demo.created),
+                        start=datetime.datetime.fromtimestamp(subscription_demo.start),
+                        current_period_start=datetime.datetime.fromtimestamp(subscription_demo.current_period_start),
+                        current_period_end=datetime.datetime.fromtimestamp(subscription_demo.current_period_end),
+                        status=subscription_demo.status,
+                        plan_id=subscription_demo.plan.id,
+                        ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
+                                  if subscription_demo.ended_at else None),
+                        canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
+                                     if subscription_demo.canceled_at else None),
+                        count_products_demo=int(request.data['cp'])
+                    )
+
                     db.session.add(subscription_demo_obj)
                     db.session.commit()
                     if user.stripe_subscription_id == None:
-                       user.stripe_subscription_id = subscription_demo.id 
-                       db.session.merge(user)
+                        user.stripe_subscription_id = subscription_demo.id
+                        db.session.merge(user)
                 db.session.commit()
             else:
                 alerts.append("User already has subscription!")
 
-
         if 'add_product' in request.data:
-                auth_user = User.query.filter_by(email=request.data['user_email'].lower()).first()
-                if auth_user:
-                    if auth_user.stripe_subscription_id:
-                        plan = get_user_plan(auth_user)
-                        count_products = Product.query.filter_by(users_id=auth_user.id, deleted=False).count()
-                        if plan.products > count_products:
-                            links = []
-                            links.append(request.data['link'])
-                            aliases = []
-                            aliases.append(request.data['alias'])
-                            product = Product(users_id=auth_user.id,
-                                              title=request.data['title'],
-                                              links=links,
-                                              aliases=aliases,
-                                              enabled=True,
-                                              deleted=False,
-                                              is_send_email=True)
-                            db.session.add(product)
-                            db.session.commit()
-                            product_settings = ProductsSetting(products_id=product.id,
-                                                               end_users_enabled=True,
-                                                               end_users_scientists=True,
-                                                               end_users_organizations=True,
-                                                               references_enabled=True,
-                                                               references_images=True,
-                                                               users_id=auth_user.id)
-                            db.session.add(product_settings)
-                            db.session.commit()
-                            schedule_crawler_job()
+            auth_user = User.query.filter_by(email=request.data['user_email'].lower()).first()
+            if auth_user:
+                if auth_user.stripe_subscription_id:
+                    plan = get_user_plan(auth_user)
+                    count_products = Product.query.filter_by(users_id=auth_user.id, deleted=False).count()
+                    if plan.products > count_products:
+                        links = []
+                        links.append(request.data['link'])
+                        aliases = []
+                        aliases.append(request.data['alias'])
+                        product = Product(users_id=auth_user.id,
+                                          title=request.data['title'],
+                                          links=links,
+                                          aliases=aliases,
+                                          enabled=True,
+                                          deleted=False,
+                                          is_send_email=True)
+                        db.session.add(product)
+                        db.session.commit()
+                        product_settings = ProductsSetting(products_id=product.id,
+                                                           end_users_enabled=True,
+                                                           end_users_scientists=True,
+                                                           end_users_organizations=True,
+                                                           references_enabled=True,
+                                                           references_images=True,
+                                                           users_id=auth_user.id)
+                        db.session.add(product_settings)
+                        db.session.commit()
+                        schedule_crawler_job()
 
-                        else:
-                            alerts.append("Limit on product plan")
                     else:
-                        alerts.append("No plan selected")
-                
+                        alerts.append("Limit on product plan")
                 else:
-                    alerts.append("No user registered")
+                    alerts.append("No plan selected")
+
+            else:
+                alerts.append("No user registered")
 
         if 'send_promo_mail' in request.data:
-
             promo_user = PromoUsers.query.filter_by(email=request.data['user_email'].lower()).first()
             grant_url = '{HTTP_PROTOCOL}://api.{DOMAIN}/count_links/{ID}'.format(
-                        HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
-                        DOMAIN=app.config['DOMAIN'],
-                        ID=promo_user.id)
+                HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
+                DOMAIN=app.config['DOMAIN'],
+                ID=promo_user.id)
             send_mail(request.data['user_email'], "Invitation to labratfinder.com!",
-                      ("Hello, please follow the <a href='{grant_url}'>link</a> to access user account at the labratfinder.com."
-                       "Your password is: {passwd} <br/><br/>"
-                       "Should you have any questions, please contact us using the contact form on our website. "
-                       "<br/><br/>Regards, "
-                       "<br/>Labratfinder, LLC team ").format(grant_url=grant_url, passwd=promo_user.password))
-            promo_user.date_promo_mail =datetime.datetime.now()
+                      (
+                          "Hello, please follow the <a href='{grant_url}'>link</a> to access user account at the labratfinder.com."
+                          "Your password is: {passwd} <br/><br/>"
+                          "Should you have any questions, please contact us using the contact form on our website. "
+                          "<br/><br/>Regards, "
+                          "<br/>Labratfinder, LLC team ").format(grant_url=grant_url, passwd=promo_user.password))
+            promo_user.date_promo_mail = datetime.datetime.now()
             db.session.merge(promo_user)
             db.session.flush()
             db.session.commit()
 
     emails = (db.session.query(PromoUsers.id.label('id'),
-                                PromoUsers.email.label('email'),
-                                PromoUsers.password.label('password'),
-                                PromoUsers.company.label('company'),
-                                PromoUsers.created_at.label('created_at_promo'),
-                                PromoUsers.count_products.label('count_products'),
-                                User.registered_at.label('create_at_demo_user'),
-                                User.stripe_subscription_id.label('stripe_subscription_id'),
-                                sql.func.min(Product.id.label('min_product_id')),
-                                Product.title.label('product_title'),
-                                Product.created_at.label('product_created_at'),
-                                Product.count_end_users.label('count_end_users'),
-                                Product.count_refs.label('count_refs'),
-                                Product.count_orgs.label('count_orgs'),
-                                Product.crawl_finished_at.label('crawl_finished_at'),
-                                PromoUsers.date_promo_mail.label('date_promo_mail'),
-                                PromoUsers.date_follow_link.label('date_follow_link')
-                                
-                                )
-                .select_from(PromoUsers)
-                .outerjoin(User, User.email == PromoUsers.email)
-                .outerjoin(Product, Product.users_id == User.id and Product.deleted == False)
-                .group_by(PromoUsers.id, User.registered_at, Product.title, Product.created_at, User.stripe_subscription_id,
-                            Product.count_end_users, Product.count_refs, Product.count_orgs, Product.crawl_finished_at, PromoUsers.count_products)
-                .order_by(PromoUsers.id)
-                .all())
+                               PromoUsers.email.label('email'),
+                               PromoUsers.password.label('password'),
+                               PromoUsers.company.label('company'),
+                               PromoUsers.created_at.label('created_at_promo'),
+                               PromoUsers.count_products.label('count_products'),
+                               User.registered_at.label('create_at_demo_user'),
+                               User.stripe_subscription_id.label('stripe_subscription_id'),
+                               sql.func.min(Product.id.label('min_product_id')),
+                               Product.title.label('product_title'),
+                               Product.created_at.label('product_created_at'),
+                               Product.count_end_users.label('count_end_users'),
+                               Product.count_refs.label('count_refs'),
+                               Product.count_orgs.label('count_orgs'),
+                               Product.crawl_finished_at.label('crawl_finished_at'),
+                               PromoUsers.date_promo_mail.label('date_promo_mail'),
+                               PromoUsers.date_follow_link.label('date_follow_link')
 
-
+                               )
+              .select_from(PromoUsers)
+              .outerjoin(User, User.email == PromoUsers.email)
+              .outerjoin(Product, Product.users_id == User.id and Product.deleted == False)
+              .group_by(PromoUsers.id, User.registered_at, Product.title, Product.created_at,
+                        User.stripe_subscription_id,
+                        Product.count_end_users, Product.count_refs, Product.count_orgs, Product.crawl_finished_at,
+                        PromoUsers.count_products)
+              .order_by(PromoUsers.id)
+              .all())
 
     return render_template('promo_page.html', emails=emails, messages=messages, alerts=alerts)
 
@@ -442,10 +438,11 @@ def delete_user_grant():
             db.session.commit()
             error = None
         else:
-             error = 104  # NO_USER_IN_DATABASE
+            error = 104  # NO_USER_IN_DATABASE
     else:
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
+
 
 @app.route('/get_granted_emails', methods=['POST'])
 @error_processing
@@ -460,11 +457,12 @@ def get_granted_emails():
                 result.append({
                     "id": gru.id,
                     "email": gru.email
-                    })
+                })
         error = None
     else:
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
+
 
 @app.route('/grant_access_user', methods=['POST'])
 @error_processing
@@ -475,14 +473,15 @@ def grant_access_user():
     if auth_user:
         if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email'].lower()):
             user = User.query.filter_by(email=request_content['email'].lower()).first()
-            already_grant_access_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
+            already_grant_access_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
+                                                                         is_deleted=False).first()
             if not already_grant_access_user:
-                if not user: 
+                if not user:
                     grant_access_user = GrantAccessUsers(main_user_id=auth_user.id,
-                                                      email=request_content['email'].lower(),
-                                                      password=auth_user.password,
-                                                      first_hash=password_encode(auth_user.password)
-                                                    )
+                                                         email=request_content['email'].lower(),
+                                                         password=auth_user.password,
+                                                         first_hash=password_encode(auth_user.password)
+                                                         )
                     db.session.add(grant_access_user)
                     db.session.commit()
 
@@ -490,17 +489,19 @@ def grant_access_user():
                         HTTP_PROTOCOL=app.config['HTTP_PROTOCOL'],
                         DOMAIN=app.config['DOMAIN'])
                     send_mail(request_content['email'], "Invitation to labratfinder.com!",
-                              ("Hello, please follow the <a href='{grant_url}'>link</a> to access user account at the labratfinder.com."
-                               "Your password is: {passwd} <br/><br/>"
-                               "Should you have any questions, please contact us using the contact form on our website. "
-                               "<br/><br/>Regards, "
-                               "<br/>Labratfinder, LLC team ").format(grant_url=grant_url, passwd=auth_user.password))
+                              (
+                                  "Hello, please follow the <a href='{grant_url}'>link</a> to access user account at the labratfinder.com."
+                                  "Your password is: {passwd} <br/><br/>"
+                                  "Should you have any questions, please contact us using the contact form on our website. "
+                                  "<br/><br/>Regards, "
+                                  "<br/>Labratfinder, LLC team ").format(grant_url=grant_url,
+                                                                         passwd=auth_user.password))
                     error = None
                     result = True
                 else:
                     error = 506  # User already has an account
             else:
-                error = 507 # User already granted
+                error = 507  # User already granted
         else:
             error = 107  # EMAIL_NOT_VALID
     else:
@@ -552,7 +553,8 @@ def signin():
     request_content = request.get_json(silent=True)
     if 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
-        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
+                                                        is_deleted=False).first()
         if user:
             user = User.query.filter_by(email=request_content['email'].lower(),
                                         password=password_encode(request_content['password'])).first()
@@ -587,7 +589,8 @@ def registration():
     request_content = request.get_json(silent=True)
     if 'company' in request_content and 'email' in request_content and 'password' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
-        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(), is_deleted=False).first()
+        granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
+                                                        is_deleted=False).first()
         if user is None and granted_user is None:
             if re.match(r"[^@]+@[^@]+\.[^@]+", request_content['email'].lower()):
                 if len(request_content['password']) >= 6:
@@ -639,7 +642,7 @@ def resetpassword():
     if 'email' in request_content:
         user = User.query.filter_by(email=request_content['email'].lower()).first()
         granted_user = GrantAccessUsers.query.filter_by(email=request_content['email'].lower(),
-                                                            is_deleted=False).first()
+                                                        is_deleted=False).first()
         if user:
             user.reset_hash = password_encode(user.password + str(user.id))
             db.session.merge(user)
@@ -713,7 +716,7 @@ def restore_password_by_hash():
     request_content = request.get_json(silent=True)
     user = User.query.filter_by(reset_hash=request_content['hash']).first()
     granted_user = GrantAccessUsers.query.filter_by(first_hash=request_content['hash'].lower(),
-                                                            is_deleted=False).first()
+                                                    is_deleted=False).first()
 
     if user:
         if len(request_content['password']) >= 6:
@@ -726,7 +729,7 @@ def restore_password_by_hash():
             db.session.commit()
         else:
             error = 203  # REGISTER_WEAK_PASSWORD
-    elif granted_user: 
+    elif granted_user:
         if len(request_content['password']) >= 6:
             granted_user.password = request_content['password']
             granted_user.reset_password_at = datetime.datetime.utcnow()
@@ -737,8 +740,8 @@ def restore_password_by_hash():
             db.session.flush()
             db.session.commit()
         else:
-            error = 203   # REGISTER_WEAK_PASSWORD
-    else: 
+            error = 203  # REGISTER_WEAK_PASSWORD
+    else:
         error = 104  # NO_USER_IN_DATABASE
     return result_response(result, error)
 
@@ -783,7 +786,7 @@ def addproduct():
                         for email in app.config['DEV_EMAILS']:
                             send_mail(email, "Labratfinder product added",
                                       "User:\n<code></code>\nproduct:\n<code>{product}</code>".format(
-                                        #  user=auth_user.email, 
+                                          #  user=auth_user.email,
                                           product=product.title)
                                       )
                     else:
@@ -918,10 +921,10 @@ def generate_mailing_list():
         product = Product.query.filter_by(id=product_id, users_id=auth_user.id, deleted=False).first()
         if product:
             array_advanced = {"Date": "date",
-                      "Co-author": "co_author",
-                      "Cited by": "cited_by",
-                      "Corr. author": "corr_author"
-                      }
+                              "Co-author": "co_author",
+                              "Cited by": "cited_by",
+                              "Corr. author": "corr_author"
+                              }
             query_coauthors = ("SELECT da.aid as maid, count(da.id) AS count_co\n"
                                " FROM ({product_authors_query}) AS da\n"
                                " WHERE da.aid NOT IN (SELECT UNNEST(md.correspondence) AS corr\n"
@@ -929,8 +932,8 @@ def generate_mailing_list():
                                "                      LEFT JOIN merged_data AS md ON pr.merged_data_id = md.id\n"
                                "                      WHERE pr.products_id = {product_id})\n"
                                " GROUP BY maid\n").format(product_authors_query=gen_product_authors_query(product.id),
-                                                        product_id=product.id,
-                                                       )
+                                                          product_id=product.id,
+                                                          )
 
             query_corresp = ("SELECT UNNEST(md.correspondence) AS corr, count(md.id) AS count_corr\n"
                              " FROM product_results AS pr\n"
@@ -938,24 +941,26 @@ def generate_mailing_list():
                              " WHERE pr.products_id = {product_id} \n"
                              " GROUP BY corr\n").format(product_id=product.id)
 
-            query_last_pub =(" SELECT DISTINCT aid, \n"
-                                " FIRST_VALUE(id) OVER (PARTITION BY aid ORDER BY date DESC) as last_id,  \n"
-                                " FIRST_VALUE(date) OVER (PARTITION BY aid ORDER BY date DESC) as date,\n"
-                                " FIRST_VALUE(title) OVER (PARTITION BY aid ORDER BY date DESC) as publication_title,\n"
-                                " FIRST_VALUE(url) OVER (PARTITION BY aid ORDER BY date DESC) publication_url\n"
-                                " FROM (\n"
-                                "   SELECT DISTINCT md.id, unnest(md.authors) as aid , md.publish_date::DATE  as date, md.title, md.url \n"
-                                "   FROM merged_data AS md \n"
-                                "   LEFT JOIN product_results AS pr ON merged_data_id = id\n"
-                                "   WHERE pr.products_id = {product_id} \n"
-                                "   GROUP BY md.id\n"
-                                "   ORDER BY aid\n"
-                                " ) as authors_data\n"
-                                " ORDER BY aid\n").format(product_id=product.id)
+            query_last_pub = (" SELECT DISTINCT aid, \n"
+                              " FIRST_VALUE(id) OVER (PARTITION BY aid ORDER BY date DESC) as last_id,  \n"
+                              " FIRST_VALUE(date) OVER (PARTITION BY aid ORDER BY date DESC) as date,\n"
+                              " FIRST_VALUE(title) OVER (PARTITION BY aid ORDER BY date DESC) as publication_title,\n"
+                              " FIRST_VALUE(url) OVER (PARTITION BY aid ORDER BY date DESC) publication_url\n"
+                              " FROM (\n"
+                              "   SELECT DISTINCT md.id, unnest(md.authors) as aid , md.publish_date::DATE  as date, md.title, md.url \n"
+                              "   FROM merged_data AS md \n"
+                              "   LEFT JOIN product_results AS pr ON merged_data_id = id\n"
+                              "   WHERE pr.products_id = {product_id} \n"
+                              "   GROUP BY md.id\n"
+                              "   ORDER BY aid\n"
+                              " ) as authors_data\n"
+                              " ORDER BY aid\n").format(product_id=product.id)
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
-                         " FIRST_VALUE(gr.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as georid,  \n"
-                         " FIRST_VALUE(mo.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as laorgid,  \n"
+                         " (ma.email_check_result IS NULL OR (ma.email_check_result > 0 AND "
+                         " (ma.email_match_value >= {min_email_match_value} OR email_variants IS NULL))) AS show_email,"
+                         " FIRST_VALUE(gr.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as georid,\n"
+                         " FIRST_VALUE(mo.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as laorgid,\n"
                          "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,\n"
                          "  CASE WHEN correspondents.count_corr IS NULL THEN 0 ELSE correspondents.count_corr END as corr_author\n"
                          " FROM ({product_authors_query}) as da\n"
@@ -964,45 +969,44 @@ def generate_mailing_list():
                          " LEFT JOIN merged_data_author_organizations as mdao ON da.id = mdao.data_id\n"
                          "  AND da.aid = mdao.author_id\n"
                          " LEFT JOIN merged_organizations as mo ON mdao.organization_id = mo.id\n"
-                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id\n" 
+                         " LEFT JOIN geocoding_results AS gr ON mo.geocoding_result_id = gr.id\n"
                          " LEFT JOIN ({query_coauthors}) AS coauthors ON coauthors.maid = ma.id\n"
                          " LEFT JOIN ({query_corresp}) as correspondents ON correspondents.corr = ma.id\n"
-                         " \n"
                          " WHERE  \n" +
                          (" da.aid IN ({ids})" if selected_ids else ('{conditions}' + ('AND da.aid IN ({ids})'
                                                                                        if queried_ids else ''))) +
                          " GROUP BY ma.id, coauthors.count_co, correspondents.count_corr, gr.id, mo.id \n "
                          " \n").format(product_authors_query=gen_product_authors_query(product_id),
-                                                        product_id=product.id,
-                                                        ids=",".join(str(x) for x in (selected_ids or queried_ids)),
-                                                        sort=mailing_list_sort_order[str(request_content['sort'])],
-                                                        conditions=generate_filter_conditions(filter_conds),
-                                                        query_coauthors=query_coauthors,
-                                                        query_corresp=query_corresp,
-                                                        publish_date_cond=app.config['PUBLISH_DATE_COND'])
+                                       product_id=product.id,
+                                       ids=",".join(str(x) for x in (selected_ids or queried_ids)),
+                                       sort=mailing_list_sort_order[str(request_content['sort'])],
+                                       conditions=generate_filter_conditions(filter_conds),
+                                       query_coauthors=query_coauthors,
+                                       query_corresp=query_corresp,
+                                       publish_date_cond=app.config['PUBLISH_DATE_COND'],
+                                       min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE'])
             result_query_for_filter_by_corr_and_co = (
-                        " SELECT ma.*, last_publication.*, \n"
-                        " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"
-                        " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street, \n"
-                        " CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END as addressee,\n"
-                        " gr.formatted_address  as postal_address,"
-                        " mo.raw_text  as alternative_address\n"
-                        " FROM ({sql_query}) AS ma\n"
-                        " LEFT JOIN ({query_last_pub}) as last_publication\n"
-                        " ON last_publication.aid = ma.id\n"
-                        " LEFT JOIN geocoding_results as gr\n"
-                        " ON gr.id = ma.georid\n"
-                        " LEFT JOIN merged_organizations as mo\n"
-                        " ON mo.id = ma.laorgid\n"
-                        " WHERE {conditions} AND (ma.first_name IS NOT NULL OR ma.last_name IS NOT NULL )"
-                        "ORDER BY {sort} ASC"
-                        "").format(
-                        sql_query=sql_query,
-                        query_last_pub=query_last_pub,
-                        sort=mailing_list_sort_order[str(request_content['sort'])],
-                        conditions=generate_filter_conditions_advanced(filter_conds, array_advanced)
-                        )
-
+                " SELECT ma.*, last_publication.*, \n"
+                " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"
+                " , gr.administrative_area_level_1  as state, gr.administrative_area_level_3  as street, \n"
+                " CASE WHEN length(mo.department)::boolean      THEN concat(mo.department, ', ', mo.organization)      ELSE mo.organization END as addressee,\n"
+                " gr.formatted_address  as postal_address,"
+                " mo.raw_text  as alternative_address\n"
+                " FROM ({sql_query}) AS ma\n"
+                " LEFT JOIN ({query_last_pub}) as last_publication\n"
+                " ON last_publication.aid = ma.id\n"
+                " LEFT JOIN geocoding_results as gr\n"
+                " ON gr.id = ma.georid\n"
+                " LEFT JOIN merged_organizations as mo\n"
+                " ON mo.id = ma.laorgid\n"
+                " WHERE {conditions} AND (ma.first_name IS NOT NULL OR ma.last_name IS NOT NULL )"
+                "ORDER BY {sort} ASC"
+                "").format(
+                sql_query=sql_query,
+                query_last_pub=query_last_pub,
+                sort=mailing_list_sort_order[str(request_content['sort'])],
+                conditions=generate_filter_conditions_advanced(filter_conds, array_advanced)
+            )
 
             authors = db.engine.execute(result_query_for_filter_by_corr_and_co, filter_conds)
             data = authors.fetchall()
@@ -1033,10 +1037,12 @@ def generate_mailing_list():
                         first_name = splitted_name[0]
                         middle_name = splitted_name[1]
 
-                    name = "\"" + format_str(val.first_name) + " " + format_str(val.last_name) + "\"" + ";" + "\"" +format_str(first_name) + "\""+ ";" + "\"" +format_str(middle_name) + "\""+ ";"+ "\"" +format_str(val.last_name) + "\"" + ";"
+                    name = "\"" + format_str(val.first_name) + " " + format_str(
+                        val.last_name) + "\"" + ";" + "\"" + format_str(first_name) + "\"" + ";" + "\"" + format_str(
+                        middle_name) + "\"" + ";" + "\"" + format_str(val.last_name) + "\"" + ";"
                     csv = csv + name
                 if fields['email']:
-                    csv += format_str(val.email) + ";"
+                    csv += (format_str(val.email) if val.show_email else '') + ";"
                 if fields['citations']:
                     csv += format_str(val.cited_by) + ";"
                 if fields['mailing_address']:
@@ -1047,7 +1053,7 @@ def generate_mailing_list():
                     csv += '"' + format_str(val.country) + '";'
                     csv += '"' + format_str(val.state) + '";'
                     csv += '"' + format_str(val.city) + '";' if val.city else '"' + format_str(val.adm_area) + '";'
-                   # csv += '"' + format_str(val.street) + '";'
+                # csv += '"' + format_str(val.street) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
                     csv += '"' + format_str(val.publication_title) + '";'
@@ -1374,11 +1380,11 @@ def product():
         if product:
             if app.config['IS_CACHE_ENABLED']:
                 result = cache.get('product_end_point:' +
-                                    'product_id:' + str(product.id) +
-                                    'request_content:' + json.dumps(request_content) +
-                                    'user_id:' + str(auth_user.id)
-                
-                   )
+                                   'product_id:' + str(product.id) +
+                                   'request_content:' + json.dumps(request_content) +
+                                   'user_id:' + str(auth_user.id)
+
+                                   )
             if result is None:
                 product_settings = ProductsSetting.query.filter_by(products_id=product.id,
                                                                    users_id=auth_user.id).first()
@@ -1444,11 +1450,11 @@ def product():
                 result['product'] = prepare_product_info(product, product_settings, counts)
                 if app.config['IS_CACHE_ENABLED']:
                     cache.set('product_end_point:' +
-                          'product_id:' + str(product.id) +
-                          'request_content:' + json.dumps(request_content) +
-                          'user_id:' + str(auth_user.id),
-                          result,
-                          timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
+                              'product_id:' + str(product.id) +
+                              'request_content:' + json.dumps(request_content) +
+                              'user_id:' + str(auth_user.id),
+                              result,
+                              timeout=app.config['CACHE_CONFIG']['CACHE_DEFAULT_TIMEOUT'])
             error = None
         else:
             error = 114  # NO_PRODUCT_IN_DATABASE
@@ -1976,36 +1982,36 @@ def start_stripe_session():
     plan = Plan.query.get(plan_id)
     if not plan:
         raise Exception('503', "BAD_PLAN_ID")
-    if plan.id == 23: # Demo
+    if plan.id == 23:  # Demo
         customer_demo = stripe.Customer.create(email=auth_user.email)
         auth_user.stripe_customer_id = customer_demo.id
         db.session.merge(auth_user)
 
         if auth_user.stripe_subscription_id == None:
             subscription_demo = stripe.Subscription.create(
-                                                    customer=customer_demo.id,
-                                                    items=[{'plan': plan.stripe_plan_id}]
-                                                    )
+                customer=customer_demo.id,
+                items=[{'plan': plan.stripe_plan_id}]
+            )
             subscription_demo_obj = StripeSubscription(
-                    id=subscription_demo.id,
-                    users_id=auth_user.id,
-                    customer=subscription_demo.customer,
-                    created=datetime.datetime.fromtimestamp(subscription_demo.created),
-                    start=datetime.datetime.fromtimestamp(subscription_demo.start),
-                    current_period_start=datetime.datetime.fromtimestamp(subscription_demo.current_period_start),
-                    current_period_end=datetime.datetime.fromtimestamp(subscription_demo.current_period_end),
-                    status=subscription_demo.status,
-                    plan_id=subscription_demo.plan.id,
-                    ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
-                              if subscription_demo.ended_at else None),
-                    canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
-                                 if subscription_demo.canceled_at else None)
-                )
-        
+                id=subscription_demo.id,
+                users_id=auth_user.id,
+                customer=subscription_demo.customer,
+                created=datetime.datetime.fromtimestamp(subscription_demo.created),
+                start=datetime.datetime.fromtimestamp(subscription_demo.start),
+                current_period_start=datetime.datetime.fromtimestamp(subscription_demo.current_period_start),
+                current_period_end=datetime.datetime.fromtimestamp(subscription_demo.current_period_end),
+                status=subscription_demo.status,
+                plan_id=subscription_demo.plan.id,
+                ended_at=(datetime.datetime.fromtimestamp(subscription_demo.ended_at)
+                          if subscription_demo.ended_at else None),
+                canceled_at=(datetime.datetime.fromtimestamp(subscription_demo.canceled_at)
+                             if subscription_demo.canceled_at else None)
+            )
+
             db.session.add(subscription_demo_obj)
             if auth_user.stripe_subscription_id == None:
-               auth_user.stripe_subscription_id = subscription_demo.id 
-               db.session.merge(auth_user)
+                auth_user.stripe_subscription_id = subscription_demo.id
+                db.session.merge(auth_user)
         db.session.commit()
         result = True
     else:
@@ -2115,6 +2121,11 @@ def stripe_webhook():
         return "Bad signature", 400
 
     return "", 200
+
+
+@app.route('/health', methods=['GET'])
+def health():
+    return "OK", 200
 
 # @app.route('/upload_files', methods=['GET'])
 # def upload_files():
