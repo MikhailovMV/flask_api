@@ -186,6 +186,14 @@ def admin_page():
             except Exception as e: 
                 print(e)
                 alerts.append(str(e))
+
+        if 'set_cancel' in request.data:
+            if 'subscription_id' in request.data:
+                ss = StripeSubscription.query.get(request.data['subscription_id'])
+                ss.status = 'cancel'
+                ss.canceled_at = datetime.datetime.now()
+                db.session.merge(ss)
+                db.session.commit()
     #Products for 1 months 
 
     products = (db.session.query(Product.id.label('id'), 
