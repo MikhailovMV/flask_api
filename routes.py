@@ -183,6 +183,14 @@ def admin_page():
             except Exception as e:
                 print(e)
                 alerts.append(str(e))
+
+        if 'set_cancel' in request.data:
+            if 'subscription_id' in request.data:
+                ss = StripeSubscription.query.get(request.data['subscription_id'])
+                ss.status = 'cancel'
+                ss.canceled_at = datetime.datetime.now()
+                db.session.merge(ss)
+                db.session.commit()
     # Products for 1 months
 
     products = (db.session.query(Product.id.label('id'),
@@ -233,6 +241,28 @@ def admin_page():
                       )
     dpr = str(data_production_ram).find('PID')
     dar = str(data_additional_ram).find('PID')
+
+    active_subscriptions = (db.session.query(
+        User.email.label('email'),
+        StripeSubscription.id.label('id'),
+        StripeSubscription.created.label('create'),
+        StripeSubscription.start.label('start'),
+        StripeSubscription.current_period_start.label('current_period_start'),
+        StripeSubscription.current_period_end.label('current_period_end'),
+        StripeSubscription.status.label('status'),
+        StripeSubscription.plan_id.label('plan_id'),
+        StripeSubscription.count_products_demo.label('count_products_demo'),
+        Plan.title.label('plan_title'),
+        Plan.products.label('products')
+    )
+                            .select_from(StripeSubscription)
+                            .outerjoin(Plan, Plan.stripe_plan_id == StripeSubscription.plan_id)
+                            .outerjoin(User, User.id == StripeSubscription.users_id)
+                            .filter(StripeSubscription.status == 'active')
+                            .order_by(User.email)
+                            .all()
+                            )
+
     return render_template('admin_page.html',
                            messages=messages,
                            alerts=alerts,
@@ -244,8 +274,8 @@ def admin_page():
                            users_generates=users_genertes,
                            widget_data=widget_data,
                            data_production_ram=str(data_production_ram)[:dpr].replace("\\n", "<br/>"),
-                           data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>")
-
+                           data_additional_ram=str(data_additional_ram)[:dar].replace("\\n", "<br/>"),
+                           active_subscriptions=active_subscriptions
                            )
 
 
@@ -1056,7 +1086,8 @@ def generate_mailing_list():
                 # csv += '"' + format_str(val.street) + '";'
                 if fields['mailing_address']:
                     csv += '"' + format_str(val.alternative_address) + '";'
-                    csv += '"' + format_str(val.publication_title) + '";'
+                    csv += '"' + format_str(val.publication_title).replace('\r', '').replace('\n', '').replace('\"',
+                                                                                                               '\'') + '";'
                     csv += '"' + format_str(val.publication_url) + '";'
                 csv += "\r\n"
             # result = base64.encodebytes(gzip.compress(bytes(csv, 'utf-8'))).decode('utf-8')
