@@ -116,6 +116,7 @@ class Config(object):
     SHOW_PROCESSING_PRODUCTS = bool(os.environ.get('SHOW_PROCESSING_PRODUCTS', True))
     PUBLISH_DATE_COND = ''  # "AND md.publish_date IS NOT NULL "
     DEV_EMAILS = ['rassouljb@gmail.com', 'mikhailoff83@gmail.com']
+    MIN_EMAIL_MATCH_VALUE = int(os.environ.get('MIN_EMAIL_MATCH_VALUE', 3))
 
 
 class ProductionConfig(Config):
