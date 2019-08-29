@@ -226,7 +226,7 @@ def admin_page():
                       .all()
                       )
 
-    users_genertes = (db.session.query(
+    users_genertes_1 = (db.session.query(
         User.email.label('user'),
         Product.title.label('title'),
         MailingListsGenerates.created_at.label('created_at'),
@@ -235,8 +235,18 @@ def admin_page():
                       .select_from(MailingListsGenerates)
                       .outerjoin(Product, Product.id == MailingListsGenerates.products_id)
                       .outerjoin(User, User.id == MailingListsGenerates.users_id)
-                      .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
+                     # .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
                       .order_by(User.email, Product.title)
+                      .subquery('users_genertes_1')
+                      )
+    window_p = {'partition_by': users_genertes_1.c.user, 'order_by': [sql.desc(users_genertes_1.c.created_at)]}
+    users_genertes = (db.session.query(
+        users_genertes_1.c.user.distinct().label('user'),
+        sql.over(sql.func.first_value(users_genertes_1.c.title), **window_p).label('title'),
+        sql.over(sql.func.first_value(users_genertes_1.c.created_at), **window_p).label('created_at'),
+        sql.over(sql.func.first_value(users_genertes_1.c.items_count), **window_p).label('items_count')
+    )
+                      .select_from(users_genertes_1)
                       .all()
                       )
     dpr = str(data_production_ram).find('PID')
