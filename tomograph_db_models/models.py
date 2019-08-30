@@ -444,6 +444,7 @@ class MergedAuthor(db.Model, DictableModel):
     dirty_email = db.Column(db.Boolean, nullable=False, default=True)
     email_match_value = db.Column(db.Integer, nullable=True)
     email_check_result = db.Column(db.Integer, nullable=True)
+    email_not_found = db.Column(db.DateTime, nullable=True)
 
     scholar_id = db.Column(db.ForeignKey('scholar_authors.id'))
     semantic_scholar_id = db.Column(db.ForeignKey('semantic_scholar_authors.id'))
