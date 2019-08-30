@@ -1662,7 +1662,7 @@ def organization_scientists_list():
     sort_order_arr = {"1": "ASC", "2": "DESC"}
     sort_order = sort_order_arr[str(sort.get('order', 2))]
     product_id = hashids.decode(request_content.get('product_id', ''))[0]
-
+    query = request_content.get('query', None)
     if auth_user:
         if app.config['IS_CACHE_ENABLED']:
             result = cache.get('organization_scientists_list:' +
@@ -1672,9 +1672,11 @@ def organization_scientists_list():
                                'user_id:' + str(auth_user.id)
                                )
         if result is None:
-            result = scientists_function(product_id, sort_field, sort_order,
+            result = scientists_function(product_id, sort_field, sort_order, 
                                          request_content.get('items_per_page', 10), request_content['page'],
-                                         filter_conds={'organization_id': request_content['organization_id']})
+                                         query=query,
+                                         filter_conds={'organization_id': request_content['organization_id']}
+                                         )
             if app.config['IS_CACHE_ENABLED']:
                 cache.set('organization_scientists_list:' +
                           'product_id:' + str(product_id) +
