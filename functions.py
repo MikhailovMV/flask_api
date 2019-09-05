@@ -832,6 +832,8 @@ def prepare_product_info(product, product_settings, counts):
             "status": {
                 "crawl_started_at": product.crawl_started_at,
                 "crawl_finished_at": product.crawl_finished_at,
+                "crawls_count": product.crawls_count,
+                "crawls_finished": product.crawls_count >= app.config['MIN_CRAWLS_COUNT'],
                 "error": product.error
             }
             }

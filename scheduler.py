@@ -16,6 +16,7 @@ def send_mail_after_adding_product():
                             .filter(Product.is_send_email == False)
                             .filter(Product.crawl_finished_at > (datetime.datetime.now() -
                                                                  datetime.timedelta(minutes=DELTA_MINUTES)))
+                            .filter(Product.crawls_count >= app.config['MIN_CRAWLS_COUNT'])
                             .all())
         for product in products_crawled:
             product.is_send_email = True

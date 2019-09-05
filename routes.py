@@ -232,13 +232,13 @@ def admin_page():
         MailingListsGenerates.created_at.label('created_at'),
         MailingListsGenerates.items_count.label('items_count')
     )
-                      .select_from(MailingListsGenerates)
-                      .outerjoin(Product, Product.id == MailingListsGenerates.products_id)
-                      .outerjoin(User, User.id == MailingListsGenerates.users_id)
-                     # .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
-                      .order_by(User.email, Product.title)
-                      .subquery('users_genertes_1')
-                      )
+                        .select_from(MailingListsGenerates)
+                        .outerjoin(Product, Product.id == MailingListsGenerates.products_id)
+                        .outerjoin(User, User.id == MailingListsGenerates.users_id)
+                        # .filter(MailingListsGenerates.created_at > datetime.datetime.now() - datetime.timedelta(days=30))
+                        .order_by(User.email, Product.title)
+                        .subquery('users_genertes_1')
+                        )
     window_p = {'partition_by': users_genertes_1.c.user, 'order_by': [sql.desc(users_genertes_1.c.created_at)]}
     users_genertes = (db.session.query(
         users_genertes_1.c.user.distinct().label('user'),
@@ -1365,7 +1365,8 @@ def products_list():
         products = []
         if len(products_data) > 0:
             counts = get_entities_counts([p.id for p in products_data if not p.error and
-                                          (p.crawl_finished_at or app.config['SHOW_PROCESSING_PRODUCTS'])])
+                                          (p.crawls_count > app.config['MIN_CRAWLS_COUNT']
+                                           or app.config['SHOW_PROCESSING_PRODUCTS'])])
             default_counts = ObjectView({
                 'references_count': 0,
                 'scientists_count': 0,
@@ -1447,7 +1448,8 @@ def product():
                     'scientists_count': 0,
                     'organizations_count': 0})
 
-                if not product.error and (product.crawl_finished_at or app.config['SHOW_PROCESSING_PRODUCTS']):
+                if not product.error and (product.crawls_count >= app.config['MIN_CRAWLS_COUNT']
+                                          or app.config['SHOW_PROCESSING_PRODUCTS']):
                     countries = get_product_geofilter_entities(product.id, FilterEntityType.COUNTRY)
                     result['end_users_countries'] = countries['items']
 
@@ -1672,7 +1674,7 @@ def organization_scientists_list():
                                'user_id:' + str(auth_user.id)
                                )
         if result is None:
-            result = scientists_function(product_id, sort_field, sort_order, 
+            result = scientists_function(product_id, sort_field, sort_order,
                                          request_content.get('items_per_page', 10), request_content['page'],
                                          query=query,
                                          filter_conds={'organization_id': request_content['organization_id']}
