@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import time
+from difflib import SequenceMatcher
 from enum import Enum
 from functools import wraps
 from traceback import format_exc
@@ -443,8 +444,10 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
 
         result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                         " ma.email as email, ma.cited as cited_by, MAX(md.publish_date) AS date,"
-                        " (ma.email_check_result IS NULL OR (ma.email_check_result > 0 AND "
-                         " (ma.email_match_value >= {min_email_match_value} OR email_variants IS NULL))) AS show_email,"
+                        " (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL OR "
+                        "  (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} OR "
+                        "  email_variants IS NULL))) AS show_email,"
+                        " email_variants IS NOT NULL AS has_variants,"
                         " array_agg(mo.id) as organizations_ids, "
                         "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
                         "   CASE WHEN length(mo.organization)::boolean THEN "
@@ -491,8 +494,10 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
     else:
         result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                         " ma.email as email, ma.cited as cited_by, aa.max_publish_date AS date,"
-                        " (ma.email_check_result IS NULL OR (ma.email_check_result > 0 AND "
-                         " (ma.email_match_value >= {min_email_match_value} OR email_variants IS NULL))) AS show_email,"
+                        " (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL "
+                        "  OR (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} "
+                        "  OR email_variants IS NULL))) AS show_email, "
+                        " email_variants IS NOT NULL AS has_variants, "
                         " aa.organizations_ids as organizations_ids, "
                         "  aa.postal_address as postal_address,"
                         "  aa.co_author_count as co_author,"
@@ -520,6 +525,7 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
                    'last_name': val.last_name,
                    'email': val.email,
                    'show_email': val.show_email,
+                   'has_variants': val.has_variants,
                    'is_new': val.is_new,
                    'cited_by': val.cited_by,
                    'postal_address': val.postal_address,
@@ -842,3 +848,36 @@ def prepare_product_info(product, product_settings, counts):
 def clear_cache(pattern):
     redis_client.eval('''return redis.call('del', 'fakekey', unpack(redis.call('keys', ARGV[1])))''', 0,
                       '{}{}'.format(app.config['CACHE_CONFIG']['CACHE_KEY_PREFIX'], pattern))
+
+
+def rename_select_keys(dictionary: dict, keys: dict) -> dict:
+    return {(newkey or key): dictionary.get(key, None) for key, newkey in keys.items() if key in dictionary.keys()}
+
+
+def check_name_email_match_value(first_name, last_name, email):
+    email_parts = email.lower().split('@')
+    email_name = re.sub(r'[\W\d]', '', email_parts[0] if email_parts else email)
+    fullname = re.sub(r'[\W\s]', '', (first_name + last_name).lower())
+    shortname = re.sub(r'[\W\s]', '', ((first_name[0] if first_name else '') + last_name).lower())
+    return \
+        max(SequenceMatcher(None, fullname, email_name).find_longest_match(0, len(fullname), 0, len(email_name)).size,
+            SequenceMatcher(None, shortname, email_name).find_longest_match(0, len(shortname), 0, len(email_name)).size)
+
+
+def gen_email_validation_model(author: MergedAuthor, result):
+    email_validation = EmailValidation(merged_authors_id=author.id, email=author.email)
+    for key, value in rename_select_keys(result, {
+        'validated?': 'is_validated',
+        'canonical': False,
+        'mailbox': False,
+        'domain': False,
+        'ns?': 'has_ns',
+        'mx?': 'has_mx',
+        'spf?': 'has_spf',
+        'gibberish': False,
+        'disposable?': 'is_disposable',
+        'validity': False,
+        'deliverability': False,
+        'error': False}).items():
+        setattr(email_validation, key, value)
+    return email_validation

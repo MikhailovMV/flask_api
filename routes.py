@@ -11,6 +11,7 @@ import stripe
 from flask import render_template, redirect
 
 from functions import *
+from perfectvalidation import PerfectValidationApi
 
 stripe.api_key = app.config['STRIPE']['API_SECRET']
 
@@ -997,8 +998,10 @@ def generate_mailing_list():
                               " ORDER BY aid\n").format(product_id=product.id)
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
-                         " (ma.email_check_result IS NULL OR (ma.email_check_result > 0 AND "
-                         " (ma.email_match_value >= {min_email_match_value} OR email_variants IS NULL))) AS show_email,"
+                         " (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL "
+                         "  OR (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} " 
+                         "  OR email_variants IS NULL))) AS show_email,"
+                         " email_variants IS NOT NULL AS has_variants,"
                          " FIRST_VALUE(gr.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as georid,\n"
                          " FIRST_VALUE(mo.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as laorgid,\n"
                          "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,\n"
@@ -2172,29 +2175,97 @@ def stripe_webhook():
 def health():
     return "OK", 200
 
-# @app.route('/upload_files', methods=['GET'])
-# def upload_files():
-#     result = {}
-#     try:
-#         references_with_files = (db.session.query(MergedData)
-#                                  .filter(sql.cast(MergedData.files, sql.String) != 'null')
-#                                  .filter(sql.cast(MergedData.files, sql.String) != '[]')
-#                                  .with_entities(MergedData.id, MergedData.files)
-#                                  .all())
-#         s3 = boto3.resource('s3')
-#         for ref in references_with_files:
-#             file = ref.files[0]
-#             full_path = os.path.join(os.environ.get('SOURCE_FILE_PATH'), file['path'])
-#             if os.path.isfile(full_path):
-#                 with open(full_path, 'rb') as file_data:
-#                     res = s3.Bucket(app.config['AWS_BUCKET']) \
-#                         .put_object(Key='{}/{}'.format(os.environ.get('AWS_TARGET_FILE_PATH'), file['path']),
-#                                     Body=file_data)
-#                     print('{} file {} was uploaded to s3 with result:\n{}'.format(ref.id, file['path'], res))
-#                 if res:
-#                     os.remove(full_path)
-#                 result[ref.id] = res.key
-#     except Exception:
-#         print(format_exc())
-#
-#     return result_response(result, None)
+
+@app.route('/get_email_variants', methods=['POST'])
+@error_processing
+def get_email_variants():
+    request_content = request.get_json(silent=True)
+    auth_user = get_auth_user()
+    result = []
+    error = None
+    if auth_user:
+        author: MergedAuthor = db.session.query(MergedAuthor).filter(MergedAuthor.id == request_content['id']).first()
+        if not author:
+            raise Exception('900', "BAD_REQUEST")
+        email_variants = []
+        if author.email:
+            check_result = db.session.query(EmailValidation).filter(EmailValidation.merged_authors_id == author.id,
+                                                          EmailValidation.email == author.email).all()
+            if not check_result:
+                email_variants += [author.email]
+            else:
+                result.append({'email': author.email,
+                               'email_match_value': author.email_match_value,
+                               'validity': check_result[0].validity,
+                               'deliverability': check_result[0].deliverability})
+        if author.email_variants:
+            email_variants += [v for v in author.email_variants.get('parsing', [])]
+            if author.email_variants.get('google', None):
+                email_variants += [v[0] for v in author.email_variants['google'].get('variants', [])]
+            email_variants = list(set(email_variants))
+            if email_variants:
+                validation_result = author.email_variants.get('validation_result', {})
+                new_variants = [e for e in email_variants if e not in validation_result]
+                pva = PerfectValidationApi()
+                if new_variants:
+                    validation_result.update(pva.validate_batch(new_variants) if new_variants else {})
+                for email, check_result in validation_result.items():
+                    result.append({'email': email,
+                                   'email_match_value': check_name_email_match_value(author.first_name,
+                                                                                     author.last_name, email),
+                                   'validity': check_result['validity'],
+                                   'deliverability': check_result['deliverability']})
+                    db.session.merge(gen_email_validation_model(ObjectView({'id': author.id,
+                                                                            'email': email}), check_result))
+                if new_variants:
+                    ev = author.email_variants
+                    ev['validation_result'] = validation_result
+                    author.email_variants = None
+                    db.session.merge(author)
+                    author.email_variants = ev
+                    db.session.merge(author)
+                    db.session.commit()
+    else:
+        error = 111  # NO_AUTH
+
+    return result_response(result, error)
+
+
+@app.route('/set_email_variant', methods=['POST'])
+@error_processing
+def set_email():
+    request_content = request.get_json(silent=True)
+    auth_user = get_auth_user()
+    result = []
+    error = None
+    if auth_user:
+        email = request_content.get('email', None)
+        manual = request_content.get('manual', None)
+        force = request_content.get('force', None)
+        id = request_content.get('id', None)
+        author: MergedAuthor = db.session.query(MergedAuthor).filter(MergedAuthor.id == id).all()
+        if not author or not email or not id:
+            raise Exception('900', "BAD_REQUEST")
+        author = author[0]
+        db.session.merge(UsersEmailSuggestions(users_id=auth_user.id, merged_authors_id=author.id, suggestion=email))
+        check_result = None
+        pva = PerfectValidationApi()
+        if manual and not force:
+            check_result = pva.validate_one(email)
+            db.session.merge(gen_email_validation_model(ObjectView({'id': author.id, 'email': email}), check_result))
+            if not check_result['validity'] or not check_result['deliverability']:
+                db.session.commit()
+                raise Exception('601', "EMAIL_UNDELIVERABLE")
+        else:
+            check_result = author.email_variants.get('validation_result', {}).get(email, None)
+        author.email = email
+        author.email_set_by_user = auth_user.id
+        author.email_match_value = check_name_email_match_value(author.first_name, author.last_name, email)
+        author.email_check_result = pva.email_check_result(check_result)
+        db.session.merge(author)
+        db.session.commit()
+        result = True
+    else:
+        error = 111  # NO_AUTH
+
+    return result_response(result, error)

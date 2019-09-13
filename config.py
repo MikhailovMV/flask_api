@@ -59,8 +59,9 @@ class Config(object):
         "504": "No user ID",
         "505": "Wrong user id",
         "506": "User already has an account",
-        "507": "User already granted"
-
+        "507": "User already granted",
+        "601": "This email is undeliverable",
+        "900": "Bad request"
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"
     DEFAULT_WIDGET_HEADLINE = {"font": "Abel", "size": 14, "weight": 3}

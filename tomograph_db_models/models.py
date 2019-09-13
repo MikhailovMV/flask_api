@@ -445,6 +445,7 @@ class MergedAuthor(db.Model, DictableModel):
     email_match_value = db.Column(db.Integer, nullable=True)
     email_check_result = db.Column(db.Integer, nullable=True)
     email_not_found = db.Column(db.DateTime, nullable=True)
+    email_set_by_user = db.Column(db.ForeignKey('users.id'), nullable=True, index=True)
 
     scholar_id = db.Column(db.ForeignKey('scholar_authors.id'))
     semantic_scholar_id = db.Column(db.ForeignKey('semantic_scholar_authors.id'))
@@ -852,3 +853,11 @@ class EmailValidation(db.Model, DictableModel):
     deliverability = db.Column(db.Float, index=True)
     error = db.Column(db.Text)
 
+
+class UsersEmailSuggestions(db.Model, DictableModel):
+    __tablename__ = 'users_email_suggestions'
+
+    users_id = db.Column(db.ForeignKey('users.id'), primary_key=True)
+    merged_authors_id = db.Column(db.ForeignKey('merged_authors.id'), primary_key=True)
+    suggestion = db.Column(db.Text, primary_key=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.datetime.utcnow)
