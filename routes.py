@@ -2201,7 +2201,9 @@ def get_email_variants():
         if author.email_variants:
             email_variants += [v for v in author.email_variants.get('parsing', [])]
             if author.email_variants.get('google', None):
-                email_variants += [v[0] for v in author.email_variants['google'].get('variants', [])]
+                vars = (author.email_variants['google'].get('variants', [])
+                        if type(author.email_variants['google']) == dict else author.email_variants['google'])
+                email_variants += [v[0] for v in vars]
             email_variants = list(set(email_variants))
             if email_variants:
                 validation_result = author.email_variants.get('validation_result', {})
