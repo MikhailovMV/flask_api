@@ -2198,7 +2198,7 @@ def get_email_variants():
                                'email_match_value': author.email_match_value,
                                'validity': check_result[0].validity,
                                'deliverability': check_result[0].deliverability})
-        if author.email_variants:
+        if author.email_variants and type(author.email_variants) == dict:
             email_variants += [v for v in author.email_variants.get('parsing', [])]
             if author.email_variants.get('google', None):
                 vars = (author.email_variants['google'].get('variants', [])
@@ -2259,7 +2259,8 @@ def set_email():
                 db.session.commit()
                 raise Exception('601', "EMAIL_UNDELIVERABLE")
         else:
-            check_result = author.email_variants.get('validation_result', {}).get(email, None)
+            check_result = (author.email_variants.get('validation_result', {}).get(email, None)
+                            if type(author.email_variants) == dict else None)
         author.email = email
         author.email_set_by_user = auth_user.id
         author.email_match_value = check_name_email_match_value(author.first_name, author.last_name, email)
