@@ -185,6 +185,12 @@ def get_token_from_data(id, email, granted_user_id=0):
 def get_data_from_token(token):
     return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
 
+def get_product_token_from_data(product_id, user_id):
+    return jwt.encode({'product_id': product_id, 'user_id': user_id}, app.config['JWT_SECRET_KEY'], algorithm='HS256').decode('utf-8')
+
+
+def get_product_data_from_token(token):
+    return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
 
 def validate_link(link):
     regex = re.compile(
@@ -800,12 +806,13 @@ class StripeSubscriptionStatus(ExtendedEnum):
     UNPAID = 7, 'unpaid'
 
 
-def prepare_product_info(product, product_settings, counts):
+def prepare_product_info(product, product_settings, counts, user_id = None):
     return {"id": hashids.encode(product.id),
             "enabled": product.enabled,
             "title": product.title,
             "aliases": product.aliases,
             "links": product.links,
+            "token": get_product_token_from_data(product.id, user_id) if user_id else '',
             "scientists": {
                 "total": counts.scientists_count,
                 "new": 0
