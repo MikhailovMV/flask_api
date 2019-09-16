@@ -102,6 +102,54 @@
    <div class="widget">
     <pre>
          
+                    
+
+                       WIDGET REQUEST (POST for URL https://api.labratfinder.com/widget)
+
+                        token: string;
+                        query: string;
+                        references: { 
+                          sort: widgetSortReferences;
+                          offset: number;
+                        };
+                        end_users_scientist: { 
+                          sort: widgetSortEndUserScientist;
+                          offset: number;
+                        };
+                        end_users_organization: {
+                          sort: widgetSortEndUserOrganization;
+                          offset: number;
+                        };
+                
+
+                      WIDGET RESPONSE
+
+                        result: {
+                          settings: ContentSettings;
+                          total: {
+                            references: number;
+                            scientists: number;
+                            organizations: number;
+                          }
+                          references: {
+                            items: WidgetReference[],
+                            has_more: boolean;
+                          },
+                          end_users_scientist: {
+                            items: WidgetScientist[],
+                            has_more: boolean;
+                            type: endUsersType.SCIENTIST;
+                          },
+                          end_users_organization: {
+                            items: WidgetOrganization[],
+                            has_more: boolean;
+                            type: endUsersType.ORGANIZATION;
+                          }
+                        }
+
+
+                      DETAILS
+
                       export enum endUsersType {
                         SCIENTIST = 1,
                         ORGANIZATION = 2
@@ -139,7 +187,7 @@
                         url: string;
                       }
 
-                      export interface WidgetOrganization {
+                      WidgetOrganization {
                         id: number;
                         title: string;
                         scientists_count: number;
@@ -153,50 +201,7 @@
                         citied_by: number;
                         url: string;
                       }
-
-                      export interface widgetRequest { 
-                        token?: string;
-                        references?: { 
-                          query: string;
-                          sort: widgetSortReferences;
-                          offset: number;
-                        };
-                        end_users_scientist?: { 
-                          sort: widgetSortEndUserScientist;
-                          offset: number;
-                          type: endUsersType.SCIENTIST;
-                        };
-                        end_users_organization?: {
-                          sort: widgetSortEndUserOrganization;
-                          offset: number;
-                          type: endUsersType.ORGANIZATION;
-                        };
-                      }
-
-                      export interface widgetResponse extends Response {
-                        result: {
-                          settings?: ContentSettings;
-                          total?: {
-                            references: number;
-                            scientists: number;
-                            organizations: number;
-                          }
-                          references?: {
-                            items: WidgetReference[],
-                            has_more: boolean;
-                          },
-                          end_users_scientist?: {
-                            items: WidgetScientist[],
-                            has_more: boolean;
-                            type: endUsersType.SCIENTIST;
-                          },
-                          end_users_organization?: {
-                            items: WidgetOrganization[],
-                            has_more: boolean;
-                            type: endUsersType.ORGANIZATION;
-                          }
-                        } | null
-                      }
+                      
 
     </pre>
   </div>
