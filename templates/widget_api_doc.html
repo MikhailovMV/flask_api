@@ -1,4 +1,4 @@
-<h1>REST API for Widget </h1>
+<h1>REST API for Labratfinder Widget </h1>
 <link rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
 <style>
    html {
@@ -102,97 +102,100 @@
    <div class="widget">
     <pre>
          
-
+                      export enum endUsersType {
+                        SCIENTIST = 1,
+                        ORGANIZATION = 2
+                      }
                       export interface WidgetReferenceImage {
-                      id: number;
-                      thumbnail: string;
-                      url: string;
-                      title: string;
-                      description: string;
+                        id: number;
+                        thumbnail: string;
+                        url: string;
+                        title: string;
+                        description: string;
                       }
 
                       export enum widgetSortReferences {
-                      Date = 1,
-                      Citations = 2
+                        Date = 1,
+                        Citations = 2
                       }
 
                       export enum widgetSortEndUserScientist {
-                      Name = 1,
-                      CitedBy = 2
+                        Name = 1,
+                        CitedBy = 2
                       }
 
                       export enum widgetSortEndUserOrganization {
-                      Name = 1,
-                      NumberOfScientists = 2
+                        Name = 1,
+                        NumberOfScientists = 2
                       }
 
                       export interface WidgetReference {
-                      id: number;
-                      citations: number;
-                      date: number;
-                      title: string;
-                      images: WidgetReferenceImage[];
-                      payed: boolean;
-                      url: string;
+                        id: number;
+                        citations: number;
+                        date: number;
+                        title: string;
+                        images: WidgetReferenceImage[];
+                        payed: boolean;
+                        url: string;
                       }
 
                       export interface WidgetOrganization {
-                      id: number;
-                      title: string;
-                      scientists_count: number;
-                      url: string;
+                        id: number;
+                        title: string;
+                        scientists_count: number;
+                        url: string;
                       }
 
                       export interface WidgetScientist {
-                      id: number;
-                      first_name: string;
-                      last_name: string;
-                      citied_by: number;
-                      url: string;
+                        id: number;
+                        first_name: string;
+                        last_name: string;
+                        citied_by: number;
+                        url: string;
                       }
 
                       export interface widgetRequest { 
-                      token?: string;
-                      references?: { 
-                        query: string;
-                        sort: widgetSortReferences;
-                        offset: number;
-                      };
-                      end_users_scientist?: { 
-                        sort: widgetSortEndUserScientist;
-                        offset: number;
-                        type: endUsersType.SCIENTIST;
-                      };
-                      end_users_organization?: {
-                        sort: widgetSortEndUserOrganization;
-                        offset: number;
-                        type: endUsersType.ORGANIZATION;
-                      };
+                        token?: string;
+                        references?: { 
+                          query: string;
+                          sort: widgetSortReferences;
+                          offset: number;
+                        };
+                        end_users_scientist?: { 
+                          sort: widgetSortEndUserScientist;
+                          offset: number;
+                          type: endUsersType.SCIENTIST;
+                        };
+                        end_users_organization?: {
+                          sort: widgetSortEndUserOrganization;
+                          offset: number;
+                          type: endUsersType.ORGANIZATION;
+                        };
                       }
 
                       export interface widgetResponse extends Response {
-                      result: {
-                        settings?: ContentSettings;
-                        total?: {
-                          references: number;
-                          scientists: number;
-                          organizations: number;
-                        }
-                        references?: {
-                          items: WidgetReference[],
-                          has_more: boolean;
-                        },
-                        end_users_scientist?: {
-                          items: WidgetScientist[],
-                          has_more: boolean;
-                          type: endUsersType.SCIENTIST;
-                        },
-                        end_users_organization?: {
-                          items: WidgetOrganization[],
-                          has_more: boolean;
-                          type: endUsersType.ORGANIZATION;
-                        }
-                      } | null
+                        result: {
+                          settings?: ContentSettings;
+                          total?: {
+                            references: number;
+                            scientists: number;
+                            organizations: number;
+                          }
+                          references?: {
+                            items: WidgetReference[],
+                            has_more: boolean;
+                          },
+                          end_users_scientist?: {
+                            items: WidgetScientist[],
+                            has_more: boolean;
+                            type: endUsersType.SCIENTIST;
+                          },
+                          end_users_organization?: {
+                            items: WidgetOrganization[],
+                            has_more: boolean;
+                            type: endUsersType.ORGANIZATION;
+                          }
+                        } | null
                       }
 
     </pre>
@@ -203,7 +206,7 @@
          token:<br/><input type='text' id='widget_token' value=""/><br/>
         query: <input type='text' id='references-query' value=""/><br/>
          <hr/>
-        <!--input type="checkbox"  id="refs_check" /--> references:<br/>
+         references:<br/>
         
          sort: <select id='references-sort'>
                           <option value="1">Date</option>
@@ -211,7 +214,7 @@
                        </select>   <br/>  
          offset: <input type='text' id='references-offset' value="0"/><br/>
          <hr/>
-        <!--input type="checkbox"  id="scientist_check" /--> end_users_scientist: <br/>
+         end_users_scientist: <br/>
             sort: <select id='end_users_scientist-sort'>
                           <option value="1">Name</option>
                           <option value="2">CitedBy</option>
@@ -219,15 +222,16 @@
             offset:  <input type='text' id='end_users_scientist-offset' value="0"/><br/>
 
           <hr/>
-        <!--input type="checkbox"  id="organization_check" /-->  end_users_organization: <br/>
+          end_users_organization: <br/>
             sort: <select id='end_users_organization-sort'>
                           <option value="1">Name</option>
                           <option value="2">NumberOfScientists</option>
                        </select>   <br/>  
             offset:  <input type='text' id='end_users_organization-offset' value="0"/><br/>
 
-         <button id='widget-testing'>POST</button><br/>
-
+         <button id='widget-testing'>POST</button>
+         https://api.labratfinder.com/widget
+         <br/>
 
 
          <br/>
@@ -250,28 +254,29 @@
                   
                   
                 };
-            //    if($("#refs_check").attr('checked') == 'checked'){
+               
                     sendInfo.references = 
                     {
                       sort: parseInt($("#references-sort").val()),
                       offset: parseInt($("#references-offset").val())
                     }
-           //     }
-           //     if($("#scientist_check").attr('checked') == 'checked'){
+               
+               
                   sendInfo.end_users_scientist = 
                     {
                     sort: parseInt($("#end_users_scientist-sort").val()),
                     offset: parseInt($("#end_users_scientist-offset").val()),
                     type: 1
                   }
-           //     }
-           //     if($("#organization_check").attr('checked') == 'checked'){
+             
+              
                   sendInfo.end_users_organization = 
                     {
-                      sort: parseInt($("#references-sort").val()),
-                      offset: parseInt($("#references-offset").val())
+                      sort: parseInt($("#end_users_organization-sort").val()),
+                      offset: parseInt($("#end_users_organization-offset").val()),
+                      type: 2
                     }
-          //      }
+               
                 if ($("#references-query").val() != '') {
                   sendInfo.query = $("#references-query").val();
                 }

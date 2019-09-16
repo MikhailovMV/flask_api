@@ -1736,6 +1736,8 @@ def widget():
     target = [i for i in ['references', 'end_users_scientist', 'end_users_organization'] if i in request_content]
     if token:
         product_td = get_product_data_from_token(token)
+        if not product_td:
+            raise Exception('508', "BAD_WIDGET_TOKEN")
         user_id = product_td.get('user_id', None)
         product_id = product_td.get('product_id', None)
         if product_id:

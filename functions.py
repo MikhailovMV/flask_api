@@ -190,7 +190,11 @@ def get_product_token_from_data(product_id, user_id):
 
 
 def get_product_data_from_token(token):
-    return jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
+    try:
+        ret = jwt.decode(token, app.config['JWT_SECRET_KEY'], algorithm='HS256')
+    except Exception as e:
+        return None 
+    return ret
 
 def validate_link(link):
     regex = re.compile(

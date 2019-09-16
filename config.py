@@ -59,7 +59,8 @@ class Config(object):
         "504": "No user ID",
         "505": "Wrong user id",
         "506": "User already has an account",
-        "507": "User already granted"
+        "507": "User already granted",
+        "508": "Bad widget token"
 
     }
     DEFAULT_WIDGET_COLOR = "#135CE1"
