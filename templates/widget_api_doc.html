@@ -150,11 +150,11 @@
 
                       DETAILS
 
-                      export enum endUsersType {
+                      enum endUsersType {
                         SCIENTIST = 1,
                         ORGANIZATION = 2
                       }
-                      export interface WidgetReferenceImage {
+                      interface WidgetReferenceImage {
                         id: number;
                         thumbnail: string;
                         url: string;
@@ -162,22 +162,22 @@
                         description: string;
                       }
 
-                      export enum widgetSortReferences {
+                      enum widgetSortReferences {
                         Date = 1,
                         Citations = 2
                       }
 
-                      export enum widgetSortEndUserScientist {
+                      enum widgetSortEndUserScientist {
                         Name = 1,
                         CitedBy = 2
                       }
 
-                      export enum widgetSortEndUserOrganization {
+                      enum widgetSortEndUserOrganization {
                         Name = 1,
                         NumberOfScientists = 2
                       }
 
-                      export interface WidgetReference {
+                      interface WidgetReference {
                         id: number;
                         citations: number;
                         date: number;
@@ -187,14 +187,14 @@
                         url: string;
                       }
 
-                      WidgetOrganization {
+                      interface WidgetOrganization {
                         id: number;
                         title: string;
                         scientists_count: number;
                         url: string;
                       }
 
-                      export interface WidgetScientist {
+                      interface WidgetScientist {
                         id: number;
                         first_name: string;
                         last_name: string;
