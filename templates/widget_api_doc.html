@@ -1,0 +1,298 @@
+<h1>REST API for Labratfinder Widget </h1>
+<link rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+<style>
+   html {
+   font-family: "SF Pro Text","SF Pro Icons","Helvetica Neue","Helvetica","Arial","sans-serif"
+   }
+   #copy {
+   width: 500px;
+   margin: 10 auto;
+   }
+   input, textarea {
+   width: 100%;
+   }
+   pre {
+   width: 100%;
+   overflow-y: scroll;
+   overflow-x: visible;
+   }
+   pre.request-container{
+    background-color: #bbbbff
+   }
+   pre.response-container{
+    background-color: #bbffbb
+   }
+</style>
+<script src="https://code.jquery.com/jquery-1.12.4.js"></script>
+<script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+<script>
+   $( function() {
+     $( "#accordion" ).accordion();
+     $("#token").val(getCookie("token"));
+
+   } );
+   
+   
+   
+   function setCookie(name, value, props) {
+     props = props || {}
+     var exp = props.expires
+     if (typeof exp == "number" && exp) {
+         var d = new Date()
+         d.setTime(d.getTime() + exp*1000)
+         exp = props.expires = d
+     }
+     if(exp && exp.toUTCString) { props.expires = exp.toUTCString() }
+   
+     value = encodeURIComponent(value)
+     var updatedCookie = name + "=" + value
+     for(var propName in props){
+         updatedCookie += "; " + propName
+         var propValue = props[propName]
+         if(propValue !== true){ updatedCookie += "=" + propValue }
+     }
+     document.cookie = updatedCookie
+   
+   }
+   
+   function getCookie(name) {
+     var matches = document.cookie.match(new RegExp(
+       "(?:^|; )" + name.replace(/([\.$?*|{}\(\)\[\]\\\/\+^])/g, '\\$1') + "=([^;]*)"
+     ))
+     return matches ? decodeURIComponent(matches[1]) : undefined
+   }
+   
+   
+   function deleteCookie(name) {
+     setCookie(name, null, { expires: -1 })
+   }
+   
+   
+   function send_request( $class, $url, $type, $sendInfo = true, $is_change_token = false , $dataType = "json"){
+     $($class).find(".request-container").text(JSON.stringify($sendInfo, undefined, 4)).fadeOut().fadeIn();
+             $.ajax({
+                  type: $type,
+                  url: $url,
+                  dataType: $dataType,
+                  headers: {
+                         "token": $("#token").val()
+                     },
+                  contentType: "application/json; charset=utf-8",
+                  success: function(response){ 
+                      $($class).find(".response-container").text(JSON.stringify(response, undefined, 4)).fadeOut().fadeIn();
+                      if($is_change_token){
+                           if (response.success === true ){
+                           if (confirm("Сохранить token?")){
+                               setCookie('token', response.result.token);
+                               $("#token").val(response.result.token);
+   
+                           }else{
+                             deleteCookie('token')
+                           }
+                         }
+                      }
+                  },
+                  data: JSON.stringify($sendInfo)
+              });
+   }
+</script>
+<div id="accordion">
+ 
+      <h3>/widget</h3>
+   <div class="widget">
+    <pre>
+         
+                    
+
+                       WIDGET JSON REQUEST (POST for URL https://api.labratfinder.com/widget)
+                       {
+                        token: string;
+                        query: string;
+                        references: { 
+                          sort: widgetSortReferences;
+                          offset: number;
+                        };
+                        end_users_scientist: { 
+                          sort: widgetSortEndUserScientist;
+                          offset: number;
+                        };
+                        end_users_organization: {
+                          sort: widgetSortEndUserOrganization;
+                          offset: number;
+                        };
+                      }
+
+                      WIDGET JSON RESPONSE
+                      {
+                        result: {
+                          settings: ContentSettings;
+                          total: {
+                            references: number;
+                            scientists: number;
+                            organizations: number;
+                          }
+                          references: {
+                            items: WidgetReference[],
+                            has_more: boolean;
+                          },
+                          end_users_scientist: {
+                            items: WidgetScientist[],
+                            has_more: boolean;
+                            type: endUsersType.SCIENTIST;
+                          },
+                          end_users_organization: {
+                            items: WidgetOrganization[],
+                            has_more: boolean;
+                            type: endUsersType.ORGANIZATION;
+                          }
+                        }
+                      }
+
+                      DETAILS
+
+                      enum endUsersType {
+                        SCIENTIST = 1,
+                        ORGANIZATION = 2
+                      }
+                      interface WidgetReferenceImage {
+                        id: number;
+                        thumbnail: string;
+                        url: string;
+                        title: string;
+                        description: string;
+                      }
+
+                      enum widgetSortReferences {
+                        Date = 1,
+                        Citations = 2
+                      }
+
+                      enum widgetSortEndUserScientist {
+                        Name = 1,
+                        CitedBy = 2
+                      }
+
+                      enum widgetSortEndUserOrganization {
+                        Name = 1,
+                        NumberOfScientists = 2
+                      }
+
+                      interface WidgetReference {
+                        id: number;
+                        citations: number;
+                        date: number;
+                        title: string;
+                        images: WidgetReferenceImage[];
+                        payed: boolean;
+                        url: string;
+                      }
+
+                      interface WidgetOrganization {
+                        id: number;
+                        title: string;
+                        scientists_count: number;
+                        url: string;
+                      }
+
+                      interface WidgetScientist {
+                        id: number;
+                        first_name: string;
+                        last_name: string;
+                        citied_by: number;
+                        url: string;
+                      }
+                      
+
+    </pre>
+  </div>
+   <h3>Testing</h3>
+   <div class="widget">
+      <p>
+         token:<br/><input type='text' id='widget_token' value=""/><br/>
+        query: <input type='text' id='references-query' value=""/><br/>
+         <hr/>
+         references:<br/>
+        
+         sort: <select id='references-sort'>
+                          <option value="1">Date</option>
+                          <option value="2">Citations</option>
+                       </select>   <br/>  
+         offset: <input type='text' id='references-offset' value="0"/><br/>
+         <hr/>
+         end_users_scientist: <br/>
+            sort: <select id='end_users_scientist-sort'>
+                          <option value="1">Name</option>
+                          <option value="2">CitedBy</option>
+                       </select>   <br/>  
+            offset:  <input type='text' id='end_users_scientist-offset' value="0"/><br/>
+
+          <hr/>
+          end_users_organization: <br/>
+            sort: <select id='end_users_organization-sort'>
+                          <option value="1">Name</option>
+                          <option value="2">NumberOfScientists</option>
+                       </select>   <br/>  
+            offset:  <input type='text' id='end_users_organization-offset' value="0"/><br/>
+
+         <button id='widget-testing'>POST</button>
+         https://api.labratfinder.com/widget
+         <br/>
+
+
+         <br/>
+         Request<br/>
+      <pre  class="request-container"></pre>
+      <br/>
+      Response<br/>
+      <pre  class="response-container"></pre>
+      <br/>
+      <script>
+         $( function() {
+         
+         
+           $( "#widget-testing" ).click(function(){
+             
+                
+                var sendInfo = {
+                  
+                   token: $("#widget_token").val(),
+                  
+                  
+                };
+               
+                    sendInfo.references = 
+                    {
+                      sort: parseInt($("#references-sort").val()),
+                      offset: parseInt($("#references-offset").val())
+                    }
+               
+               
+                  sendInfo.end_users_scientist = 
+                    {
+                    sort: parseInt($("#end_users_scientist-sort").val()),
+                    offset: parseInt($("#end_users_scientist-offset").val())
+                    //type: 1
+                  }
+             
+              
+                  sendInfo.end_users_organization = 
+                    {
+                      sort: parseInt($("#end_users_organization-sort").val()),
+                      offset: parseInt($("#end_users_organization-offset").val())
+                     // type: 2
+                    }
+               
+                if ($("#references-query").val() != '') {
+                  sendInfo.query = $("#references-query").val();
+                }
+
+
+                send_request(".widget","/widget", "POST", sendInfo)
+           });
+         });
+      </script>  
+      
+      </p>
+   </div>
+  
+</div>

@@ -60,6 +60,7 @@ class Config(object):
         "505": "Wrong user id",
         "506": "User already has an account",
         "507": "User already granted",
+        "508": "Bad widget token",
         "601": "This email is undeliverable",
         "900": "Bad request"
     }

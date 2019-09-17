@@ -1493,7 +1493,7 @@ def product():
                         'scientists_count': scientists_data['total'],
                         'organizations_count': organizations_data['total']})
 
-                result['product'] = prepare_product_info(product, product_settings, counts)
+                result['product'] = prepare_product_info(product, product_settings, counts, auth_user.id)
                 if app.config['IS_CACHE_ENABLED']:
                     cache.set('product_end_point:' +
                               'product_id:' + str(product.id) +
@@ -1725,34 +1725,48 @@ def switch_product_reference():
     return result_response(result, error)
 
 
+@app.route('/widget_api_doc')
+def widget_api_doc():
+    return render_template('widget_api_doc.html')
+
 @app.route('/widget', methods=['POST'])
 @error_processing
 def widget():
     result = {}
     request_content = request.get_json(silent=True)
     default_limit = 10
-    url = request_content.get('url', None)
-    user_id = request_content.get('user_id', None)
-    if not url:
-        raise Exception('401', "PRODUCT_NOT_FOUND")
+    token = request_content.get('token', None)
     target = [i for i in ['references', 'end_users_scientist', 'end_users_organization'] if i in request_content]
-    if 'labratfinder.com/widget-demo' in url:
-        match = re.search(r'widget-demo/(.*)$', url)
-        if not match:
-            raise Exception('401', "PRODUCT_NOT_FOUND")
-        (product_id) = hashids.decode(match.group(1))
-        if not product_id:
-            raise Exception('401', "PRODUCT_NOT_FOUND")
-        product = (db.session.query(Product)
-                   .filter(Product.id == product_id)
-                   .first())
-        if product:
-            user_id = product.users_id
+    if token:
+        product_td = get_product_data_from_token(token)
+        if not product_td:
+            raise Exception('508', "BAD_WIDGET_TOKEN")
+        user_id = product_td.get('user_id', None)
+        product_id = product_td.get('product_id', None)
+        if product_id:
+            product =  Product.query.get(product_id)
     else:
-        product = (db.session.query(Product)
-                   .filter(Product.users_id == user_id)
-                   .filter(Product.links.any(request_content['url'].strip('/')))
-                   .first())
+        url = request_content.get('url', None)
+        user_id = request_content.get('user_id', None)
+        if not url:
+            raise Exception('401', "PRODUCT_NOT_FOUND")
+        if 'labratfinder.com/widget-demo' in url:
+            match = re.search(r'widget-demo/(.*)$', url)
+            if not match:
+                raise Exception('401', "PRODUCT_NOT_FOUND")
+            (product_id) = hashids.decode(match.group(1))
+            if not product_id:
+                raise Exception('401', "PRODUCT_NOT_FOUND")
+            product = (db.session.query(Product)
+                       .filter(Product.id == product_id)
+                       .first())
+            if product:
+                user_id = product.users_id
+        else:
+            product = (db.session.query(Product)
+                       .filter(Product.users_id == user_id)
+                       .filter(Product.links.any(request_content['url'].strip('/')))
+                       .first())
     if not product:
         raise Exception('401', "PRODUCT_NOT_FOUND")
     if not product.enabled:
