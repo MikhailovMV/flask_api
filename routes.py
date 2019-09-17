@@ -998,10 +998,10 @@ def generate_mailing_list():
                               " ORDER BY aid\n").format(product_id=product.id)
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
-                         " (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL "
+                         " (ma.email IS NOT NULL AND (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL"
                          "  OR (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} " 
-                         "  OR email_variants IS NULL))) AS show_email,"
-                         " email_variants IS NOT NULL AS has_variants,"
+                         "  OR email_variants IS NULL)))) AS show_email,"
+                         " length(email_variants::text) > 3 AS has_variants,"
                          " FIRST_VALUE(gr.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as georid,\n"
                          " FIRST_VALUE(mo.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as laorgid,\n"
                          "  CASE WHEN coauthors.count_co IS NULL THEN 0 ELSE coauthors.count_co END as co_author,\n"
@@ -2227,6 +2227,7 @@ def get_email_variants():
                     author.email_variants = ev
                     db.session.merge(author)
                     db.session.commit()
+                result = sorted(result, key=lambda x: x['email_match_value'], reverse=True)
     else:
         error = 111  # NO_AUTH
 
