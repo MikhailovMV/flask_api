@@ -999,8 +999,9 @@ def generate_mailing_list():
 
             sql_query = ("SELECT DISTINCT ma.id, ma.first_name, ma.last_name, ma.email, ma.cited as cited_by,\n"
                          " (ma.email IS NOT NULL AND (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL"
-                         "  OR (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} " 
-                         "  OR email_variants IS NULL)))) AS show_email,"
+                         "  OR (mod(ma.email_check_result, 100) > {good_deliverability_value} "
+                         "   AND (ma.email_match_value >= {min_email_match_value} " 
+                         "    OR email_variants IS NULL)))) AS show_email,"
                          " length(email_variants::text) > 3 AS has_variants,"
                          " FIRST_VALUE(gr.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as georid,\n"
                          " FIRST_VALUE(mo.id) OVER (PARTITION BY ma.id ORDER BY gr.id DESC) as laorgid,\n"
@@ -1027,7 +1028,8 @@ def generate_mailing_list():
                                        query_coauthors=query_coauthors,
                                        query_corresp=query_corresp,
                                        publish_date_cond=app.config['PUBLISH_DATE_COND'],
-                                       min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE'])
+                                       min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE'],
+                                       good_deliverability_value=app.config['GOOD_DELIVERABILITY_VALUE'])
             result_query_for_filter_by_corr_and_co = (
                 " SELECT ma.*, last_publication.*, \n"
                 " gr.postal_code  as zip, gr.country  as country, gr.city  as city, gr.administrative_area_level_2  as adm_area\n"

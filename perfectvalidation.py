@@ -83,5 +83,4 @@ class PerfectValidationApi(object):
     def email_check_result(result):
         if not result:
             return 0
-        return int(result['validity'] * 10000 + result['deliverability'] * 100
-                   if result['validity'] > 0.1 and result['deliverability'] > 0.1 else 0)
+        return int(result['validity'] * 100) * 100 + int(result['deliverability'] * 100)

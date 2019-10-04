@@ -455,8 +455,9 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                         " ma.email as email, ma.cited as cited_by, MAX(md.publish_date) AS date,"
                         " (ma.email IS NOT NULL AND (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL "
-                        "  OR (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} "
-                        "  OR email_variants IS NULL)))) AS show_email,"
+                        "  OR (mod(ma.email_check_result, 100) > {good_deliverability_value} "
+                        "   AND (ma.email_match_value >= {min_email_match_value} "
+                        "    OR email_variants IS NULL)))) AS show_email,"
                         " length(email_variants::text) > 3 AS has_variants,"
                         " array_agg(mo.id) as organizations_ids, "
                         "  MIN(CASE WHEN gr.formatted_address IS NULL THEN mo.raw_text ELSE "
@@ -487,7 +488,8 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
             publish_date_cond=app.config['PUBLISH_DATE_COND'],
             sort_field=sort_field,
             sort_order=sort_order,
-            min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE']
+            min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE'],
+            good_deliverability_value=app.config['GOOD_DELIVERABILITY_VALUE']
         )
 
         result_query_for_filter_by_corr_and_co = (
@@ -505,8 +507,9 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
         result_query = ("SELECT ma.id as id, ma.first_name as first_name, ma.last_name as last_name, false as is_new,"
                         " ma.email as email, ma.cited as cited_by, aa.max_publish_date AS date,"
                         " (ma.email IS NOT NULL AND (ma.email_check_result IS NULL OR ma.email_set_by_user IS NOT NULL "
-                        "  OR (ma.email_check_result > 0 AND (ma.email_match_value >= {min_email_match_value} "
-                        "  OR email_variants IS NULL)))) AS show_email, "
+                        "  OR (mod(ma.email_check_result, 100) > {good_deliverability_value} "
+                        "   AND (ma.email_match_value >= {min_email_match_value} "
+                        "    OR email_variants IS NULL)))) AS show_email, "
                         " length(email_variants::text) > 3 AS has_variants, "
                         " aa.organizations_ids as organizations_ids, "
                         "  aa.postal_address as postal_address,"
@@ -524,7 +527,8 @@ def scientists_function(product_id, sort_field, sort_order, items_per_page, page
             sort_order=sort_order,
             items_per_page=items_per_page,
             offset=int(page) * int(items_per_page),
-            min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE']
+            min_email_match_value=app.config['MIN_EMAIL_MATCH_VALUE'],
+            good_deliverability_value=app.config['GOOD_DELIVERABILITY_VALUE']
         )
         data = db.engine.execute(result_query)
 
