@@ -1361,7 +1361,8 @@ def products_list():
         request_content['page'] = 0
         request_content['query'] = (request_content.get('query', '') or '').lower()
         products_data = (db.session.query(Product)
-                         .filter(Product.users_id == auth_user.id)
+                         .filter(Product.id == ProductsSetting.products_id)
+                         .filter(ProductsSetting.users_id == auth_user.id)
                          .filter(Product.deleted == False)
                          .filter(sql.func.lower(Product.title).like("%{}%".format(request_content['query'])))
                          .limit(request_content['items_per_page'])
@@ -1423,7 +1424,12 @@ def product():
     request_content['query'] = request_content.get('query', '').lower()
     if auth_user:
         product_id = hashids.decode(request_content['id'])[0]
-        product = Product.query.filter_by(id=product_id, users_id=auth_user.id).first()
+        #product = Product.query.filter_by(id=product_id, users_id=auth_user.id).first()
+        product = (db.session.query(Product)
+                         .filter(Product.id == ProductsSetting.products_id)
+                         .filter(ProductsSetting.users_id == auth_user.id)
+                         .filter(ProductsSetting.products_id == product_id)
+                         .first())
         if product:
             if app.config['IS_CACHE_ENABLED']:
                 result = cache.get('product_end_point:' +
